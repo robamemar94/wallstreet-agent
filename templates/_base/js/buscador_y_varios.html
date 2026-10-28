@@ -233,7 +233,8 @@
             });
 
             // Restaurar estado de pestañas al cargar la página
-            document.querySelectorAll('[role="tablist"]').forEach(tabList => {
+            // (la ficha de empresa lo hace ella, por ticker: _ficha/js/arranque.html)
+            if (!/^\/ticker\//.test(location.pathname)) document.querySelectorAll('[role="tablist"]').forEach(tabList => {
                 const storageKey = 'active_tab_' + (tabList.id || 'tablist_index_' + Array.from(document.querySelectorAll('[role="tablist"]')).indexOf(tabList));
                 const savedTabId = sessionStorage.getItem(storageKey);
                 if (savedTabId) {
