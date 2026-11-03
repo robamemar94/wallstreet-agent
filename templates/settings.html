@@ -2,222 +2,135 @@
 {% block title %}Alpha-Flow · Configuración{% endblock %}
 
 {% block content %}
-<div class="row mt-4">
-    <div class="col-md-8 offset-md-2">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold mb-0">⚙️ Configuración del Sistema</h2>
-            <button type="button" class="btn btn-primary px-4 fw-bold" onclick="saveSettings()">Guardar Cambios</button>
-        </div>
+<style>
+    .st-bar { display: flex; align-items: flex-end; border-bottom: var(--bs-border-width) solid var(--bs-border-color); margin-top: .9rem; }
+    .st-bar .nav-tabs { border-bottom: 0; }
+    .st-bar .nav-link { margin-bottom: -1px; }
+    .st-pane { padding-top: .9rem; }
+    .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: .75rem; align-items: start; }
+    .st-card { background: var(--fin-card-bg); border-radius: .5rem; padding: .75rem 1rem; }
+    .st-h { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: .6rem; display: flex; align-items: center; gap: .4rem; }
+    .st-l { font-size: .74rem; font-weight: 600; margin-bottom: .15rem; }
+    .st-s { font-size: .7rem; color: var(--bs-secondary-color); margin-top: .15rem; }
+    .st-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+    .st-row + .st-row { border-top: 1px solid var(--bs-border-color); }
+    .st-rule { background: var(--bs-tertiary-bg); border-radius: .4rem; padding: .6rem .75rem; position: relative; }
+</style>
+<div class="st-bar">
+    <ul class="nav nav-tabs" role="tablist" id="stTabs">
+        <li class="nav-item"><button type="button" class="nav-link fw-bold active" data-bs-toggle="tab" data-bs-target="#st-general" data-hash="general"><i class="bi bi-sliders me-1"></i>General</button></li>
+        <li class="nav-item"><button type="button" class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#st-valoracion" data-hash="valoracion"><i class="bi bi-bullseye me-1"></i>Valoración y avisos</button></li>
+        <li class="nav-item"><button type="button" class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#st-brokers" data-hash="brokers"><i class="bi bi-wallet2 me-1"></i>Brókeres</button></li>
+        <li class="nav-item"><button type="button" class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#st-normas" data-hash="normas"><i class="bi bi-list-check me-1"></i>Normas de calidad</button></li>
+    </ul>
+    <button type="button" class="btn btn-primary btn-sm fw-bold ms-auto mb-1" onclick="saveSettings()"><i class="bi bi-check2 me-1"></i>Guardar cambios</button>
+</div>
 
-        <!-- Interfaz de Usuario -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold text-primary">🖥️ Interfaz de Usuario</h5>
+<div class="tab-content">
+<div class="tab-pane fade show active st-pane" id="st-general" role="tabpanel">
+    <div class="st-grid">
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-display"></i>Interfaz</div>
+            <div class="st-row">
+                <div><label class="form-label st-l mb-0" for="ui-items-per-page">Elementos por página</label><div class="st-s">Filas de las tablas de seguimiento.</div></div>
+                <input type="number" class="form-control form-control-sm" style="width:90px" id="ui-items-per-page" value="{{ settings.ui.items_per_page }}" min="1" max="100">
             </div>
-            <div class="card-body">
-                <div class="row align-items-center mb-4">
-                    <div class="col-md-8">
-                        <label class="form-label fw-bold mb-0">Elementos por página</label>
-                        <p class="text-muted small mb-0">Número de filas a mostrar en las tablas de seguimiento.</p>
-                    </div>
-                    <div class="col-md-4">
-                        <input type="number" class="form-control" id="ui-items-per-page" value="{{ settings.ui.items_per_page }}" min="1" max="100">
-                    </div>
-                </div>
-                <hr>
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <label class="form-label fw-bold mb-0">Modo Oscuro</label>
-                        <p class="text-muted small mb-0">Cambia el estilo visual de la aplicación a tonos oscuros.</p>
-                    </div>
-                    <div class="col-md-4 d-flex justify-content-end">
-                        <div class="form-check form-switch fs-4">
-                            <input class="form-check-input" type="checkbox" role="switch" id="ui-dark-mode" {% if settings.ui.dark_mode %}checked{% endif %}>
-                        </div>
-                    </div>
-                </div>
+            <div class="st-row">
+                <div><label class="form-label st-l mb-0" for="ui-dark-mode">Modo oscuro</label><div class="st-s">Tonos oscuros en toda la aplicación.</div></div>
+                <div class="form-check form-switch fs-5 mb-0"><input class="form-check-input" type="checkbox" role="switch" id="ui-dark-mode" {% if settings.ui.dark_mode %}checked{% endif %}></div>
             </div>
         </div>
-
-        <!-- Umbrales de Valoración -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold text-success">💰 Umbrales de Valoración (Ratio Precio/Fair)</h5>
-            </div>
-            <div class="card-body">
-                <p class="text-muted small mb-4">Define los límites para clasificar una acción según su ratio de infra/sobrevaloración.</p>
-                
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">🔥 GANGA (Menor a)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="val-ganga" value="{{ settings.valuation.ganga }}" step="0.05">
-                            <span class="input-group-text">ratio</span>
-                        </div>
-                        <small class="text-muted">Ej: 0.60 significa que el precio es un 40% menor al Fair PE.</small>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">✅ BARATA (Menor a)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="val-barata" value="{{ settings.valuation.barata }}" step="0.05">
-                            <span class="input-group-text">ratio</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">⚖️ PRECIO JUSTO (Hasta)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="val-justo-max" value="{{ settings.valuation.justo_max }}" step="0.05">
-                            <span class="input-group-text">ratio</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">⚠️ CARA (Hasta)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="val-cara-max" value="{{ settings.valuation.cara_max }}" step="0.05">
-                            <span class="input-group-text">ratio</span>
-                        </div>
-                    </div>
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-graph-up"></i>Rendimiento y datos</div>
+            <div class="row g-3">
+                <div class="col-6">
+                    <label class="form-label st-l" for="perf-benchmark">Índice de referencia</label>
+                    <input type="text" class="form-control form-control-sm" id="perf-benchmark" value="{{ settings.performance.benchmark_ticker }}">
+                    <div class="st-s">Ticker de la comparativa (SPY, URTH, ^GSPC).</div>
+                </div>
+                <div class="col-6">
+                    <label class="form-label st-l" for="perf-cache">Caché de mercado (min)</label>
+                    <input type="number" class="form-control form-control-sm" id="perf-cache" value="{{ settings.performance.cache_duration_min }}" min="5">
+                    <div class="st-s">Tiempo antes de volver a descargar.</div>
                 </div>
             </div>
         </div>
+        <div class="st-card" id="backupCard">
+            <div class="st-h"><i class="bi bi-safe2"></i>Copias de seguridad
+                <button type="button" class="btn btn-sm btn-outline-primary ms-auto py-0" id="backupRun"><i class="bi bi-download me-1"></i>Copiar ahora</button></div>
+            <div class="small" id="backupBody"><span class="text-muted">Cargando…</span></div>
+        </div>
+    </div>
+</div>
 
-        <!-- Rendimiento y Datos -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold text-info">📊 Rendimiento y Datos</h5>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold small">Benchmark de Referencia</label>
-                        <input type="text" class="form-control" id="perf-benchmark" value="{{ settings.performance.benchmark_ticker }}">
-                        <small class="text-muted">Ticker para la comparativa (ej: URTH, SPY, ^GSPC).</small>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold small">Duración de Caché (minutos)</label>
-                        <input type="number" class="form-control" id="perf-cache" value="{{ settings.performance.cache_duration_min }}" min="5">
-                        <small class="text-muted">Tiempo antes de volver a descargar datos de mercado.</small>
-                    </div>
-                </div>
+<div class="tab-pane fade st-pane" id="st-valoracion" role="tabpanel">
+    <div class="st-grid">
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-bullseye"></i>Umbrales de valoración · ratio precio / justo</div>
+            <div class="row g-3">
+                    <div class="col-6"><label class="form-label st-l" for="val-ganga">Ganga (menor a)</label>
+                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-ganga" value="{{ settings.valuation.ganga }}" step="0.05"><span class="input-group-text">ratio</span></div><div class="st-s">Ej.: 0,60 = precio un 40 % menor al PER justo.</div></div>
+                    <div class="col-6"><label class="form-label st-l" for="val-barata">Barata (menor a)</label>
+                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-barata" value="{{ settings.valuation.barata }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
+                    <div class="col-6"><label class="form-label st-l" for="val-justo-max">Precio justo (hasta)</label>
+                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-justo-max" value="{{ settings.valuation.justo_max }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
+                    <div class="col-6"><label class="form-label st-l" for="val-cara-max">Cara (hasta)</label>
+                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-cara-max" value="{{ settings.valuation.cara_max }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
             </div>
         </div>
-
-        <!-- Copias de seguridad -->
-        <div class="card shadow-sm border-0 mb-4" id="backupCard">
-            <div class="card-header bg-white py-3 d-flex align-items-center">
-                <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-safe2 me-1"></i> Copias de seguridad</h5>
-                <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="backupRun"><i class="bi bi-download me-1"></i>Copiar ahora</button>
-            </div>
-            <div class="card-body small" id="backupBody"><span class="text-muted">Cargando…</span></div>
-        </div>
-
-        <!-- Tarifas de Brokers y Comisiones -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold text-warning"><i class="bi bi-wallet2 me-1"></i> ✂️ Tarifas de Brokers y Comisiones</h5>
-            </div>
-            <div class="card-body">
-                <h6 class="fw-bold mb-3 text-secondary">🟠 DEGIRO</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold">Comisión Fija EUR (€)</label>
-                        <input type="number" class="form-control" id="degiro-fee-eur" value="{{ settings.get('brokers', {}).get('degiro_fee_eur', 1.0) }}" step="0.05">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold">Comisión Fija USD ($)</label>
-                        <input type="number" class="form-control" id="degiro-fee-usd" value="{{ settings.get('brokers', {}).get('degiro_fee_usd', 1.0) }}" step="0.05">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold">Comisión Fija SEK (kr)</label>
-                        <input type="number" class="form-control" id="degiro-fee-sek" value="{{ settings.get('brokers', {}).get('degiro_fee_sek', 3.90) }}" step="0.05">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold">Comisión AutoFX (%)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="degiro-autofx-pct" value="{{ settings.get('brokers', {}).get('degiro_autofx_pct', 0.25) }}" step="0.01">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-mortarboard"></i>Avisos de las lecciones</div>
+            <div class="row g-3">
+                <div class="col-6">
+                    <label class="form-label st-l" for="les-buys">Compras seguidas a la baja</label>
+                    <input type="number" class="form-control form-control-sm" id="les-buys" value="{{ settings.lessons.averaging_buys }}" min="2" max="10" step="1">
+                    <div class="st-s">Sin una nota tuya desde la primera.</div>
                 </div>
-
-                <h6 class="fw-bold mb-3 text-secondary">🟢 Interactive Brokers (IBKR)</h6>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold">Comisión USD por Acción ($)</label>
-                        <input type="number" class="form-control" id="ibkr-fee-usd-per-share" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_per_share', 0.005) }}" step="0.001">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold">Mínimo Comisión USD ($)</label>
-                        <input type="number" class="form-control" id="ibkr-fee-usd-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_min', 1.00) }}" step="0.1">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold">Máximo Comisión USD (%)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="ibkr-fee-usd-max-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_max_pct', 1.0) }}" step="0.05">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">IBKR AutoFX Mínimo ($)</label>
-                        <input type="number" class="form-control" id="ibkr-autofx-usd-min" value="{{ settings.get('brokers', {}).get('ibkr_autofx_usd_min', 2.00) }}" step="0.1">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">IBKR AutoFX Tasa (%)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="ibkr-autofx-usd-pct" value="{{ settings.get('brokers', {}).get('ibkr_autofx_usd_pct', 0.2) }}" step="0.01">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">Mínimo Comisión SEK (kr)</label>
-                        <input type="number" class="form-control" id="ibkr-fee-sek-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_sek_min', 40.0) }}" step="1">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">Tasa Comisión SEK (%)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="ibkr-fee-sek-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_sek_pct', 0.05) }}" step="0.01">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">Mínimo Comisión EUR (€)</label>
-                        <input type="number" class="form-control" id="ibkr-fee-eur-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_eur_min', 1.25) }}" step="0.05">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-bold">Tasa Comisión EUR (%)</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="ibkr-fee-eur-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_eur_pct', 0.05) }}" step="0.01">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Normas de Calidad de Inversión (Editor Interactivo) -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h5 class="mb-0 fw-bold text-danger"><i class="bi bi-list-check me-1"></i> 📋 Normas de Calidad de Inversión (Editor Dinámico)</h5>
-                <button class="btn btn-sm btn-outline-danger fw-bold shadow-sm" type="button" onclick="addRuleCard()">
-                    <i class="bi bi-plus-circle me-1"></i> + Añadir Nueva Norma
-                </button>
-            </div>
-            <div class="card-body">
-                <p class="text-muted small mb-4">Define y audita tus normas de inversión personalizadas una por una. Puedes editar los títulos, los criterios detallados, añadir nuevas normas o eliminar las existentes. El Auditor de Calidad evaluará cada una con rigurosidad matemática.</p>
-                
-                <!-- Contenedor dinámico de normas -->
-                <div id="dynamic-rules-container" class="d-flex flex-column gap-3">
-                    <!-- Las tarjetas de normas se renderizarán aquí con JS -->
-                </div>
-                
-                <div class="text-center mt-4 border-top pt-3">
-                    <button class="btn btn-outline-danger btn-sm fw-bold shadow-sm" type="button" onclick="addRuleCard()">
-                        <i class="bi bi-plus-circle me-1"></i> + Añadir Nueva Norma de Calidad
-                    </button>
+                <div class="col-6">
+                    <label class="form-label st-l" for="les-days">Última compra de hace (días)</label>
+                    <input type="number" class="form-control form-control-sm" id="les-days" value="{{ settings.lessons.recent_days }}" min="7" max="365" step="1">
+                    <div class="st-s">Más antigua, ya no avisa.</div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+
+<div class="tab-pane fade st-pane" id="st-brokers" role="tabpanel">
+    <div class="st-grid">
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-circle-fill text-warning" style="font-size:.5rem"></i>DEGIRO</div>
+            <div class="row g-3">
+                    <div class="col-6"><label class="form-label st-l" for="degiro-fee-eur">Fija EUR (€)</label><input type="number" class="form-control form-control-sm" id="degiro-fee-eur" value="{{ settings.get('brokers', {}).get('degiro_fee_eur', 1.0) }}" step="0.05"></div>
+                    <div class="col-6"><label class="form-label st-l" for="degiro-fee-usd">Fija USD ($)</label><input type="number" class="form-control form-control-sm" id="degiro-fee-usd" value="{{ settings.get('brokers', {}).get('degiro_fee_usd', 1.0) }}" step="0.05"></div>
+                    <div class="col-6"><label class="form-label st-l" for="degiro-fee-sek">Fija SEK (kr)</label><input type="number" class="form-control form-control-sm" id="degiro-fee-sek" value="{{ settings.get('brokers', {}).get('degiro_fee_sek', 3.90) }}" step="0.05"></div>
+                    <div class="col-6"><label class="form-label st-l" for="degiro-autofx-pct">AutoFX (%)</label><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm" id="degiro-autofx-pct" value="{{ settings.get('brokers', {}).get('degiro_autofx_pct', 0.25) }}" step="0.01"><span class="input-group-text">%</span></div></div>
+            </div>
+        </div>
+        <div class="st-card">
+            <div class="st-h"><i class="bi bi-circle-fill text-success" style="font-size:.5rem"></i>Interactive Brokers (IBKR)</div>
+            <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-usd-per-share">USD por acción ($)</label><input type="number" class="form-control form-control-sm" id="ibkr-fee-usd-per-share" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_per_share', 0.005) }}" step="0.001"></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-usd-min">Mínimo USD ($)</label><input type="number" class="form-control form-control-sm" id="ibkr-fee-usd-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_min', 1.00) }}" step="0.1"></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-usd-max-pct">Máximo USD (%)</label><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm" id="ibkr-fee-usd-max-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_usd_max_pct', 1.0) }}" step="0.05"><span class="input-group-text">%</span></div></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-autofx-usd-min">AutoFX mínimo ($)</label><input type="number" class="form-control form-control-sm" id="ibkr-autofx-usd-min" value="{{ settings.get('brokers', {}).get('ibkr_autofx_usd_min', 2.00) }}" step="0.1"></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-autofx-usd-pct">AutoFX tasa (%)</label><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm" id="ibkr-autofx-usd-pct" value="{{ settings.get('brokers', {}).get('ibkr_autofx_usd_pct', 0.2) }}" step="0.01"><span class="input-group-text">%</span></div></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-sek-min">Mínimo SEK (kr)</label><input type="number" class="form-control form-control-sm" id="ibkr-fee-sek-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_sek_min', 40.0) }}" step="1"></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-sek-pct">Tasa SEK (%)</label><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm" id="ibkr-fee-sek-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_sek_pct', 0.05) }}" step="0.01"><span class="input-group-text">%</span></div></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-eur-min">Mínimo EUR (€)</label><input type="number" class="form-control form-control-sm" id="ibkr-fee-eur-min" value="{{ settings.get('brokers', {}).get('ibkr_fee_eur_min', 1.25) }}" step="0.05"></div>
+                    <div class="col-md-4"><label class="form-label st-l" for="ibkr-fee-eur-pct">Tasa EUR (%)</label><div class="input-group input-group-sm"><input type="number" class="form-control form-control-sm" id="ibkr-fee-eur-pct" value="{{ settings.get('brokers', {}).get('ibkr_fee_eur_pct', 0.05) }}" step="0.01"><span class="input-group-text">%</span></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tab-pane fade st-pane" id="st-normas" role="tabpanel">
+    <div class="d-flex align-items-center gap-3 mb-2">
+        <span class="text-muted small">Una por una: título y criterio detallado. El auditor de calidad evalúa cada norma.</span>
+        <button class="btn btn-sm btn-outline-primary ms-auto" type="button" onclick="addRuleCard()"><i class="bi bi-plus-lg me-1"></i>Añadir norma</button>
+    </div>
+    <div id="dynamic-rules-container" class="d-flex flex-column gap-2" data-fit="200"></div>
+</div>
 </div>
 
 <script>
@@ -267,7 +180,7 @@
         
         if (!Array.isArray(rulesList) || rulesList.length === 0) {
             container.innerHTML = `
-                <div class="text-center py-5 text-muted border rounded border-dashed bg-light bg-opacity-50">
+                <div class="text-center py-5 text-muted border rounded">
                     <i class="bi bi-clipboard-x fs-1 mb-2 d-block text-secondary"></i>
                     No hay ninguna norma configurada. ¡Añade una nueva norma para empezar!
                 </div>
@@ -277,24 +190,23 @@
 
         rulesList.forEach((rule, index) => {
             const card = document.createElement('div');
-            card.className = 'card border shadow-xs p-3 position-relative bg-white';
+            card.className = 'st-rule';
             card.innerHTML = `
-                <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
-                    <button class="btn btn-xs btn-outline-danger px-2" type="button" onclick="deleteRule(${index})" title="Eliminar Norma" style="font-size: 0.7rem; padding: 2px 6px;">
-                        <i class="bi bi-trash-fill me-1"></i> Eliminar
-                    </button>
+                <div class="position-absolute top-0 end-0 mt-1 me-2" style="z-index: 10;">
+                    <button class="btn btn-sm text-secondary p-0" type="button" onclick="deleteRule(${index})" title="Eliminar norma"><i class="bi bi-trash"></i></button>
                 </div>
                 <div class="mb-2 pe-5">
-                    <label class="form-label fw-bold text-danger small mb-1" style="font-size: 0.72rem;">Título de la Norma / Sección</label>
+                    <label class="form-label st-l mb-1">Título</label>
                     <input type="text" class="form-control form-control-sm font-monospace fw-bold" value="${escapeHtml(rule.title || '')}" oninput="updateRuleTitle(${index}, this.value)" placeholder="Ej. Norma 1: Moat & Bypass Test" style="font-size: 0.82rem;">
                 </div>
                 <div>
-                    <label class="form-label fw-bold text-muted small mb-1" style="font-size: 0.72rem;">Criterio detallado (Prompt / Fórmulas)</label>
-                    <textarea class="form-control form-control-sm font-monospace" rows="8" oninput="updateRuleContent(${index}, this.value)" style="font-size: 0.78rem; line-height: 1.45;" placeholder="Describe las reglas, cálculos, test binarios y asignación de puntos...">${escapeHtml(rule.content || '')}</textarea>
+                    <label class="form-label st-l mb-1">Criterio detallado</label>
+                    <textarea class="form-control form-control-sm font-monospace" rows="6" oninput="updateRuleContent(${index}, this.value)" style="font-size: 0.78rem; line-height: 1.45;" placeholder="Describe las reglas, cálculos, test binarios y asignación de puntos...">${escapeHtml(rule.content || '')}</textarea>
                 </div>
             `;
             container.appendChild(card);
         });
+        if (window.fitAll) fitAll();
     }
 
     function addRuleCard() {
@@ -303,6 +215,9 @@
             content: "Describe aquí los criterios, el test binario (SÍ/NO) y la puntuación de calidad."
         });
         renderRules();
+        const c = document.getElementById('dynamic-rules-container');
+        c.scrollTop = c.scrollHeight;
+        if (window.fitAll) fitAll();
     }
 
     function deleteRule(index) {
@@ -323,6 +238,13 @@
     // Renderizar al cargar la página
     document.addEventListener('DOMContentLoaded', () => {
         renderRules();
+        // Pestañas en la dirección (#valoracion, #brokers, #normas)
+        const tabOf = h => document.querySelector(`#stTabs [data-hash="${h}"]`);
+        document.querySelectorAll('#stTabs [data-hash]').forEach(b => b.addEventListener('shown.bs.tab', () => {
+            history.replaceState(null, '', location.pathname + location.search + (b.dataset.hash === 'general' ? '' : '#' + b.dataset.hash));
+        }));
+        const h0 = location.hash.slice(1);
+        if (h0 && tabOf(h0)) bootstrap.Tab.getOrCreateInstance(tabOf(h0)).show();
     });
 
     async function saveSettings() {
@@ -331,6 +253,10 @@
             ui: {
                 items_per_page: parseInt(document.getElementById('ui-items-per-page').value),
                 dark_mode: darkMode
+            },
+            lessons: {
+                averaging_buys: parseInt(document.getElementById('les-buys').value) || 3,
+                recent_days: parseInt(document.getElementById('les-days').value) || 45
             },
             valuation: {
                 ganga: parseFloat(document.getElementById('val-ganga').value),
@@ -368,14 +294,14 @@
             });
             const data = await res.json();
             if (data.status === 'success') {
-                showToast('✅ Éxito', 'Configuración guardada correctamente', 'success');
+                showToast('Ajustes', 'Configuración guardada', 'success');
                 // Aplicar el tema inmediatamente
                 document.documentElement.setAttribute('data-bs-theme', darkMode ? 'dark' : 'light');
             } else {
-                showToast('❌ Error', 'No se pudo guardar la configuración', 'error');
+                showToast('Ajustes', 'No se pudo guardar la configuración', 'error');
             }
         } catch (e) {
-            showToast('❌ Error', 'Error de conexión', 'error');
+            showToast('Ajustes', 'Error de conexión', 'error');
         }
     }
 </script>

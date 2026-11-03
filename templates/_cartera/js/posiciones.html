@@ -40,10 +40,16 @@
     }
     function showSub(sub) {
         ptSub = sub;
-        document.getElementById('ptTable').classList.toggle('d-none', sub !== 'tabla');
+        document.getElementById('ptTable').classList.toggle('d-none', sub === 'mapa');
         document.getElementById('ptMap').classList.toggle('d-none', sub !== 'mapa');
-        history.replaceState(null, '', sub === 'mapa' ? '#mapa' : '#seguimiento');
-        ptLoad().then(ptRenderMap);
+        history.replaceState(null, '', sub === 'mapa' ? '#mapa' : sub === 'salida' ? '#salida' : '#seguimiento');
+        ptLoad().then(() => {   // Salida: la tabla del plan de salida en lugar de la de Seguimiento (vienen juntas)
+            const t = document.querySelector('#ptBody > .table-responsive'), x = document.getElementById('ptExit');
+            if (t) t.classList.toggle('d-none', sub === 'salida');
+            if (x) x.classList.toggle('d-none', sub !== 'salida');
+            ptRenderMap();
+            window.fitAll && fitAll();
+        });
     }
 
     function ptSortRows() {
@@ -51,9 +57,7 @@
         const tbody = document.querySelector('.tbl-pt tbody'), th = document.querySelectorAll('.tbl-pt th')[ptSort.col];
         const text = th.dataset.type === 'text';
         const val = tr => { const v = tr.children[ptSort.col].dataset.sort; return v === '' || v === undefined ? null : (text ? v : parseFloat(v)); };
-        const grp = tr => +(tr.children[ptSort.col].dataset.grp || 0);   // los que no han abierto hoy, después
         [...tbody.querySelectorAll('tr[data-ticker]')].sort((a, b) => {
-            if (grp(a) !== grp(b)) return grp(a) - grp(b);
             const x = val(a), y = val(b);
             if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
             return (text ? x.localeCompare(y) : x - y) * ptSort.dir;
@@ -72,16 +76,16 @@
                 const fx = c.pnl_eur ? c.pnl_eur['1d'] : null, d = c.last_session;
                 const why = `Mercado cerrado · última sesión ${d.slice(8, 10)}/${d.slice(5, 7)}` +
                     (fx ? ` · divisa ${(fx >= 0 ? '+' : '') + fmtNum(fx, 2)} €` : '');
-                cells.forEach(cell => { cell.textContent = '–'; cell.className = 'text-end num-font align-middle text-body-secondary ' + cell.className.split(' ').find(k => k.startsWith('cell-')); cell.dataset.sort = ''; cell.dataset.grp = '1'; cell.title = why; });
+                cells.forEach(cell => { cell.textContent = '–'; cell.className = 'text-end num-font align-middle text-body-secondary ' + cell.className.split(' ').find(k => k.startsWith('cell-')); cell.dataset.sort = ''; cell.title = why; });
                 // la variación: la de su última sesión, con la luna (stalePill), para que no se confunda con la de hoy
                 const cc = tr.querySelector('.cell-change'); cc.innerHTML = stalePill(c.last_pct, d, false, c.ext); cc.className = 'text-end align-middle cell-change'; cc.dataset.sort = c.last_pct ?? '';
                 cc.title = why;
                 const lmv = c.price && c.last_pct != null ? c.price - c.price / (1 + c.last_pct / 100) : null;
-                cm.innerHTML = lmv === null ? '–' : `<i class="bi bi-moon-fill" style="font-size: .6rem;"></i> ${fmtNum(lmv, 2, true)} ${c.cur || ''}`;
+                cm.innerHTML = lmv === null ? '–' : `${fmtNum(lmv, 2, true)} ${c.cur || ''}`;
                 cm.className = 'price-move cell-move opacity-50 ' + (lmv === null ? 'text-body-secondary' : cls(lmv)); cm.title = why;
                 return;
             }
-            cells.forEach(cell => { cell.title = ''; cell.dataset.grp = ''; }); cm.title = '';
+            cells.forEach(cell => { cell.title = ''; }); cm.title = '';
             const ch = c ? (c.change || {})[ptPeriod] : null, cv = c ? c.contribution[ptPeriod] : null;
             // debajo del precio: precio de hoy menos el de inicio del periodo, en su moneda
             const mv = c && c.price && ch !== null && ch !== undefined ? c.price - c.price / (1 + ch / 100) : null;
@@ -149,6 +153,17 @@
         if (opts.logos) {
             const place = () => distPlaceLogos(el, rows, opts.hole || 0.55);
             el.on('plotly_afterplot', place); place();
+            // el globo de Plotly queda bajo la capa de logos: se ocultan los que lo tapan
+            const tags = () => document.getElementById('distAssetLogos').querySelectorAll('.dist-tag');
+            const clear = () => tags().forEach(t => t.style.visibility = '');
+            el.on('plotly_hover', () => setTimeout(() => {
+                const tip = el.querySelector('.hoverlayer .hovertext'); clear();
+                if (!tip) return;
+                const b = tip.getBoundingClientRect();
+                tags().forEach(t => { const r = t.getBoundingClientRect();
+                    if (r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom) t.style.visibility = 'hidden'; });
+            }, 0));
+            el.on('plotly_unhover', clear);
             distLegend(el, colors);
         }
     }
@@ -244,19 +259,19 @@
     window.addEventListener('resize', () => { if (document.getElementById('div-pane')?.classList.contains('active')) fitDividends(); });
     document.getElementById('dist-tab')?.addEventListener('shown.bs.tab', () => { distRender(); history.replaceState(null, '', '#distribucion'); });
     window.addEventListener('resize', () => { if (document.getElementById('dist-pane')?.classList.contains('active')) distRender(); });
-    document.querySelectorAll('#portfolioTabs [data-bs-toggle="tab"]:not(#dist-tab):not(#dec-tab):not(#rep-tab)').forEach(b => b.addEventListener('shown.bs.tab', () => {
-        if (location.hash === '#distribucion' || location.hash === '#decisiones' || location.hash.startsWith('#informes')) history.replaceState(null, '', location.pathname + location.search);
+    document.querySelectorAll('#portfolioTabs [data-bs-toggle="tab"]:not(#dist-tab):not(#dec-tab)').forEach(b => b.addEventListener('shown.bs.tab', () => {
+        if (location.hash === '#distribucion' || location.hash === '#decisiones') history.replaceState(null, '', location.pathname + location.search);
     }));
     // Tres vistas en la cabecera: Contable · Seguimiento (tabla) · Mapa (mapa de calor, comparte datos y periodo con Seguimiento)
     function showView(view) {
-        const seg = view === 'seguimiento' || view === 'mapa';
+        const seg = view === 'seguimiento' || view === 'mapa' || view === 'salida';
         window.posViewNow = view;
         document.querySelectorAll('[data-pos-view]').forEach(b => b.classList.toggle('active', b.dataset.posView === view));
         document.getElementById('viewContable').classList.toggle('d-none', view !== 'contable');
         document.getElementById('viewSeguimiento').classList.toggle('d-none', !seg);
-        document.querySelector('.var-band').classList.toggle('picking', seg);
+        document.querySelector('.var-band').classList.toggle('picking', seg && view !== 'salida');
         document.getElementById('ptInfo').classList.toggle('d-none', view !== 'seguimiento');
-        if (seg) { showSub(view === 'mapa' ? 'mapa' : 'tabla'); ptLoad().then(() => window.fitCartera && window.fitCartera()); }
+        if (seg) { showSub(view === 'tabla' ? 'tabla' : view === 'seguimiento' ? 'tabla' : view); ptLoad().then(() => window.fitCartera && window.fitCartera()); }
         else { history.replaceState(null, '', location.pathname + location.search); window.fitCartera && window.fitCartera(); }
     }
     document.querySelectorAll('[data-pos-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.posView)));
@@ -269,3 +284,4 @@
     }));
     if (location.hash === '#seguimiento') showView('seguimiento');
     if (location.hash === '#mapa') showView('mapa');
+    if (location.hash === '#salida') showView('salida');

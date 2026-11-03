@@ -17,6 +17,7 @@
         {{ th('PER fwd', title='PER forward: precio sobre el beneficio esperado a 12 meses (analistas). Verde 20x o menos, rojo más de 35x; sin valor si se esperan pérdidas. Mismos umbrales que Fundamentales') }}
         {{ th('CAGR est.', title='CAGR estimado: rentabilidad anual estimada comprando hoy según la valoración base de la ficha (con dividendos)') }}
         {{ th('Ampliar', title='Lo que falta para tu precio para ampliar (avisa al alcanzarlo). Todos en Watchlist → Mi precio') }}
+        {{ th('Recortar', title='Lo que tendría que subir para recortar ⅓ y para salir (plan de salida), con el beneficio de hoy') }}
         {{ th('Prev. 90 d', title='Previsiones de los analistas: cuánto ha cambiado en 90 días el BPA que esperan para el año que viene (o este). Suele moverse antes que el precio; en rojo, un recorte del 5 % o más (avisa)') }}
         <th class="sortable" title="Próximos resultados (ordena por días que faltan)">Resultados {{ sort_icon|safe }}</th>
         <th class="sortable pe-4" data-type="text" title="Veredicto de la tesis: pulsa para abrirla">Tesis {{ sort_icon|safe }}</th>
@@ -25,7 +26,8 @@
     {% for r in rows %}{% set st = r.stats or {} %}
     <tr data-ticker="{{ r.ticker }}">
         <td class="ps-4 align-middle" data-sort="{{ r.ticker }}">
-            <a href="/portfolio/ticker/{{ r.ticker }}" class="text-decoration-none text-dark fw-bold">{{ clean_ticker(r.ticker) }}</a></td>
+            <a href="/portfolio/ticker/{{ r.ticker }}" class="text-decoration-none text-dark fw-bold">{{ clean_ticker(r.ticker) }}</a>
+</td>
         <td class="text-muted align-middle text-truncate" style="max-width: 130px;" data-sort="{{ r.name }}" title="{{ r.name }}">{{ r.name }}</td>
         <td class="text-end num-font align-middle cell-price" data-sort="{{ st.get('price') or '' }}">
             <div class="price-main">{{ num(st.get('price'), 2) ~ ' ' ~ r.cur if st.get('price') else '–' }}</div>
@@ -50,6 +52,17 @@
                     aria-label="Tu precio para ampliar {{ r.ticker }}" title="{{ ('Tu precio para ampliar: ' ~ num(m.price, 2) ~ ' ' ~ r.cur ~ ' · fijado el ' ~ m.set_at[8:10] ~ '/' ~ m.set_at[5:7] ~ '/' ~ m.set_at[2:4] ~ (' · pendiente de revisar' if m.review_due else '')) if m else 'Poner un precio para ampliar' }}">
             {%- if m -%}{{ '✓' if m.hit else ('−' ~ num(m.drop, 1) ~ '%' if m.drop is not none else '–') }}{% if m.review_due %} <i class="bi bi-clock-history text-warning"></i>{% endif %}
             {%- else -%}<i class="bi bi-plus-circle"></i>{%- endif -%}</button></td>
+        {% set x = r.exit %}{% set xa = x.steps[0] if x and x.steps else none %}{% set xb = x.steps[1] if x and x.steps and x.steps|length > 1 else none %}
+        {% set g1 = 100 * (xa.price / x.last_price - 1) if xa and not xa.done and xa.price and x.last_price else none %}
+        {% set g2 = 100 * (xb.price / x.last_price - 1) if xb and not xb.done and xb.price and x.last_price else none %}
+        {% set xact = x and x.status in ('trim1', 'trim2', 'sell_all', 'deadline') %}
+        {% set xwarn = x and x.status in ('confirming', 'paused') %}
+        <td class="text-end num-font align-middle" data-sort="{{ -1000 if xact else (g1 if g1 is not none else (g2 if g2 is not none else '')) }}"
+            title="{% if x %}{{ x.text }}{% if xa %} · recortar en {{ num(xa.price, 2) }} {{ r.cur }}{% endif %}{% if xb %} · salir en {{ num(xb.price, 2) }} {{ r.cur }}{% endif %}{% else %}Sin plan de salida{% endif %}">
+            {%- if not x %}<span class="text-muted">–</span>
+            {%- elif xact %}<a href="{{ '/tesis/' ~ r.thesis_id ~ '#salida' if r.thesis_id else '/ticker/' ~ r.ticker ~ '#valoracion' }}" class="text-decoration-none text-danger fw-bold">{{ 'Vender' if x.status in ('sell_all', 'deadline') else 'Salir' if x.status == 'trim2' else 'Recortar' }}</a>
+            {%- else %}<div class="{{ 'text-warning fw-bold' if g1 is not none and (xwarn or g1 <= 10) else '' }}">{{ (num(g1, 0, sign=True) ~ ' %') if g1 is not none else '✓ recortado' }}</div>
+            <div class="pt-x text-muted">salir {{ (num(g2, 0, sign=True) ~ ' %') if g2 is not none else '–' }}</div>{% endif %}</td>
         {% set c90 = ((r.rev or {}).get('chg') or {}).get('90d') %}
         <td class="text-end num-font align-middle {{ 'text-danger fw-bold' if r.rev_cut else 'text-success' if c90 is not none and c90 >= 1 else 'text-muted' }}" data-sort="{{ c90 if c90 is not none else '' }}"
             title="{% if r.rev %}BPA esperado ({{ {'+1y': 'año que viene', '0y': 'este año'}[r.rev.period] }}): {{ num(r.rev.current, 2) }} · 30 días {{ num(r.rev.chg.get('30d'), 1, sign=True) if r.rev.chg.get('30d') is not none else '–' }} %{% if r.rev.up_30 is not none %} · en 30 días lo suben {{ r.rev.up_30 }} y lo bajan {{ r.rev.down_30 or 0 }} analistas{% endif %}{% else %}Sin previsiones de analistas{% endif %}">{{ num(c90, 1, sign=True) ~ '%' if c90 is not none else '–' }}</td>
@@ -61,3 +74,40 @@
 </table>
 </div>
 <script type="application/json" id="ptData">{{ {'periods': periods, 'chart': chart, 'benchmark': benchmark}|tojson }}</script>
+
+{# Detalle del plan de salida: una fila por posición, de la más cercana a recortar a la más lejana #}
+{% set XS = {'below_fair': ('Se puede ampliar', 'text-muted'), 'above_fair': ('No ampliar', ''), 'confirming': ('Cuenta atrás', 'text-warning'),
+             'trim1': ('Recortar ⅓', 'text-danger fw-semibold'), 'trim2': ('Salir', 'text-danger fw-semibold'), 'paused': ('En pausa', 'text-warning'),
+             'declined': ('No lo haces', 'text-muted'), 'trimmed': ('Recorte hecho', 'text-muted'), 'core_only': ('Plan cumplido', 'text-muted'),
+             'sell_all': ('Vender todo', 'text-danger fw-semibold'), 'deadline': ('Plazo vencido', 'text-danger fw-semibold')} %}
+{% set xrows = [] %}{% for r in rows if r.exit and r.exit.steps %}{% set f = (r.exit.steps|rejectattr('done')|first) %}
+{% set s2x = r.exit.steps[1] if r.exit.steps|length > 1 else none %}
+{% set _ = xrows.append({'r': r, 'x': r.exit, 's1': f or r.exit.steps[0], 's2': s2x,
+                         'gap': (100 * (f.price / r.exit.last_price - 1)) if f and f.price and r.exit.last_price else 9999,
+                         'gap2': (100 * (s2x.price / r.exit.last_price - 1)) if s2x and not s2x.done and s2x.price and r.exit.last_price else none}) %}{% endfor %}
+<div class="d-none" id="ptExit">
+    <div class="table-responsive" data-fit>
+    <table class="table table-modern table-hover mb-0 align-middle">
+        <thead><tr><th class="ps-3">Empresa</th><th class="text-end">Hoy</th><th class="text-end" title="Precio / precio justo">Sobre justo</th><th class="text-end">Justo</th>
+            <th class="text-end">Recortar ⅓</th><th class="text-end">Falta</th><th class="text-end">Salir</th><th class="text-end">Falta</th><th class="pe-3">Estado</th></tr></thead>
+        <tbody>
+        {% for e in xrows|sort(attribute='gap') %}{% set r, x, s1, s2 = e.r, e.x, e.s1, e.s2 %}{% set st = XS.get(x.status, (x.status, '')) %}
+        <tr role="button" onclick="location.href='{{ '/tesis/' ~ r.thesis_id ~ '#salida' if r.thesis_id else '/ticker/' ~ r.ticker ~ '#valoracion' }}'" title="{{ x.text }}">
+            <td class="ps-3"><b>{{ clean_ticker(r.ticker) }}</b> <span class="text-muted">· {{ x.multiple }}</span></td>
+            <td class="text-end num-font">{{ num(x.last_price, 0) }} {{ r.cur }} <span class="text-muted">· {{ num(x.multiple_now, 1) }}×</span></td>
+            <td class="text-end num-font fw-bold {{ 'text-success' if x.ratio and x.ratio <= 1 else '' }}">{{ num(x.ratio, 2) ~ '×' if x.ratio else '–' }}</td>
+            <td class="text-end num-font">{{ num(x.fair_price, 0) }} {{ r.cur }} <span class="text-muted">· {{ num(x.fair_multiple, 0) }}×</span></td>
+            <td class="text-end num-font {{ 'text-muted text-decoration-line-through' if s1.done }}">{{ num(s1.price, 0) }} {{ r.cur }} <span class="text-muted">· {{ num(s1.multiple, 0) }}×</span></td>
+            {% set near = 'text-danger' if e.gap != 9999 and e.gap <= 0 else ('text-warning' if e.gap != 9999 and e.gap <= 10 else '') %}
+            <td class="text-end num-font fw-bold {{ near }}">{{ num(e.gap, 0, sign=True) ~ ' %' if e.gap != 9999 else '–' }}</td>
+            <td class="text-end num-font {{ 'text-muted text-decoration-line-through' if s2 and s2.done }}">{% if s2 %}{{ num(s2.price, 0) }} {{ r.cur }} <span class="text-muted">· {{ num(s2.multiple, 0) }}×</span>{% else %}–{% endif %}</td>
+            {% set near2 = 'text-danger' if e.gap2 is not none and e.gap2 <= 0 else ('text-warning' if e.gap2 is not none and e.gap2 <= 10 else 'text-muted') %}
+            <td class="text-end num-font fw-bold {{ near2 }}">{{ num(e.gap2, 0, sign=True) ~ ' %' if e.gap2 is not none else '–' }}</td>
+            <td class="pe-3 {{ st[1] }}">{{ st[0] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="small text-muted px-3 py-2">Cortes en múltiplos: si el beneficio crece, sus precios suben. Pulsa una fila para ver su tesis.</div>
+</div>

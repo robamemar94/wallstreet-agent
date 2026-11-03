@@ -22,7 +22,12 @@ Rutas que se cargan aparte: `/api/history/{t}`, `/ticker/{t}/directivos`, `/tick
 `/api/ticker/{t}/precio-valoracion`.
 
 ## Cabecera
-- Insignias: calidad, zona · CAGR, tesis, en cartera y «Mi precio» (de compra o, si la tienes, «Ampliar»; se edita ahí).
+- Insignias: resultados cercanos, en cartera y «Mi precio» (de compra o, si la tienes, «Ampliar»; se edita ahí). La
+  calidad, la zona y el veredicto de la tesis no van aquí: ya están en el Resumen y en la pestaña Tesis.
+- Todas las insignias con el mismo estilo neutro (`.hb`, en `estilos.html`); color solo en el dato clave (cuándo presenta,
+  «✓ alcanzado», el aviso de sin revisar).
+- «Resultados sin revisar» / «Revisión lista» mientras haya resultados pendientes de revisar, aunque se
+  haya quitado el aviso (`thesis_strip` → `results_pending`); lleva a la pestaña Resultados de la tesis.
 - Nivel y «⋯ Gestionar»: rol, estado, avisos, listas y borrar.
 
 ## Diario (panel lateral)
@@ -35,18 +40,45 @@ Rutas que se cargan aparte: `/api/history/{t}`, `/ticker/{t}/directivos`, `/tick
 - Pantalla «Diario» del menú (`/diario`, `diario.html`): a la derecha, todo lo que has escrito de todas las empresas
   (notas y porqués de operaciones, `company_notes_service.written`; filtro `?ticker=`); a la izquierda, una nota nueva
   eligiendo la empresa y las operaciones sin porqué desde el inicio del Rendimiento, para anotarlo ahí mismo.
+- Pestañas de la pantalla: **Notas**, **Lecciones** (`#lecciones`) y **Descartadas** (`#descartadas`).
+  - Lecciones (`lessons_service`): la lista a todo el ancho, con las fijas primero y filtro (`?leccion=pinned|error|acierto|hipotesis`).
+    «Añadir» despliega el formulario sobre la lista (regla, por qué, fuente, origen, estado y decálogo); el lápiz de una
+    lección lo abre con sus datos para editarla.
+  - Propuestas de la IA: si la revisión trimestral o la carta anual proponen una lección, sale arriba de la lista
+    («Propuestas de la IA») con «Aceptar» y «Descartar». Hasta aceptarla no cuenta en el decálogo ni en los prompts.
+  - Cada lección enseña sus empresas de ejemplo (la «+» añade una, con su ticker completo; la «×» la quita). En la ficha
+    de esa empresa, la lección sale arriba de su Diario (`/ticker/{t}/diario`).
+  - Descartadas (`discarded_service`): «Descartar» guarda el cierre del día elegido (hoy por defecto) y el porqué. La lista
+    se pide al abrir la pestaña (`/api/descartadas`, descarga precios) y enseña, desde entonces, lo que ha hecho la acción
+    y su diferencia con el S&P 500: en negativo, no entrar fue lo mejor. Pasados ~18 meses sigue con los cierres guardados
+    al descartar.
 
 ## Resumen
 - **Franja de cifras clave** (`key_figures_service`): ocho números, en color según sean buenos o flojos, con contexto y
-  minigráfico de su histórico anual. Son PER (12 meses), PER forward (NTM), FCF yield, ROE, margen, crecimiento, deuda y
-  dividendo.
+  minigráfico de su histórico anual. Son PER (12 meses), PER forward (NTM, próximos 12 meses), FCF yield, ROE, margen, crecimiento, deuda y
+  dividendo. Una tarjeta sin dato sale apagada.
 - **Calidad:** nota y perfil (su porqué, plegado tras la ⓘ); debajo, a qué se dedica en dos frases
   (`asset.data['business_summary']` o la línea «A qué se dedica» del informe de franquicia, que pide
   `business_model_task`; `business_summary()` en `ticker_views`). Los factores clave, en una ventana.
+- **Líneas pequeñas, solo si hay dato** (`_resumen_extras` en `ticker_views`, sin IA ni descargas nuevas):
+  - Calidad: insignias de sector, subsector y país en español bajo la nota (`SECTOR_ES`/`INDUSTRY_ES`/`COUNTRY_ES` en
+    `distribution_service`; un subsector sin traducir sale como lo da Yahoo) y, junto a la nota, la fecha del análisis de IA
+    (en ámbar si tiene más de 180 días);
+  - Precio y valoración: «Tu posición» con el resultado en % y en € (solo si la tienes; acciones y precio medio ya salen
+    en la cabecera y en el gráfico);
+  - Señales: fila propia «Analistas» (recomendación y precio objetivo medio con su recorrido; verde desde +10 %, rojo desde
+    −5 %), aparte de Previsiones (solo BPA); bajo los
+    eventos, los últimos resultados (BPA real frente a esperado, hasta 120 días) y tu última nota del Diario (abre el panel).
 - El Resumen llena la ventana (el gráfico se estira).
+- **Precio y valoración** (la tarjeta del gráfico): compra de la valoración base, lo que falta, CAGR y «Mi precio»
+  («Ampliar» si la tienes; el mismo de la cabecera y la Watchlist, se pone o cambia ahí con el lápiz o «+ Mi precio»).
+  En el gráfico, líneas de compra (verde), tu precio medio (ámbar) y «Mi precio» (violeta).
 - **Panel «Señales»:** una línea por tema con semáforo, y el recuento arriba.
   - Temas: valoración, tesis, previsiones, técnico en directo, directivos y acciones a 1/3/5 años (estas dos llegan de
     `_insiders.html`).
+  - El color va solo en el punto; la palabra, en neutro. El detalle cabe en hasta dos líneas.
+  - Valoración: la zona de la valoración base (ganga/barata a favor, precio justo neutro, cara a vigilar) y lo que falta
+    hasta el precio de compra, que ya lleva margen de seguridad.
   - Debajo, próximos eventos y noticias de la tesis.
 - **Resultados cercanos:** si presentan en 7 días o menos, la cabecera lo enseña como primera insignia («Resultados mañana 🌙»: roja con hoy o mañana, ámbar hasta 7 días; con 🌅 / 🌙 / 🕒 si se sabe que es antes de abrir, tras el cierre o en sesión, y la hora de Sevilla en el globo). Mismas fecha y hora que la agenda (`upcoming_events`). Además se mantiene, como siempre, en la franja de eventos de debajo de Señales (con los dividendos y los resultados más lejanos): a propósito se ve duplicado.
 - **«Directivos y acciones»** (`_insiders.html`): datos de mercado, aparte del análisis de IA; incluye la previsión de BPA.

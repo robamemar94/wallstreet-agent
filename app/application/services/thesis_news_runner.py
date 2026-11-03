@@ -5,6 +5,7 @@ Todas las tesis van juntas: una vez por semana, el sábado desde las 8:00 (repas
 cada hora mientras está encendida y al entrar en /tesis; las pendientes se consultan en un hilo en segundo plano
 (nunca dos pasadas a la vez). Dentro de la pasada, las llamadas a la IA van en paralelo (THESIS_NEWS_WORKERS, 3 por
 defecto) y lo que se guarda en la base de datos, en el hilo de la pasada según van acabando.
+Las tesis en seguimiento (sin acciones) van en una sola consulta conjunta, solo noticias 5/5 (run_tracking_digest).
 Desactivable con THESIS_NEWS_AUTO=false.
 """
 import logging
@@ -68,6 +69,12 @@ def save_digest(repo: SqlAlchemyThesisRepository, thesis: dict, ev: dict, digest
     return digest
 
 
+def fetch_tracking(theses: list) -> tuple:
+    """Consulta conjunta de las tesis en seguimiento (sin tocar la base de datos)."""
+    evs = [evaluate_thesis(t) for t in theses]
+    return evs, thesis_ai_service.run_tracking_digest(theses, evs)
+
+
 def run_news_for_thesis(repo: SqlAlchemyThesisRepository, thesis: dict) -> dict:
     """Consulta el radar de una tesis, guarda el resumen y añade las noticias nuevas a la sección Noticias."""
     return save_digest(repo, thesis, *fetch_digest(thesis))
@@ -80,12 +87,34 @@ def _run_due() -> None:
     try:
         repo = SqlAlchemyThesisRepository(db)
         held = held_tickers(db)
-        due = [t for t in repo.list_theses() if radar_due(t, held)]
-        _progress.update(done=0, total=len(due))
+        theses = repo.list_theses()
+        due = [t for t in theses if radar_due(t, held)]
+        tracking = tracking_due(theses, held)
+        _progress.update(done=0, total=len(due) + bool(tracking))
         with ThreadPoolExecutor(max_workers=workers(), thread_name_prefix="thesis-news") as pool:
             futures = {pool.submit(fetch_digest, t): t for t in due}
+            if tracking:
+                futures[pool.submit(fetch_tracking, tracking)] = None
             for fut in as_completed(futures):
                 thesis = futures[fut]
+                if thesis is None:   # la consulta conjunta de las de seguimiento
+                    try:
+                        evs, res = fut.result()
+                    except Exception:
+                        failed.update(t["ticker"] for t in tracking)
+                        logger.exception("Radar conjunto de seguimiento falló")
+                    else:
+                        ran += 1
+                        for t, ev in zip(tracking, evs):
+                            try:
+                                new_items += save_digest(repo, t, ev, res["by_ticker"][t["ticker"]])["new_items"]
+                            except Exception:
+                                db.rollback()
+                                failed.add(t["ticker"])
+                                logger.exception("Radar conjunto: no se pudo guardar %s", t["ticker"])
+                        logger.info("Radar conjunto de seguimiento (%d tesis) terminado", len(tracking))
+                    _progress["done"] += 1
+                    continue
                 try:
                     digest = save_digest(repo, thesis, *fut.result())
                     ran += 1
@@ -98,7 +127,8 @@ def _run_due() -> None:
                 _progress["done"] += 1
         # resumen semanal conjunto cuando ya no queda ninguna tesis pendiente (otra pasada en curso, p. ej. tras un
         # reinicio, lo lanzará al acabar; las que han fallado no lo bloquean) y si el último es de una semana anterior
-        if ran and not any(radar_due(t, held) for t in repo.list_theses() if t["ticker"] not in failed):
+        pending = [t for t in repo.list_theses() if t["ticker"] not in failed]
+        if ran and not any(radar_due(t, held) for t in pending) and not tracking_due(pending, held):
             from app.application.services import news_summary_service
             if news_summary_service.due_after_radar(news_summary_service.load(db)):
                 news_summary_service.generate_in_background()
@@ -116,8 +146,8 @@ def _run_due() -> None:
 
 def radar_due(thesis: dict, held: set) -> bool:
     """Toca radar si no se ha hecho desde el sábado y no es la semana de resultados (entonces lo cubre la revisión de resultados).
-    Solo las tesis de cartera (held: empresas con acciones): las de seguimiento y las cerradas no tienen radar
-    automático (se puede pedir a mano desde la tesis)."""
+    Solo las tesis de cartera (held: empresas con acciones): las de seguimiento van en la consulta conjunta
+    (tracking_due) y las cerradas no tienen radar automático (se puede pedir a mano desde la tesis)."""
     from app.application.services.thesis_review_service import in_results_week
     from app.application.services.thesis_service import AUTO_RADAR_STATUSES
     if thesis["ticker"] not in held or (thesis.get("status") or "ACTIVA") not in AUTO_RADAR_STATUSES:
@@ -130,12 +160,32 @@ def radar_due(thesis: dict, held: set) -> bool:
     return True
 
 
+def tracking_due(theses: list, held: set) -> list:
+    """Tesis en seguimiento (sin acciones) a las que toca la consulta conjunta de esta semana."""
+    from app.application.services.thesis_service import AUTO_RADAR_STATUSES
+    return [t for t in theses if t["ticker"] not in held and (t.get("status") or "ACTIVA") in AUTO_RADAR_STATUSES
+            and thesis_ai_service.news_due(t["extra"].get("news_digest"))]
+
+
+def failed_this_week() -> set:
+    """Tesis cuyo radar falló en una pasada de esta semana del radar: no se reintentan solas (cada hora gastaría tokens);
+    se puede forzar desde la tesis, y la semana siguiente vuelven a entrar. Al reiniciar la app se olvida y se reintenta."""
+    if not _last_run or _last_run["finished_at"] < thesis_ai_service.radar_week_start().isoformat(timespec="seconds"):
+        return set()
+    return set(_last_run.get("failed") or [])
+
+
+def _pending_theses(db) -> tuple:
+    failed = failed_this_week()
+    return held_tickers(db), [t for t in SqlAlchemyThesisRepository(db).list_theses() if t["ticker"] not in failed]
+
+
 def any_due() -> bool:
     """¿Hay alguna tesis a la que le toque radar? (base de datos + calendario cacheado; sin llamar a la IA)"""
     db = SessionLocal()
     try:
-        held = held_tickers(db)
-        return any(radar_due(t, held) for t in SqlAlchemyThesisRepository(db).list_theses())
+        held, theses = _pending_theses(db)
+        return any(radar_due(t, held) for t in theses) or bool(tracking_due(theses, held))
     finally:
         db.close()
 
@@ -147,11 +197,10 @@ def radar_pending() -> bool:
         return False
     if _running:
         return True
-    failed = set((_last_run or {}).get("failed") or [])
     db = SessionLocal()
     try:
-        held = held_tickers(db)
-        return any(radar_due(t, held) for t in SqlAlchemyThesisRepository(db).list_theses() if t["ticker"] not in failed)
+        held, theses = _pending_theses(db)
+        return any(radar_due(t, held) for t in theses) or bool(tracking_due(theses, held))
     finally:
         db.close()
 

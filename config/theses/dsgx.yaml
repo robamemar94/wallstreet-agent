@@ -9,12 +9,19 @@
 # Las preguntas maestras salen del apartado 8; la última, del sistema de actualización (13).
 # Donde la tesis solo define el objetivo (sin umbral de alerta numérico), red_threshold se deja vacío:
 # por debajo del objetivo el KPI queda en amarillo y el rojo se decide a mano.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en la cabecera, 2.4, 3.2, 3.4, 4.3,
+# 7 (H5, H8), 9.2, 10, 11, 12, 14 y 16): 8 KPIs con 3 externos (importaciones de contenedores de EE. UU. para separar
+# ciclo de estructura, crecimiento frente a pares y rondas grandes de startups de agentes IA logísticos, medida en el
+# disruptor) y 5 kill switches medibles comprobados con los datos de hoy. Salen services % (siempre ~93–94%), margen
+# bruto (siempre >75%), CFO cualitativo y acciones (las recoge el FCF por acción después de SBC). Entran el múltiplo
+# pagado y el ROIC incremental del M&A (H5). Valoración solo por múltiplos, sin precios. Copia anterior en
+# config/theses/history/dsgx-20261029-130156.*
 # Reimportar tras editar:  python scripts/import_theses.py config/theses/dsgx.yaml
 ticker: DSGX
 title: Descartes Systems Group · Tesis Maestra
-version: "Framework v3.2 · Tesis Maestra Definitiva"
+version: "Framework v3.2 · revisión 29/10/2026"
 reference_date: "2026-10-06"
-reference_price: 80.50
+reference_price: null
 source_document: data/theses/DSGX_Tesis_Maestra_Definitiva_v3.2.md
 document: config/theses/dsgx.md
 verdict: INTACTA
@@ -24,7 +31,8 @@ summary: >-
   (network + workflow + regulatory + distribution). Evidencia financiera muy fuerte (H1 FY27: revenue +13%, services
   +14% y 94% del total, CFO +34%, EBITDA ajustado 47%, caja $401M); lo no demostrado es la economía exacta del network
   effect, retención/NRR, pricing power y el ROIC de las adquisiciones recientes (TAI, Extensiv). Estado: INTACT 🟢/🟡.
-  Valor razonable central ~$90–95.
+  Orgánico de servicios ~9% en el 2T FY27 con un mercado de transporte plano; el riesgo nuevo es que los agentes de IA
+  conviertan en commodity parte del software logístico.
 hypothesis: "Si GLN + software + workflows + datos hacen que Descartes sea progresivamente más difícil de sustituir, puede mantener crecimiento orgánico de alta cifra simple, aumentar el valor por cliente, seguir haciendo adquisiciones razonables y convertir ese crecimiento en FCF por acción (~8–9% a largo plazo) durante muchos años: más conexiones → más utilidad → más workflows → más dependencia → más cross-sell → más datos → más automatización → más valor por cliente."
 hypotheses:
   H1: "GLN se vuelve progresivamente más difícil de sustituir (🟢/🟡)"
@@ -46,29 +54,36 @@ rules:
   - "Actualización: resultado/evento → cambio observado → pregunta maestra → hipótesis → KPI → mecanismo económico → impacto en valoración → estado → siguiente punto a vigilar. Estados: INTACT (nada cambia la interpretación), STRENGTHENING, WATCH (señal ambigua), WEAKENING (se debilita una hipótesis importante), BROKEN (una condición necesaria deja de cumplirse estructuralmente)."
   - "Prioridades en cada resultado: 1) organic growth, 2) ROIC del M&A (TAI y Extensiv), 3) posición frente a CargoWise/project44/suites, 4) switching costs/retención, 5) FCF/share y dilución, 6) cross-sell, 7) monetización de la IA, 8) valoración y CAGR."
   - "Thesis breakers sin KPI (se juzgan en cada revisión, con las preguntas maestras): pérdida estructural de clientes/workflows; pérdida clara de share frente a CargoWise/suites/especialistas; varias adquisiciones con ROIC mediocre; M&A necesario para ocultar deterioro orgánico; la GLN no produce switching costs relevantes; la IA reduce la diferenciación sin compensación. Hoy: cross-sell 🟢, retención/pricing 🟡, posición competitiva 🟢/🟡, ROIC del M&A 🟡 (la principal hipótesis sin demostrar), IA 🟡."
-  - "Zonas de precio: >$95 exigente · $80–95 razonable (calidad a precio razonable) · $70–75 atractivo · <$70 oportunidad fuerte si la tesis sigue intacta. El caso base no necesita expansión de múltiplo."
+  - "Valoración por múltiplos (11): EV/EBITDA ajustado TTM barata <18x · razonable 18–24x · cara 24–30x · muy cara >30x; P/(FCF − SBC) TTM barata <24x · razonable 24–30x · cara 30–38x · muy cara >38x. Histórico ~29–37x EV/EBITDA en 2021–2025 (aprox.); pares: SPS Commerce ~16x, WiseTech ~28x (aprox.). La tesis no fija precios de compra ni pesos."
+  - "Una sola definición: FCF por acción = (FCF TTM − SBC TTM) / acciones diluidas medias, igual que en Uber y Booking. Orgánico = el «services revenue from new and existing customers» que da la dirección (sin M&A ni divisa)."
+  - "Ciclo frente a estructura: si el orgánico frena con las importaciones de contenedores de EE. UU. cayendo, es ciclo; si frena con el comercio estable y los pares creciendo, es la empresa."
+  - "Estado: KS1 (orgánico) o KS2 (M&A) → DEBILITADA; KS1 + KS4 (FCF/acción), o KS5 (disrupción) junto a KS1 → ROTA."
 master_questions:
-  - "¿Ha cambiado la trayectoria del crecimiento o alguno de sus motores (orgánico, contribución del M&A, cross-sell, pricing, clientes, nuevos productos)?"
-  - "¿Ha cambiado materialmente la ventaja competitiva o la posición frente a alternativas (GLN, switching costs, CargoWise, project44, suites, especialistas, IA)?"
-  - "¿Está cambiando la calidad de la asignación de capital (ROIC del M&A, recompras, SBC, dilución, integración)?"
-  - "¿Ha cambiado la calidad económica o financiera del negocio (márgenes, CFO, FCF, FCF/share, balance, calidad contable)?"
-  - "¿Ha cambiado alguna hipótesis crítica o, como consecuencia, nuestra valoración (evidencia → hipótesis → mecanismo económico → valoración)?"
-  - "¿La plataforma se está haciendo realmente más difícil de sustituir? ¿Cada año que pasa un cliente tiene más motivos económicos y operativos para permanecer en Descartes (retención → cross-sell → workflows → conexiones → pricing → win/loss → orgánico → FCF/share)?"
-  - "¿Qué evidencia nueva favorece al Bull case y cuál al Bear case?"
+  - "¿El orgánico de servicios (~9%) se mantiene con un transporte plano? ¿Qué parte viene de precio, de clientes nuevos y de módulos nuevos?"
+  - "¿La complejidad arancelaria y aduanera (fin del de minimis, controles de exportación) sigue empujando Global Trade Intelligence y aduanas, o fue un pico?"
+  - "TAI y Extensiv: ¿a qué múltiplo de ventas se compraron, qué crecen y qué margen tienen dos años después? ¿Hay venta cruzada medible?"
+  - "¿Los agentes de IA de terceros se apoyan en la GLN (más transacciones para Descartes) o la sustituyen (el cliente deja el módulo)?"
+  - "¿Cuánto pesan ya las cargas iniciadas por agentes en MacroPoint y se monetizan aparte?"
+  - "¿Pierde Descartes clientes o concursos frente a CargoWise, Manhattan, SAP u Oracle? ¿Algún comentario de presión en precios?"
+  - "¿La SBC sigue creciendo muy por encima de los ingresos (2T FY27: $7,8M frente a $4,5M, +73%) y a qué precio recompra?"
+  - "¿Por qué la dirección dejó de dar la «baseline calibration» en el 2T FY27 y la vuelve a dar?"
+  - "¿Qué evidencia nueva favorece al caso alcista y cuál al bajista?"
 valuation:
-  question: "Economic FCF/share ≈ $3,38 (FCF anualizado ~$304M; ~$289M tras SBC; ~85,5M acciones). A ~$80–81 → FCF yield económico ≈ 4,2%. ¿Puede DSGX hacer crecer el FCF/share alrededor de un 8–10% durante muchos años? Zonas: >$95 exigente · $80–95 razonable · $70–75 atractivo · <$70 oportunidad fuerte."
+  question: "FCF por acción después de SBC: ~$271,8M TTM (FCF $298,6M − SBC $26,8M) / ~87,1M acciones ≈ $3,12. Múltiplo terminal P/(FCF − SBC); hoy ~29x. Los escenarios son supuestos de sensibilidad a 10 años, no predicciones; Descartes no paga dividendo."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: multiple, label: P/FCF terminal}
-    - {key: cagr_5y, label: CAGR precio 5a, format: pct}
-    - {key: cagr_doc, label: CAGR precio 10a, format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: (FCF − SBC)/acción CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal P/(FCF − SBC)}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 6, multiple: "22x", cagr_5y: 4, cagr_doc: 5}
-    - {name: Prudente, fcf_ps_cagr: 8, multiple: "24x", cagr_5y: 8, cagr_doc: 8}
-    - {name: Base, fcf_ps_cagr: 9, multiple: "26x", cagr_5y: 11, cagr_doc: 10}
-    - {name: Bull razonable, fcf_ps_cagr: 10, multiple: "28x", cagr_5y: 14, cagr_doc: 12}
-    - {name: Bull, fcf_ps_cagr: 12, multiple: "30x", cagr_5y: 17, cagr_doc: 15}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 3, multiple: "16x",
+       metrics: "Los agentes de IA convierten en commodity el TMS y la documentación: orgánico 3–4%, presión en precios, M&A sin retorno"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 6, multiple: "21x",
+       metrics: "Orgánico 5–6%, margen plano, el M&A aporta crecimiento pero ROIC mediocre"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 9, multiple: "26x",
+       metrics: "Orgánico 8–9%, M&A 3–5% con ROIC ≥ coste de capital, margen 45–47%"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 12, multiple: "30x",
+       metrics: "Orgánico ≥10% con la complejidad comercial y la IA sobre la GLN monetizadas"}
 events:
   - date: "2026-01-31"
     type: earnings
@@ -88,75 +103,97 @@ events:
   - date: "2026-09-24"
     type: thesis
     impact: neutral
-    title: "Tesis definitiva (precio de referencia ~$80)"
+    title: "Tesis definitiva (24/09/2026)"
     body: "Hipótesis financiera: organic growth 8–10%, services >90%, EBITDA 45–48%, FCF/share CAGR 10–11%."
   - date: "2026-10-06"
     type: thesis
     impact: neutral
     title: "Tesis Maestra v3.2 · estado INTACT 🟢/🟡"
-    body: "Más prudente que la anterior: FCF/share ~8–9% a largo plazo (antes 10–11%), valor razonable central ~$90–95 a ~$80–81. Añade las 8 hipótesis críticas, las 6 preguntas maestras y los thesis breakers. H1 FY27: caja $401.1M, $59.2M en adquisiciones (TAI ~$99.3M y Extensiv ~$119.9M netos), recompras $45.1M (~651.8k acciones a ~$69.46). Punto de máxima vigilancia: moat → crecimiento orgánico → FCF/share; la hipótesis aún no demostrada es el ROIC del M&A."
+    body: "Más prudente que la anterior: FCF/share ~8–9% a largo plazo (antes 10–11%). Añade las 8 hipótesis críticas, las 6 preguntas maestras y los thesis breakers. H1 FY27: caja $401.1M, $59.2M en adquisiciones (TAI ~$99.3M y Extensiv ~$119.9M netos), recompras $45.1M (~651.8k acciones a ~$69.46). Punto de máxima vigilancia: moat → crecimiento orgánico → FCF/share; la hipótesis aún no demostrada es el ROIC del M&A."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: disrupción por agentes de IA, M&A medible y valoración por múltiplos"
+    body: "8 KPIs: orgánico de servicios como KPI central; 3 externos (importaciones de contenedores de EE. UU., crecimiento frente a Manhattan, SPS Commerce y CargoWise, y rondas ≥$50M de startups de agentes IA logísticos); múltiplo pagado y ROIC incremental del M&A; (FCF − SBC) por acción. 5 kill switches medibles, ninguno activo hoy. Matriz de riesgos, catalizadores con fecha, opciones de futuro y 4 escenarios con probabilidad. A ~21x EV/EBITDA y ~29x P/(FCF − SBC) está en la parte alta de razonable: rentabilidad esperada ~6–7% anual a 10 años. Ver los bloques «Actualización» del documento."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 32
+  trim1_multiple: 45
+  trim2_multiple: 52
+  rationale: 'P/FCF. Compuesto de calidad que ha cotizado ~35-50x; hoy ~25x. Crecimiento 10-15 % con compras: justo bajo su rango histórico; cortes en su zona alta.'
 
 pillars:
   - key: organic
     name: Organic services growth
-    description: "H3 — ¿Los servicios orgánicos siguen ≥8%? Si no, ¿por qué (ciclo, inversión, competencia)?"
+    description: "H3 — El KPI central: ¿crecen los servicios sin M&A ni divisa? 2T FY27 «just north of 9%», igual que el 1T, con el transporte por carretera y aéreo planos."
     kpis:
-      - {key: organic_services_growth, name: Organic services growth, unit: "%", green_threshold: 8, red_threshold: 5,
-         how_to_measure: "Crecimiento de services sin M&A (DSGX no da la descomposición completa: anotar cómo se estima)",
-         green_text: "≥8%", amber_text: "5–8%", red_text: "<5% persistente y no explicado por ciclo/inversión",
-         frequency: Trimestral, source: Descartes,
-         is_kill_switch: true, kill_rule: "Breaker 1: organic services growth <5% sin explicación cíclica (y breaker 7: M&A necesario para ocultar deterioro orgánico)"}
+      - {key: organic_services_growth, name: Organic services growth, unit: "%", green_threshold: 8, red_threshold: 6,
+         how_to_measure: "Crecimiento de los servicios de clientes nuevos y existentes que da la dirección en la call (sin adquisiciones ni divisa)",
+         green_text: "≥8%", amber_text: "6–8%", red_text: "<6%",
+         baseline: "1T y 2T FY27 ~9%", frequency: Trimestral, source: Descartes (call / MD&A),
+         is_kill_switch: true, kill_rule: "KS1: orgánico de servicios <6% dos trimestres seguidos, salvo que las importaciones de contenedores de EE. UU. (3 meses) caigan >5% interanual (sería ciclo). Hoy: ~9% (no activo)"}
 
-  - key: services
-    name: Services revenue %
-    description: "Recurrencia: suscripción, transacciones y soluciones recurrentes (~94% en H1 FY27)."
+  - key: trade_cycle
+    name: Ciclo del comercio
+    description: "Adelantado y separador de ciclo frente a estructura: Descartes cobra por transacción en parte de la GLN. Si el orgánico frena con el comercio cayendo, es ciclo; si frena con el comercio estable, es la empresa."
     kpis:
-      - {key: services_pct, name: Services revenue %, unit: "%", green_threshold: 90,
-         how_to_measure: "Calidad / recurrencia", green_text: ">90%", amber_text: "<90%", red_text: "Caída estructural",
-         frequency: Trimestral, source: Descartes,
-         observations: [{period: FY26, date: "2026-01-31", value: 93},
-                        {period: Q2 FY27, date: "2026-07-31", value: 94}]}
+      - {key: us_container_imports, name: Importaciones de contenedores de EE. UU. YoY (3 meses), unit: "%", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "TEU importados en EE. UU. de los últimos 3 meses frente a un año antes, según el Descartes Global Shipping Report (mensual, primera semana del mes)",
+         green_text: "≥0%", amber_text: "−5% a 0%", red_text: "<−5% (contracción del comercio)",
+         baseline: "Septiembre 2026: ~2,55 M TEU, +10,3% interanual (récord de septiembre); acumulado del año +0,8%", frequency: Mensual, source: Descartes Global Shipping Report (Datamyne)}
 
-  - key: gross_margin
-    name: Gross margin
-    description: "H4 — Economía del software: objetivo >75% (78% en H1 FY27)."
+  - key: competition
+    name: Frente a pares
+    description: "¿Es Descartes o es el sector? Compara el orgánico con el crecimiento de los pares de software logístico."
     kpis:
-      - {key: gross_margin, name: Gross margin, unit: "%", green_threshold: 75,
-         how_to_measure: "Economía del software", green_text: ">75% estable", amber_text: "<75%", red_text: "Deterioro persistente",
-         auto_metric: gross_margin}
+      - {key: peer_growth_gap, name: Orgánico frente a pares, unit: "pp", green_threshold: 0, red_threshold: -3,
+         how_to_measure: "Orgánico de servicios de Descartes − mediana del crecimiento interanual de Manhattan Associates (ingresos totales), SPS Commerce (ingresos) y CargoWise de WiseTech (orgánico, semestral), con el último dato de cada uno",
+         green_text: "≥0 pp (mantiene o gana cuota)", amber_text: "−3 a 0 pp", red_text: "<−3 pp dos trimestres",
+         baseline: "Oct-2026: 9% − mediana(Manhattan +11% 3T, SPS +~6%, CargoWise orgánico ~7–9% FY26, aprox.) ≈ +1 pp", frequency: Trimestral, source: Descartes / Manhattan / SPS Commerce / WiseTech}
+
+  - key: disruption
+    name: Disrupción por agentes de IA
+    description: "H8 — Medido en el disruptor: cuánto capital entra en startups de agentes de IA que automatizan brokerage, aduanas, forwarding y TMS. Rondas grandes = disruptores que llegan a escala y compiten por el mismo presupuesto."
+    kpis:
+      - {key: ai_agent_large_rounds, name: Rondas ≥$50M de agentes IA logísticos (12 meses), unit: "rondas", direction: lower, green_threshold: 2, red_threshold: 5,
+         how_to_measure: "Número de rondas de financiación ≥$50M en los últimos 12 meses de startups de agentes de IA para brokerage, aduanas, forwarding, TMS o visibilidad (FreightWaves, The Loadstar, Crunchbase); anotar nombres y si se integran con la GLN o la sustituyen",
+         green_text: "≤2", amber_text: "3–4", red_text: "≥5 (los disruptores ya tienen escala)",
+         baseline: "2026: rondas vistas de $1,5–11M (Nexcade, Cargofy, Overroute, Freight Hero, Axe); ninguna ≥$50M confirmada (aprox., por verificar)", frequency: Trimestral, source: FreightWaves / The Loadstar / Crunchbase,
+         is_kill_switch: true, kill_rule: "KS5: ≥5 rondas ≥$50M en 12 meses y orgánico frente a pares <−3 pp dos trimestres: los agentes de IA se llevan cuota. Hoy: 0–2 rondas y +1 pp (no activo)"}
 
   - key: ebitda
     name: Adjusted EBITDA margin
-    description: "H4 — ¿El margen EBITDA sube, se mantiene o cae? ¿Es inversión temporal o deterioro? (EBITDA +19% vs revenue +13% en H1 FY27: operating leverage, sin extrapolarlo)"
+    description: "H4 — ¿El margen sube, se mantiene o cae? ¿Es inversión temporal, dilución de una compra o deterioro?"
     kpis:
-      - {key: adj_ebitda_margin, name: Adjusted EBITDA margin, unit: "%", green_threshold: 45, red_threshold: 43,
-         how_to_measure: "Apalancamiento operativo", green_text: "≥45%, estable o mejorando", amber_text: "43–45%", red_text: "<43% sin explicación",
-         is_kill_switch: true, kill_rule: "Breaker 4: márgenes y FCF deteriorándose estructuralmente",
+      - {key: adj_ebitda_margin, name: Adjusted EBITDA margin (TTM), unit: "%", green_threshold: 45, red_threshold: 43,
+         how_to_measure: "EBITDA ajustado TTM / ingresos TTM (comunicado trimestral). Las observaciones anteriores son trimestrales o del ejercicio",
+         green_text: "≥45%", amber_text: "43–45%", red_text: "<43%",
+         baseline: "FY26 45%; 2T FY27 47% (trimestral); TTM ~46% (aprox.)", frequency: Trimestral, source: Descartes,
+         is_kill_switch: true, kill_rule: "KS3: margen EBITDA ajustado TTM <43% dos trimestres seguidos sin una compra que lo explique. Hoy: ~46% (no activo)",
          observations: [{period: FY26, date: "2026-01-31", value: 45},
                         {period: Q2 FY27, date: "2026-07-31", value: 47}]}
 
-  - key: cash
-    name: CFO / FCF
-    description: "H4 — ¿CFO y FCF crecen en línea con el negocio? (Conversión a caja; la tesis no fija umbral numérico: semáforo manual)"
-    kpis:
-      - {key: cfo_fcf, name: CFO / FCF, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Crecimiento del CFO YoY (autocompletado)", green_text: "Conversión alta", amber_text: "Se modera", red_text: "Deterioro",
-         baseline: "H1 FY27 CFO $156.4M (+34%), capex ~$4.6M", auto_metric: cfo_yoy}
-
   - key: fcf_share
     name: FCF/share growth
-    description: "H4 — La métrica reina: ~8–9% de CAGR a largo plazo (escenario prudente 8%, base 9%, bear 6%)."
+    description: "H4/H6 — La métrica reina, después de SBC (la SBC crece mucho más rápido que los ingresos). Caso base ~9%."
     kpis:
-      - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 8, red_threshold: 6,
-         how_to_measure: "CAGR del FCF por acción a 3 años con datos anuales (autocompletado); la tesis lo mira después de SBC",
-         green_text: "≥8% (base ~9%)", amber_text: "6–8%", red_text: "<6% / estancado o decreciente",
-         is_kill_switch: true, kill_rule: "Breaker 5: FCF/share estancado o decreciente",
-         auto_metric: fcf_per_share_cagr_3y}
+      - {key: fcf_per_share_growth, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 9, red_threshold: 5,
+         how_to_measure: "(FCF TTM − SBC TTM) / acciones diluidas medias, frente a un año antes; cálculo propio con el 6-K trimestral. Misma definición que Uber y Booking. La observación de Q2 FY27 es el CAGR a 3 años autocompletado (definición anterior)",
+         green_text: "≥9% (caso base)", amber_text: "5–9%", red_text: "<5%",
+         baseline: "TTM a jul-2026: FCF $298,6M − SBC $26,8M = $271,8M / ~87,1M acciones ≈ $3,12", frequency: Trimestral, source: Descartes (6-K, cálculo propio),
+         is_kill_switch: true, kill_rule: "KS4: (FCF − SBC) por acción TTM crece <5% en dos cierres anuales seguidos. Hoy: FCF TTM $298,6M frente a ~$260M en FY26 (no activo)"}
 
-  - key: shares
-    name: Shares outstanding
-    description: "H6 — ¿La SBC y las acciones cambian el resultado por acción? Recompras sensibles al precio (H1 FY27 a ~$69,46)."
+  - key: mna
+    name: M&A
+    description: "H5 — La hipótesis aún no demostrada: el M&A debe acelerar el compounder, no esconder el orgánico. FY27: Idelic, Drivin, TAI y Extensiv (~$220M las dos últimas)."
     kpis:
-      - {key: shares_outstanding, name: Shares outstanding, unit: "% YoY", direction: lower, green_threshold: 0,
-         how_to_measure: "Acciones diluidas YoY (autocompletado). Verde si estable o ↓; por encima de 0 queda en amarillo y la «dilución sostenida» (rojo) la decides tú",
-         green_text: "Estable o ↓", amber_text: "Sube", red_text: "Dilución sostenida", auto_metric: diluted_shares_yoy}
+      - {key: mna_multiple_paid, name: Múltiplo pagado en M&A (EV/ventas del año), unit: "x", direction: lower, green_threshold: 4, red_threshold: 6,
+         how_to_measure: "Suma de las contraprestaciones máximas (con earn-outs) / suma de las ventas anuales de lo adquirido en el ejercicio, según los comunicados de cada compra y la nota de adquisiciones del informe anual",
+         green_text: "≤4x", amber_text: "4–6x", red_text: ">6x",
+         frequency: Anual, source: Descartes (comunicados de compras, 40-F)}
+      - {key: mna_incremental_roic, name: ROIC incremental a 3 años, unit: "%", green_threshold: 10, red_threshold: 8,
+         how_to_measure: "ΔNOPAT ajustado (3 años) / Δcapital invertido (3 años), con el fondo de comercio y los intangibles de las compras; cálculo propio con el 40-F desde FY27",
+         green_text: "≥10%", amber_text: "8–10%", red_text: "<8% (por debajo del coste de capital)",
+         frequency: Anual, source: Descartes 40-F (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS2: ROIC incremental a 3 años <8% en dos cierres anuales seguidos con orgánico <8%: el M&A tapa el orgánico. Hoy: sin calcular y orgánico ~9% (no activo)"}

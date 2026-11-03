@@ -43,9 +43,11 @@
     {% if thesis_link %}
     {% set vd_bg = {'REFORZADA': 'success', 'INTACTA': 'primary', 'VIGILANCIA': 'warning', 'DEBILITADA': 'danger', 'ROTA': 'dark'} %}
     <li class="nav-item flex-grow-1 text-center" role="presentation">
-        <a class="nav-link fw-bold py-1" href="/tesis/{{ thesis_link.id }}" title="Abrir su tesis de inversión: cuadro de mando, KPIs, noticias y documento">
+        {% set rp = thesis_link.results_pending if thesis_link.results_pending and not thesis_link.results_pending.tracking %}
+        <a class="nav-link fw-bold py-1{{ ' thesis-tab-pending' if rp }}" href="/tesis/{{ thesis_link.id }}{{ '#resultados' if rp }}" title="{{ rp.text ~ ': ábrela para revisarlos' if rp else 'Abrir su tesis de inversión: cuadro de mando, KPIs, noticias y documento' }}">
             <i class="bi bi-journal-text me-1"></i> Tesis
             {% if thesis_link.verdict %}<span class="badge bg-{{ vd_bg.get(thesis_link.verdict, 'secondary') }} ms-1" style="font-size: 0.65rem; vertical-align: middle;">{{ thesis_link.verdict }}</span>{% endif %}
+            {% if rp %}<span class="badge text-bg-warning ms-1" style="font-size: 0.65rem; vertical-align: middle;"><i class="bi bi-exclamation-circle-fill me-1"></i>{{ 'revisión lista' if rp.type == 'review_ready' else 'sin revisar' }}</span>{% endif %}
             <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.7rem;"></i>
         </a>
     </li>

@@ -57,6 +57,13 @@ def warm_up_in_background() -> None:
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
             list(pool.map(portfolio_raw, set(held)))
         logger.info("Caché de datos de mercado calentada (%d valores)", len(set(held + theses + watch)))
+        # plan de salida de cada posición: lo leen los avisos (recortar, vender, cuenta atrás) sin descargar nada
+        from app.application.services import exit_plan_service
+        db = SessionLocal()
+        try:
+            logger.info("Plan de salida recalculado (%d posiciones)", exit_plan_service.refresh_all(db))
+        finally:
+            db.close()
 
     def loop():
         while True:

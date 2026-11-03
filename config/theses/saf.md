@@ -1,7 +1,7 @@
 # SAFRAN (SAF.PA) — TESIS DE INVERSIÓN
 
 **Framework:** Investment Research Framework v2.6  
-**Fecha de actualización:** 23/10/2026  
+**Fecha de actualización:** 23/10/2026 (revisión de la tesis: 29/10/2026)  
 **Estado de la tesis:** 🟢 **INTACT** (con señales de fortalecimiento; ver 9.1)  
 **Tier:** **S — Calidad del negocio**  
 **Moat Durability Score:** **~90/100**  
@@ -188,6 +188,15 @@ En Q3 2026:
 Fuente: Safran Q3 2026.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El relevo no es uno a uno. Lo que dijo la dirección en el Q3 2026:
+> 
+> - **Retirada del CFM56:** supuesto de 1,5–2% de la flota en 2026, 3% en 2027 y 4% en 2028. Las visitas a taller CFM56 están estancadas en ~2.400 al año.
+> - **Ingreso por visita del LEAP:** ~la mitad que el del CFM56. Las visitas actuales son sobre todo «quick turns»; no llega a la paridad antes de final de la década.
+> - **Rampa de entregas:** ~2.600 LEAP en 2028 y ~3.000 en 2030.
+> - **Durabilidad:** la pala de turbina de alta presión mejorada del LEAP-1B (Maverick) llega a inicios de 2027.
+> 
+> Por eso 2027–2028 es el tramo delicado: cae el CFM56 antes de que el LEAP lo compense. Se vigila con la retirada frente al supuesto de la dirección (7.1).
 
 ### 1.5 Tesis central completa
 
@@ -561,6 +570,8 @@ Pero el punto importante es:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** La dirección guía ahora un capex **por encima del 6% de las ventas cada año hasta 2030** (capacidad LEAP, reparación, defensa). Que ese capital rinda se comprueba con la conversión a caja (≥70%) y el ROIC (≥20%) del cuadro de mando.
+
 ### 3.4 ROIC
 
 Estimación aproximada normalizada:
@@ -731,6 +742,8 @@ FCF oficial:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** El recargo fiscal francés sobre grandes empresas resta ~€500M al FCF de 2026 y puede restar hasta ~€400M en 2027 (depende del presupuesto de 2027). Para comparar años, el FCF/acción y la conversión a caja se miden **normalizados**, sumando ese recargo.
+
 ### 4.4 FCF por acción
 
 Aproximadamente:
@@ -810,6 +823,8 @@ No lo considero actualmente tesis breaker porque:
 Pero debemos seguirlo.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El inventario sale del cuadro de mando: era un semáforo manual en ámbar permanente. Lo sustituye la **conversión a caja** (FCF normalizado / resultado operativo recurrente: 2025 ~75%; verde ≥70%, rojo <55%), que recoge inventario, circulante y capex en una sola cifra.
 
 ### 4.8 Calidad contable
 
@@ -992,6 +1007,19 @@ Las sinergias y la integración pueden elevar el retorno del capital invertido.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en el escenario base) y cómo se siguen:
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | RISE / open fan: posición de partida para el sucesor del A320 (>20% de ahorro de combustible). Es la mayor opción y también el mayor riesgo | Hitos de RISE (ensayo en tierra en Villaroche); Le Bourget 2027 |
+> | Defensa a ~+20% al año hasta 2030 (Hammer, optrónica, navegación, M88 T-REX, M30 para drones de combate, turborreactor TR40 en Texas en 2028) | Crecimiento de Equipment & Defense |
+> | Venta del negocio de cabinas (~€2bn de ventas), lanzada en octubre de 2026: sube el margen del grupo y libera capital | Firma y precio de la venta |
+> | Paridad del ingreso por visita LEAP–CFM56 antes de lo previsto (visitas de restauración completa) | Call; pregunta maestra |
+> | Programa de recompras de €5bn, más valioso si el múltiplo se comprime | Acciones en circulación |
+> | Red de talleres y aftermarket abierto del LEAP (talleres de terceros que pagan por piezas) | Piezas de repuesto en USD |
+> 
+> Ya hecho: desinversión de Safran Passenger Innovations (enero de 2026).
+
 ## 7. HIPÓTESIS, KPIs Y CONTRA-TESIS
 
 ### 7.1 Dashboard maestro
@@ -1016,6 +1044,24 @@ Este es el dashboard que realmente debemos actualizar.
 Fuentes: Safran FY2025 y Q3 2026.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 10 KPIs que puntúan, 4 de ellos adelantados, más la caja neta como control.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Entregas LEAP (12 meses) | Base instalada futura (H3) | ≥+10% / <0% | Adelantado |
+> | Retirada del CFM56 frente al supuesto | Relevo CFM56 → LEAP (H3) | ≤ supuesto / > supuesto + 1,5 pp | Adelantado |
+> | Tráfico RPK de IATA (3 meses) | Demanda: separa ciclo de estructura | ≥+4% / <0% | Adelantado |
+> | Cuota del LEAP-1A en pedidos de A320neo | Competitividad (H1); opcional, peso ½ | ≥55% / <45% | Adelantado |
+> | Aftermarket Propulsion (4 trimestres) | Máquina de aftermarket (H2) | ≥8% / <3% | **Kill switch** (con RPK) |
+> | Piezas de repuesto en USD (4 trimestres) | Dato más limpio del aftermarket | ≥8% / <3% | Resultado |
+> | Margen de Propulsion | Economics (H4) | ≥22% / <19% | **Kill switch** |
+> | ROIC (fórmula fija) | Creación de valor (H5) | ≥20% / <12% | **Kill switch** |
+> | FCF/acción (CAGR 3 años, normalizado) | Llega al accionista (H6) | ≥8% / <4% | **Kill switch** |
+> | Conversión a caja | Capex, inventario y circulante | ≥70% / <55% | Resultado |
+> | Caja neta | Balance (rating A) | Caja neta / deuda neta > ~1x EBIT | Control, no puntúa |
+> 
+> Salen: servicios (los contratos por hora de vuelo desplazan el beneficio; pasa a pregunta maestra), inventario (lo recoge la conversión) y posición competitiva (pasa a kill switches por evento y a preguntas maestras). Los aftermarket y las piezas se miden sobre 4 trimestres para quitar ruido.
 
 ### 7.2 Leading vs lagging indicators
 
@@ -1042,6 +1088,8 @@ Confirman el impacto económico:
 5. balance.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Adelantados que se miden con cifra: entregas LEAP, retirada del CFM56 frente al supuesto de la dirección, tráfico RPK de IATA y cuota del LEAP-1A en pedidos. Confirman: aftermarket, margen de Propulsion, conversión a caja, ROIC y FCF/acción.
 
 ### 7.3 KPIs que realmente importan
 
@@ -1104,6 +1152,25 @@ Pero las cuatro juntas sí serían una señal extremadamente importante.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | Retirada del CFM56 más rápida (precipicio del aftermarket) | Media | Alto | Retiradas >3% (2027) o >4% (2028); visitas CFM56 <2.200; piezas en USD <8% | KPI de retirada y piezas |
+> | El ingreso por visita del LEAP no converge con el CFM56 | Media | Alto | Visitas LEAP aún «quick turns» en 2028; paridad retrasada más allá de 2030 | Pregunta maestra; call anual |
+> | Durabilidad del LEAP (pala de alta presión, motores en tierra) | Baja–media | Alto | Retraso de la pala Maverick del LEAP-1B; directivas de aeronavegabilidad; quejas de aerolíneas | Kill switch por evento; noticias |
+> | Cadena de suministro y ritmos de Airbus/Boeing | Media | Medio | Entregas LEAP <0%; Airbus no llega a 75 A320 al mes en 2027 | KPI de entregas |
+> | Choque de tráfico (Oriente Medio, pandemia, recesión) | Baja–media | Alto pero temporal | RPK <0% tres meses; aviones aparcados >10% de la flota | KPI de RPK |
+> | Disrupción: open fan o competidor en el sucesor del A320 | Baja (2030+) | Muy alto | Selección de motor del sucesor; RISE pierde hitos; avances de UltraFan o de Pratt & Whitney | Kill switch por evento; pregunta maestra |
+> | JV con GE | Baja | Alto | Cambios de gobierno o de reparto en CFM | Kill switch por evento |
+> | Capex >6% de las ventas sin retorno | Media | Medio | Conversión <55%; ROIC <20% | KPIs de conversión y ROIC |
+> | Fiscalidad francesa (recargo) | Alta | Bajo–medio | Prórroga del recargo en los presupuestos de 2027–2028 | FCF normalizado |
+> | Divisa (dólar débil desde 2028) | Media | Medio | EUR/USD de contado >1,20 cuando caduquen las coberturas (2027–2028 cubiertos a ~1,12) | Comunicado anual |
+> | Aranceles | Baja hoy | Medio | Fin del «cero por cero» aeronáutico entre EE. UU. y la UE o investigación de la sección 232 | Noticias |
+> | M&A (Collins actuation, compras en defensa) | Media | Bajo–medio | Sin ROCE > WACC en 2028; deterioro de valor | Pregunta maestra |
+> | Interiors y venta de cabinas | Media | Bajo | Venta retrasada o barata; margen de Interiors <3% | Pregunta maestra |
+> | Compresión del múltiplo (Narrativa B) | Media | Alto en bolsa | Guía 2027 de piezas de un dígito bajo; consenso a la baja | Bandas de valoración (8.3) |
+
 ### 8.2 Thesis breakers
 
 No considero thesis breakers:
@@ -1139,12 +1206,24 @@ Especialmente si ocurre junto a aumento de capex.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles:
+> 
+> 1. **Aftermarket:** aftermarket orgánico de Propulsion (4 trimestres) <3% en dos semestres seguidos mientras el RPK de IATA de 12 meses crece >+3%, es decir, sin explicación cíclica.
+> 2. **Margen de Propulsion:** <19% en dos publicaciones semestrales seguidas (H1 y FY), salvo un único cargo identificado y no recurrente.
+> 3. **FCF/acción:** CAGR a 3 años normalizado <4% en dos cierres anuales seguidos, o <6% con capex/ventas >7%.
+> 4. **ROIC (fórmula fija):** <12% en dos cierres anuales seguidos.
+> 
+> Kill switches por evento:
+> 
+> 5. **Competitividad:** Airbus o Boeing eligen para el sucesor del A320 o del 737 un motor exclusivo que no es de CFM; o una directiva de aeronavegabilidad (FAA/EASA) deja en tierra >10% de la flota LEAP durante más de 6 meses por durabilidad.
+> 6. **JV con GE:** cambian los acuerdos de CFM (reparto de trabajo o de aftermarket, fin de la exclusividad en fuselaje estrecho) en contra de Safran.
+
 ### 8.3 Valoración — supuestos
 
 La valoración se mantiene separada de la tesis. Aquí solo van los supuestos: el precio de cada escenario y el CAGR
 implícito dependen de la cotización y se recalculan cada día en la pestaña Valoración.
 
-Contexto al escribir la tesis (23/10/2026): la acción cayó desde ~€302 a ~€278 tras el Q3. El mercado penalizaba sobre
+Contexto al escribir la tesis (23/10/2026): la acción cayó ~8% tras el Q3. El mercado penalizaba sobre
 todo que no subiera la guía y la percepción de que el aftermarket no acelera tanto como algunos esperaban.
 
 #### Base financiera
@@ -1164,6 +1243,17 @@ El guidance oficial 2026 es:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Valoración por múltiplos. Múltiplo principal: **EV / resultado operativo recurrente (EBIT ajustado) a 12 meses**, que evita el ruido de coberturas e IFRS. Contraste: rentabilidad de FCF normalizado. El PER IFRS no sirve (2026E ~27,6x frente a ~16,6x de EV/EBIT).
+> 
+> | Banda | EV/EBIT 12 meses | Rentabilidad de FCF |
+> |---|---|---|
+> | Barata | <14x | >5,5% |
+> | Razonable | 14–19x | 4–5,5% |
+> | Cara | 19–24x | 3–4% |
+> | Muy cara | >24x | <3% |
+> 
+> Referencias (aprox.): Safran 2021–2025 a cierre de año, 20,7–26,3x EV/EBIT y 3,2–5,3% de rentabilidad de FCF; PER adelantado medio 2015–2025 ~23x. Pares, con fechas distintas: GE Aerospace ~30x EV/EBIT (estimación), Rolls-Royce PER 2026 ~37x, MTU ~17,6x EV/EBIT. A 28/10/2026 Safran cotiza a ~16,6x EV/EBIT 2026E (~14,3x 2027E) y ~4,5% de rentabilidad de FCF: **razonable, en la parte baja**, por debajo de GE y Rolls-Royce y cerca de MTU. La tesis no fija precios de compra ni pesos.
+
 ### 8.4 Escenarios
 
 | Escenario | FCF/share CAGR | Múltiplo terminal (FCF) | Lectura |
@@ -1176,6 +1266,15 @@ Nota: la versión original usaba un Bear de 7% / 22x. Se cambia a 5% / 20x porqu
 según el propio cuadro de mando (≥8%): no era un escenario malo. El Bear tiene que reflejar la Narrativa B.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenarios con probabilidad (se añade un bajista severo; el múltiplo terminal es P/FCF). La Base baja de 9% / 26x a 8% / 22x: 26x estaba por encima del P/FCF actual (~22–23x sobre 2026E) y en 2036 queda menos crecimiento por delante.
+> 
+> | Escenario | Prob. | FCF/acción CAGR | P/FCF terminal | Lectura |
+> |---|---:|---:|---:|---|
+> | 🔴 Bajista severo | 10% | 1–2% | 14x | Directiva de durabilidad del LEAP + precipicio del CFM56 + choque de tráfico; CFM pierde el sucesor del A320 |
+> | 🔴 Bear | 25% | 5% | 18x | Narrativa B: aftermarket de un dígito medio, capex >7%, múltiplo comprimido |
+> | 🟡 Base | 45% | 8% | 22x | Ambición 2028 y crecimiento más lento después; recompras ~1% al año |
+> | 🟢 Bull | 20% | 11% | 27x | Paridad del LEAP antes de tiempo, defensa al ~20%, venta de cabinas, RISE bien encaminado |
 
 ### 8.5 Qué estamos comprando realmente
 
@@ -1238,6 +1337,8 @@ La versión original la marcaba STRENGTHENING / INTACT. Empieza como INTACT porq
 Pasaría a STRENGTHENING si en las próximas revisiones se cumplen los puntos de 9.2.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El estado sigue en INTACT. Cambia el cuadro de mando, no el diagnóstico: el riesgo central de 2027–2028 es el relevo CFM56 → LEAP (el LEAP ingresa ~la mitad por visita y la retirada del CFM56 se acelera), y ahora se mide con KPIs adelantados (7.1). El frenazo de servicios del Q3 se lee como mezcla de trabajos y contabilidad de los contratos por hora de vuelo, no como demanda, mientras las piezas en USD sigan ≥8%.
 
 ### 9.2 Qué fortalecería la tesis
 
@@ -1334,6 +1435,26 @@ Siguiente punto a vigilar
 ```
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Fecha | Evento | Qué mirar |
+> |---|---|---|
+> | Antes de fin de 2026 | Amortización de ~4M de acciones (~1%) | Acciones en circulación |
+> | 3/12/2026 | Taller de Safran sobre IFRS 18 | Cambios en el resultado operativo recurrente |
+> | Diciembre 2026 | Presupuesto francés de 2027 | Prórroga del recargo fiscal (~€400M) |
+> | Inicios de 2027 | Pala Maverick del LEAP-1B en el mercado | Durabilidad |
+> | 9–12/02/2027 (sin confirmar) | Resultados FY2026 y guía 2027 | Primer margen de Propulsion y FCF tras el frenazo; guía de piezas 2027 |
+> | Abril 2027 | Ingresos Q1 | Retirada del CFM56 y visitas a taller |
+> | Mayo 2027 | Junta de accionistas | — |
+> | Junio 2027 | Salón de Le Bourget | Pedidos, selecciones de motor, hitos de RISE |
+> | Finales de julio 2027 | Resultados H1 | Margen de Propulsion, conversión a caja |
+> | Finales de octubre 2027 | Ingresos Q3 | Primera lectura de la retirada real del CFM56 frente al 3% |
+> | 2027 (sin fecha) | Firma de la venta de cabinas; ensayo en tierra del open fan en Villaroche | Precio; hitos de RISE |
+> | Febrero 2028 | Resultados FY2027 | Beneficio desplazado del LEAP-1B |
+> | 2028 | Ambición 2028: EBIT recurrente €7,0–7,5bn, FCF acumulado ~€21bn, ~2.600 LEAP, Collins con ROCE > WACC | Cumplimiento |
+> 
+> Qué revisar después de cada resultado: las 8 preguntas maestras de la tesis (retirada del CFM56, ingreso por visita del LEAP, servicios, capex, RISE, GE, Collins y cabinas, Narrativa B).
 
 ## 10. CHECKLIST MAESTRO
 

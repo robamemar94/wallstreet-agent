@@ -124,7 +124,13 @@
         bootstrap.Modal.getOrCreateInstance(opEl('addOpModal')).show();
     };
     const openFromUrl = () => {
-        const ed = new URLSearchParams(location.search).get('editar');
+        const qs = new URLSearchParams(location.search);
+        if (qs.has('nueva')) {   // el «+» de la barra de arriba desde otra pantalla
+            history.replaceState(null, '', location.pathname + location.hash);
+            bootstrap.Modal.getOrCreateInstance(opEl('addOpModal')).show();
+            return;
+        }
+        const ed = qs.get('editar');
         if (!ed) return;
         const [t, d, ty, sh, pr] = ed.split('|');
         history.replaceState(null, '', location.pathname + location.hash);
@@ -183,10 +189,7 @@
                 let numA = parseFloat(valA);
                 let numB = parseFloat(valB);
 
-                // sin dato (p. ej. la variación del día de un mercado que aún no ha abierto): al final, se ordene como se ordene
-                // primero los que han abierto hoy y luego los que no (data-sort-group="1"), cada grupo ordenado por su cuenta
-                const ga = +(a.cells[columnIndex].dataset.sortGroup || 0), gb = +(b.cells[columnIndex].dataset.sortGroup || 0);
-                if (ga !== gb) return ga - gb;
+                // sin dato (p. ej. la Var. día € de un mercado que aún no ha abierto): al final, se ordene como se ordene
                 if (isNaN(numA) || isNaN(numB)) return isNaN(numA) ? (isNaN(numB) ? 0 : 1) : -1;
 
                 return ascending ? numA - numB : numB - numA;

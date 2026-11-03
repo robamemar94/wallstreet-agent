@@ -22,7 +22,7 @@
                 {% elif i.ticker %}<span class="av-ticker av-ticker-gen">{{ i.ticker }}</span>{% endif %}
                 {% if origin != 'general' %}<span class="av-origin av-origin-{{ origin }}">{{ 'Cartera' if origin == 'cartera' else 'Seguimiento' }}</span>{% endif %}
                 <span class="av-kind">{{ i.kind }}</span>
-                {% if i.vigente %}<span class="av-live" title="{{ i.rule }}">vigente{% if i.since %} desde el {{ i.since[8:10] }}/{{ i.since[5:7] }}{% endif %}</span>{% endif %}
+                {% if i.vigente %}<span class="av-live" title="{{ i.rule }}">vigente{% if i.since and i.since[:10] != hoy_iso() %} desde el {{ i.since[8:10] }}/{{ i.since[5:7] }}{% endif %}</span>{% endif %}
                 {% if i.older %}<button type="button" class="av-more" data-act="more" title="Ver los {{ i.older|length }} anteriores de esta empresa">×{{ i.older|length + 1 }}</button>{% endif %}
             </span>
             <span class="av-text">{{ i.text }}</span>

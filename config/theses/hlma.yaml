@@ -3,22 +3,29 @@
 # tesis. Donde la tesis no da cifra (orgánico FY26 «excepcional», retorno incremental del M&A «N/D»), la observación
 # lleva solo el semáforo de la tesis: no se inventa precisión.
 # Halma cierra el ejercicio el 31 de marzo y publica semestralmente: los KPIs se registran por semestre o ejercicio.
-# Precios en peniques (GBp), como cotiza en Yahoo: £33 = 3.300 p.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 1.4, 1.6, Photonics, 2.4, 3.6,
+# 4.2, 4.3, 7.1–7.5, Estado actual, el dashboard, 8.2, 8.5, 10, 11 y 12; bandas en £ de 7.5 retiradas): 10 KPIs con
+# 2 adelantados (peso del mayor cliente, orgánico ex-photonics) y 4 kill switches medibles (ROTIC incremental, ROTIC, núcleo estancado, balance). Salen
+# orgánico del EBIT, ROTIC−WACC, FCF/EBIT, retorno incremental cualitativo, M&A/FCF y goodwill (al margen, al ROTIC,
+# a la conversión de caja publicada, al ROTIC incremental, al kill switch y a la matriz de riesgos). Cifras ajustadas
+# (EBIT ajustado FY26 £594,5m), no estatutarias. Valoración solo por múltiplos: sin precio de referencia.
+# Copia anterior en config/theses/history/hlma-20261029-090841.*
 # El documento completo está en config/theses/hlma.md.
 ticker: HLMA.L
 title: Halma plc · Tesis de inversión
-version: "Framework v3.2"
+version: "Framework v3.2 · revisión 29/10/2026"
 reference_date: "2026-10-20"
-reference_price: 3300
+reference_price: null
 source_document: "data/theses/Halma_Investment_Thesis_Framework_v3.2_KPIs_Semaforo.md"
 document: config/theses/hlma.md
 verdict: INTACTA
 summary: >-
   Plataforma descentralizada de ~50 negocios nicho (Safety, Environmental & Analysis, Healthcare) protegidos por
   regulación, certificación y coste de fallo: márgenes altos, poco capex y FCF que se reinvierte en R&D y adquisiciones.
-  FY26: ventas £2.582m, EBIT £526m, FCF ~£426m, ROTIC 16,2% (WACC ~10,2%), deuda neta/EBITDA ~1,16x, acciones planas.
-  Negocio Tier S; la variable decisiva es el retorno incremental del M&A (adquisiciones ≈ todo el FCF) y la
-  normalización de photonics (~20% de las ventas). Estado: INTACT; valoración exigente a ~£33 (~29x PER ajustado).
+  FY26: ventas £2.582m, EBIT ajustado £594,5m (margen 23,0%; estatutario £526m), FCF ~£426m, ROTIC 16,2% (WACC ~10,2%),
+  deuda neta/EBITDA ~1,16x, acciones planas. Negocio Tier S; las variables decisivas son el retorno incremental del M&A
+  (adquisiciones ≈ todo el FCF) y photonics (~20% de las ventas), con un solo hiperescalar ≈20% de las ventas del grupo.
+  Estado: INTACT; valoración razonable (~24x PER ajustado a 12 meses vista).
 hypothesis: "Halma es una plataforma descentralizada de negocios industriales, de seguridad, medioambiente, análisis y healthcare que combina crecimiento orgánico estructural, barreras regulatorias/técnicas, alta rentabilidad sobre el capital y una capacidad demostrada para reinvertir mediante adquisiciones; la tesis depende de que Halma mantenga la calidad de sus adquisiciones y convierta ese ecosistema descentralizado en crecimiento de FCF por acción durante muchos años."
 hypotheses:
   H1: "Las barreras competitivas siguen siendo reales"
@@ -34,112 +41,113 @@ hypotheses:
 rules:
   - "Un KPI rojo no rompe automáticamente la tesis: el semáforo detecta, no decide."
   - "Thesis killer: adquisiciones cada vez más grandes con retornos decrecientes a la vez que el orgánico se desacelera, sube el M&A/FCF, sube la deuda, aparecen impairments y el ROTIC cae de forma persistente hacia el coste de capital. Si ocurre, la tesis pasa a Weakening/Broken."
-  - "M&A/FCF por encima del 100% no es negativo por sí solo en Halma: preocupa cuando coincide con menor ROTIC, más deuda, precios peores o impairments."
-  - "FY26 fue excepcional: el crecimiento orgánico no se extrapola mecánicamente (6–9% sostenible a largo plazo)."
-  - "Photonics creciendo menos no rompe la tesis; lo que no puede ocurrir es que sea el principal motor mientras el resto del grupo se estanca."
-  - "El BPA ajustado no es beneficio económico puro (ajustes ~£74m en FY26): vigilar la diferencia con el estatutario y apoyarse en el FCF."
-  - "Bandas de precio (aproximaciones de decisión): <£23 muy atractiva · £23–27 atractiva · £27–30 buena · £30–33 razonable · £33–36 exigente · >£36 demasiado exigente para el objetivo del 15%."
-  - "Empresa excelente ≠ acción atractiva a cualquier precio: a ~£33 no hay expectativa razonable del 15% anual; seguirla y esperar mejor precio."
+  - "M&A/FCF por encima del 100% no es negativo por sí solo en Halma: preocupa cuando coincide con menor ROTIC, más deuda, precios peores o impairments. Se mide neto de desinversiones y en media de 3 años (un año suelto, como FY27 con £515m en el primer semestre, no dice nada)."
+  - "FY26 fue excepcional: el crecimiento orgánico no se extrapola mecánicamente (6–9% sostenible a largo plazo; la referencia de Halma es el 7%)."
+  - "Photonics creciendo menos no rompe la tesis; lo que no puede ocurrir es que sea el principal motor mientras el resto del grupo se estanca. La concentración en un solo hiperescalar (~20% de las ventas) es un riesgo binario de cliente, no solo de normalización."
+  - "El BPA ajustado no es beneficio económico puro (ajustes ~£74m en FY26): vigilar la diferencia con el estatutario y apoyarse en el FCF. No mezclar definiciones: margen, conversión y ROTIC siempre en la versión ajustada que publica Halma."
+  - "Valoración por múltiplos (7.5): PER ajustado a 12 meses vista barata <22x · razonable 22–27x · cara 27–33x · muy cara >33x; EV/EBITDA a 12 meses vista barata <16x · razonable 16–20x · cara 20–24x · muy cara >24x. La tesis no fija precios de compra ni pesos."
+  - "Empresa excelente ≠ acción atractiva a cualquier múltiplo: el 15% anual exige un PER de salida ≥28x con BPA ≥12% anual, o entrar en la banda barata."
 master_questions:
-  - "¿Cuál fue el crecimiento orgánico y el crecimiento ex-photonics?"
-  - "¿Cómo evoluciona photonics y cuánto pesa en el crecimiento?"
-  - "¿Se mantienen los márgenes y la entrada de pedidos (order intake > ventas)?"
-  - "¿Qué ocurrió con el ROTIC y el FCF?"
-  - "¿Cómo están la deuda neta y las adquisiciones (importe, múltiplos pagados, pipeline)?"
-  - "¿Hay impairments o señales de que las adquisiciones rinden menos?"
+  - "¿Cuánto crece el grupo sin photonics y sin el mayor cliente, y cuánto es precio y cuánto volumen?"
+  - "¿Qué visibilidad tiene el contrato con el hiperescalar (duración, segundo proveedor, siguiente generación de conmutadores ópticos)?"
+  - "¿Qué múltiplo y qué retorno esperado se pagaron por Dreampath y Pyxis, y qué earn-outs quedan?"
+  - "Las compras de hace ≥3 años, ¿alcanzan el ROTIC del grupo?"
+  - "Las desinversiones (Labsphere, Cardios, NovaBone), ¿son poda de calidad o errores pasados?"
+  - "¿Pedidos > ventas en los tres sectores, o solo en uno?"
+  - "El margen del 23,5–24%, ¿aguanta cuando photonics se normalice?"
+  - "¿Rotación de los MDs de las filiales, cultura e incentivos (BPA y ROTIC) con el nuevo CFO (Carole Cran, desde abril de 2025)?"
+  - "¿Avanza el peso del software y de los ingresos recurrentes?"
 valuation:
-  target_year: 2036
-  question: "Parte del BPA ajustado FY26 ≈ £1,14 (PER ajustado ~29x a ~£33). Para un 15% anual en 10 años haría falta ~£133: con un BPA al 10% exigiría ~45x terminal; al 12%, ~38x; al 14%, ~31x. Escenarios ilustrativos de la tesis, no predicciones."
+  question: "Escenarios a 5 años sobre el BPA ajustado (consenso FY27 ~135p, FY28 ~150p, FY29 ~164p) y el PER ajustado de salida; TSR = rentabilidad anual con dividendo (~0,8%). Hoy ~24x a 12 meses vista: razonable. Media ponderada ~10% anual. Supuestos de sensibilidad, no predicciones."
   columns:
     - {key: name, label: Escenario}
+    - {key: prob, label: Prob., format: pct}
     - {key: eps_cagr, label: BPA CAGR, format: pct}
-    - {key: multiple, label: P/E terminal}
-    - {key: price, label: Precio 10 años, format: usd}
-    - {key: cagr_doc, label: CAGR precio 10a, format: pct}
+    - {key: multiple, label: PER de salida}
     - {key: tsr, label: TSR anual}
   scenarios:
-    - {name: Bear, eps_cagr: 8, multiple: "20x", price: 4900, cagr_doc: 4, tsr: "~5%"}
-    - {name: Base, eps_cagr: 10, multiple: "25x", price: 7400, cagr_doc: 8.5, tsr: "~9,5–10%"}
-    - {name: Bull, eps_cagr: 12, multiple: "30x", price: 10600, cagr_doc: 12.4, tsr: "~13–14%"}
+    - {name: Bajista severo, prob: 10, eps_cagr: 1, multiple: "18x", tsr: "~−3,5%",
+       metrics: "Se pierde o se internaliza el hiperescalar: photonics −50%, BPA −15% el primer año y luego +6%"}
+    - {name: Bear, prob: 25, eps_cagr: 7, multiple: "21x", tsr: "~5%"}
+    - {name: Base, prob: 45, eps_cagr: 10, multiple: "26x", tsr: "~12,5%"}
+    - {name: Bull, prob: 20, eps_cagr: 13, multiple: "30x", tsr: "~19%"}
 events:
   - date: "2026-10-20"
     type: thesis
     impact: neutral
     title: "Tesis de inversión (framework v3.2) · estado INTACT"
     body: "Negocio Tier S, tesis intacta y valoración exigente a ~£33 (escenario base ~9–10% TSR, por debajo del objetivo del 15%). No pasa a Strengthening por dos incertidumbres: el retorno incremental del M&A y la sostenibilidad del crecimiento de photonics. Próximo evento: resultados H1 FY27 el 19/11/2026."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: concentración en un cliente, cuadro de mando de 10 KPIs y valoración por múltiplos"
+    body: "Se añade el riesgo nº 1 medible (un hiperescalar ≈20% de las ventas); 10 KPIs (2 adelantados) con cifras ajustadas y 4 kill switches medibles; matriz de riesgos con señal de alarma; catalizadores con fecha; opciones de futuro; escenario bajista severo y probabilidades; valoración por múltiplos (~24x PER a 12 meses vista: razonable, no exigente). Ver los bloques «Actualización» de 1.4, 1.6, Photonics, 2.4, 3.6, 4.2, 4.3, 7.1–7.5, el dashboard, 8.2, 8.5, 10 y 11. Los resultados del H1 FY27 (19/11/2026) se revisarán aparte."
 
 pillars:
   - key: organic_growth
     name: Crecimiento orgánico
-    description: "H2 / H7 — ¿Halma crece sin depender del M&A, y el grupo aguanta la normalización de photonics?"
+    description: "H2 / H7 — ¿Halma crece sin depender del M&A, aguanta la normalización de photonics y no depende de un solo cliente?"
     kpis:
-      - {key: organic_growth, name: Crecimiento orgánico de ventas, unit: "%", green_threshold: 8, red_threshold: 5,
-         how_to_measure: "Crecimiento orgánico de ventas (sin adquisiciones ni divisa) que publica Halma en resultados y trading updates",
-         green_text: "≥8%", amber_text: "5–8%", red_text: "<5% persistente",
-         baseline: "6–9% sostenible a largo plazo; FY27 guía bajo doble dígito", frequency: Semestral / anual, source: Halma (resultados y trading updates),
+      - {key: organic_growth, name: Crecimiento orgánico de ventas, unit: "%", green_threshold: 7, red_threshold: 4,
+         how_to_measure: "Crecimiento orgánico de ventas a divisa constante (sin adquisiciones ni divisa) que publica Halma en resultados y trading updates",
+         green_text: "≥7% (referencia de largo plazo de Halma)", amber_text: "4–7%", red_text: "<4% en dos semestres seguidos",
+         baseline: "6–9% sostenible a largo plazo; FY27 guía bajo doble dígito (~5 pp de photonics)", frequency: Semestral (+ trading updates), source: Halma (resultados y trading updates),
          observations: [{period: FY26, date: "2026-03-31", status: green, note: "Excepcional (sin extrapolar); FY27: guía bajo doble dígito"}]}
-      - {key: organic_ebit_growth, name: Crecimiento orgánico del EBIT, kind: qualitative,
-         how_to_measure: "Crecimiento orgánico del beneficio frente al de las ventas: ¿el crecimiento genera crecimiento económico?",
-         green_text: "≥ crecimiento de ventas", amber_text: "Ligeramente inferior", red_text: "Claramente inferior varios años",
-         frequency: Semestral / anual, source: Halma,
-         observations: [{period: FY26, date: "2026-03-31", status: green, note: "Fuerte (Safety +13,1%, Healthcare +9,6% orgánico)"}]}
-      - {key: growth_ex_photonics, name: Crecimiento ex-photonics, unit: "%", green_threshold: 6, red_threshold: 3,
-         how_to_measure: "Crecimiento orgánico del grupo sin photonics (~20% de las ventas en FY26, 15% en FY25); depende del desglose publicado",
-         green_text: "≥6%", amber_text: "3–6%", red_text: "<3% persistente",
-         frequency: Semestral, source: Halma,
+      - {key: growth_ex_photonics, name: Crecimiento orgánico ex-photonics, unit: "%", green_threshold: 6, red_threshold: 4,
+         how_to_measure: "(Orgánico del grupo − pp que aporta photonics) / (1 − peso de photonics en las ventas). Halma publica los pp de photonics y su peso (FY26: ~8 pp y ~20%)",
+         green_text: "≥6%", amber_text: "4–6%", red_text: "<4% en dos semestres seguidos",
+         frequency: Semestral, source: Halma (resultados),
+         is_kill_switch: true, kill_rule: "Núcleo estancado: orgánico ex-photonics <3% en cuatro semestres seguidos con margen EBIT ajustado <21%",
          observations: [{period: FY26, date: "2026-03-31", status: amber, note: "Positivo; vigilar (photonics concentra el crecimiento)"}]}
+      - {key: largest_customer_share, name: Peso del mayor cliente (hiperescalar), unit: "%", direction: lower, green_threshold: 20, red_threshold: 25,
+         how_to_measure: "Ventas del mayor cliente / ventas del grupo (nota de segmentos del Annual Report e información del H1). Adelantado de concentración y disrupción: anotar también el crecimiento de photonics",
+         green_text: "≤20% y estable", amber_text: "20–25%", red_text: ">25%, o photonics cae >15% interanual",
+         frequency: Semestral, source: Halma (Annual Report, nota de segmentos; resultados H1),
+         observations: [{period: FY26, date: "2026-03-31", value: 20, note: "≈19–20% (se cree que Google, conmutadores ópticos); aprox."}]}
 
   - key: returns
-    name: Retorno sobre el capital
-    description: "H1 / H4 — ¿El capital reinvertido sigue generando retornos altos por encima del coste de capital?"
+    name: Margen y retorno sobre el capital
+    description: "H1 / H4 — ¿El negocio conserva su margen y el capital reinvertido, también el de las adquisiciones, rinde por encima del coste de capital (WACC ~10,2%)?"
     kpis:
-      - {key: rotic, name: ROTIC, unit: "%", green_threshold: 15, red_threshold: 12,
-         how_to_measure: "Return on total invested capital ajustado del Annual Report (revisar la metodología ajustada)",
-         green_text: "≥15%", amber_text: "12–15%", red_text: "<12% persistente",
-         frequency: Anual, source: Halma Annual Report,
-         observations: [{period: FY26, date: "2026-03-31", value: 16.2, note: "16,2% ajustado"}]}
-      - {key: rotic_spread, name: ROTIC − WACC, unit: "pp", green_threshold: 4, red_threshold: 2,
-         how_to_measure: "ROTIC menos el WACC que estima Halma (~10,2%): creación de valor después del coste de capital",
-         green_text: "≥4 pp", amber_text: "2–4 pp", red_text: "<2 pp",
-         frequency: Anual, source: Halma Annual Report,
-         is_kill_switch: true, kill_rule: "ROIC persistentemente cercano o inferior al WACC (Broken)",
-         observations: [{period: FY26, date: "2026-03-31", value: 6, note: "≈ +6 pp (16,2% vs ~10,2%)"}]}
+      - {key: adj_ebit_margin, name: Margen EBIT ajustado, unit: "%", green_threshold: 22.5, red_threshold: 20.5,
+         how_to_measure: "EBIT ajustado / ventas que publica Halma (no el estatutario). Recoge el efecto de mezcla cuando photonics se normalice",
+         green_text: "≥22,5%", amber_text: "20,5–22,5%", red_text: "<20,5%",
+         baseline: "FY27 guía 23,5–24%", frequency: Semestral, source: Halma (resultados),
+         observations: [{period: FY26, date: "2026-03-31", value: 23.0, note: "23,0% (22,7% sin el extraordinario de FluidSmile); EBIT ajustado £594,5m"}]}
+      - {key: rotic, name: ROTIC, unit: "%", green_threshold: 15, red_threshold: 13,
+         how_to_measure: "Return on total invested capital ajustado del Annual Report, comparado con el WACC que publica Halma (~10,2%): verde exige además ≥4 pp sobre el WACC; rojo, <2 pp",
+         green_text: "≥15% y ≥4 pp sobre WACC", amber_text: "13–15%", red_text: "<13% o <2 pp sobre WACC",
+         frequency: Anual, source: Halma Annual Report (KPIs),
+         is_kill_switch: true, kill_rule: "ROTIC del grupo < WACC + 2 pp en dos ejercicios seguidos: se pierde la creación de valor",
+         observations: [{period: FY26, date: "2026-03-31", value: 16.2, note: "16,2% ajustado (≈ +6 pp sobre WACC ~10,2%)"}]}
+      - {key: incremental_rotic, name: ROTIC incremental a 3 años, unit: "%", green_threshold: 12, red_threshold: 10,
+         how_to_measure: "ΔNOPAT ajustado en 3 años / Δcapital total invertido en 3 años, con la conciliación de ROTIC del Annual Report (cálculo propio anual, base FY26). Aproxima el retorno del M&A",
+         green_text: "≥12%", amber_text: "WACC–12%", red_text: "< WACC (~10%)",
+         frequency: Anual, source: Halma Annual Report (cálculo propio),
+         is_kill_switch: true, kill_rule: "El M&A destruye capital: ROTIC incremental a 3 años < WACC publicado en dos cierres anuales seguidos, con M&A neto de desinversiones / FCF (media de 3 años) >100%"}
 
   - key: cash
     name: Conversión en caja
     description: "H3 — ¿El crecimiento se convierte en FCF y en valor por acción?"
     kpis:
-      - {key: fcf_to_ebit, name: FCF / EBIT, unit: "%", green_threshold: 75, red_threshold: 60,
-         how_to_measure: "FCF / beneficio operativo del ejercicio (definición consistente año a año)",
-         green_text: "≥75%", amber_text: "60–75%", red_text: "<60% persistente",
+      - {key: cash_conversion, name: Conversión de caja ajustada, unit: "%", green_threshold: 90, red_threshold: 80,
+         how_to_measure: "Conversión de caja ajustada que publica Halma (flujo operativo ajustado / EBIT ajustado), siempre con la misma definición",
+         green_text: "≥90%", amber_text: "80–90%", red_text: "<80%",
+         frequency: Semestral, source: Halma (resultados)}
+      - {key: fcf_per_share_growth, name: Crecimiento del FCF por acción (CAGR 3 años), unit: "%", green_threshold: 9, red_threshold: 5,
+         how_to_measure: "CAGR móvil de 3 años del FCF / acciones medias diluidas (acciones prácticamente planas: ~378,7m en 2017, ~377,7m en 2026)",
+         green_text: "≥9%", amber_text: "5–9%", red_text: "<5%",
          frequency: Anual, source: Halma Annual Report,
-         observations: [{period: FY26, date: "2026-03-31", value: 81, note: "≈81% (FCF ~£426m / EBIT £526m)"}]}
-      - {key: fcf_per_share_growth, name: Crecimiento del FCF por acción, unit: "%", green_threshold: 8, red_threshold: 5,
-         how_to_measure: "Crecimiento anual del FCF por acción (acciones prácticamente planas: ~378,7m en 2017, ~377,7m en 2026)",
-         green_text: "≥8%", amber_text: "5–8%", red_text: "<5% persistente",
-         frequency: Anual, source: Halma Annual Report,
-         observations: [{period: FY26, date: "2026-03-31", value: 11, note: "≈11% CAGR FY17–FY26"}]}
+         observations: [{period: FY26, date: "2026-03-31", value: 11, note: "≈11% CAGR FY17–FY26 (histórico largo; desde FY27, CAGR móvil de 3 años)"}]}
 
   - key: acquisitions
     name: Adquisiciones (M&A)
-    description: "H4 / H5 — La variable central: las adquisiciones absorben casi todo el FCF. ¿Crean valor y Halma no paga de más?"
+    description: "H4 / H5 — La variable central: las adquisiciones absorben casi todo el FCF. ¿Halma no paga de más? (El retorno se sigue con el ROTIC incremental; el volumen, M&A/FCF neto en media de 3 años, va en el kill switch.)"
     kpis:
-      - {key: ma_incremental_return, name: Retorno incremental del M&A, kind: qualitative,
-         how_to_measure: "Retorno de las adquisiciones frente al coste de capital; Halma no publica suficiente detalle por compra (múltiplos sobre PAT analizados: E2S ~16,9x, Brownline ~13,7x, Rovers ~19,5x)",
-         green_text: "≥ coste de capital con margen claro", amber_text: "≈ coste de capital / evidencia insuficiente", red_text: "< coste de capital",
-         frequency: Anual, source: Annual Report + notas de adquisiciones,
-         is_kill_switch: true, kill_rule: "Destrucción recurrente de capital vía M&A: compras cada vez mayores con retornos decrecientes",
-         observations: [{period: FY26, date: "2026-03-31", status: amber, note: "N/D con precisión suficiente; evidencia favorable pero incompleta"}]}
-      - {key: ma_to_fcf, name: M&A / FCF, unit: "%", direction: lower, green_threshold: 100, red_threshold: 125,
-         how_to_measure: "Gasto en adquisiciones / FCF del ejercicio; no mide la calidad por sí solo",
-         green_text: "≤100% con retornos sólidos", amber_text: "100–125%", red_text: ">125% con deuda o retornos deteriorándose",
-         frequency: Anual, source: Cash flow + notas de M&A,
-         observations: [{period: FY26, date: "2026-03-31", value: 105, note: "≈105% (~£447m de M&A vs ~£426m de FCF)"}]}
-      - {key: goodwill_impairments, name: Goodwill / impairments, kind: qualitative,
-         how_to_measure: "Impairments del goodwill e intangibles (goodwill ~£1.509m + intangibles ~£745m ≈ 61% del activo); un impairment aislado no prueba una mala adquisición",
-         green_text: "Sin impairments materiales", amber_text: "Deterioros puntuales", red_text: "Recurrentes o materiales",
-         frequency: Anual, source: Halma Annual Report,
-         observations: [{period: FY26, date: "2026-03-31", status: amber, note: "Goodwill elevado; sin señal estructural"}]}
+      - {key: ma_multiple_paid, name: Múltiplo pagado en M&A (EV/ventas), unit: "x", direction: lower, green_threshold: 4, red_threshold: 6,
+         how_to_measure: "Suma de las contraprestaciones máximas (con earn-outs) / suma de las ventas adquiridas del ejercicio: EV/ventas ponderado. Referencias: E2S ~16,9x, Brownline ~13,7x, Rovers ~19,5x sobre PAT",
+         green_text: "≤4x", amber_text: "4–6x", red_text: ">6x en el ejercicio",
+         frequency: Por operación, consolidado anual, source: Comunicados de cada compra (RNS) + nota de adquisiciones}
 
   - key: balance
     name: Balance
@@ -148,5 +156,6 @@ pillars:
       - {key: net_debt_ebitda, name: Deuda neta / EBITDA, unit: "x", direction: lower, green_threshold: 1.5, red_threshold: 2.0,
          how_to_measure: "Deuda neta / EBITDA ajustado que publica Halma (con las cifras brutas sale ~1,0x)",
          green_text: "<1,5x", amber_text: "1,5–2,0x", red_text: ">2,0x",
-         frequency: Semestral / anual, source: Halma (resultados),
+         frequency: Semestral, source: Halma (resultados),
+         is_kill_switch: true, kill_rule: "Deuda neta/EBITDA >2,5x en dos cierres semestrales seguidos, o impairments >5% del goodwill + intangibles en un ejercicio",
          observations: [{period: FY26, date: "2026-03-31", value: 1.16, note: "≈1,16x ajustado (deuda neta ~£663m, EBITDA ~£656m)"}]}

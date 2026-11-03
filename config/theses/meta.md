@@ -7,7 +7,7 @@
 META PLATFORMS (META)
 Tesis de inversión — Framework v3.2
 
-2 de octubre de 2026 · Precio de referencia: $725,93
+2 de octubre de 2026 · revisada el 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis»)
 
 Documento de investigación fundamental. El objetivo es comprender el mecanismo económico, intentar falsar la tesis, identificar los motores futuros de crecimiento y convertirlos en un sistema de seguimiento y valoración. Las estimaciones propias están marcadas como tales.
 
@@ -77,6 +77,12 @@ Moat Durability Score (auxiliar): 90/100
 
 Puntuación orientativa, no probabilidad matemática. La escala se reduce principalmente por riesgo de cambio de interfaz/IA y regulación. La evidencia actual de pricing, escala, distribución y capacidad de monetización sostiene una durabilidad elevada, pero no perpetua.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** La disrupción se mide en el disruptor, no solo en las cifras de Meta, que llegan tarde:
+> 
+> - **Asistentes de IA como superficie de atención y publicidad.** ChatGPT pasa de 1.000M de usuarios semanales y su publicidad llegó a ~$1B anualizados en menos de 200 días (septiembre de 2026, >40 países). KPI: ingresos publicitarios anualizados de ChatGPT (≤$5B verde, >$15B rojo) y kill switch KS6 si a la vez el precio por anuncio de Meta baja del 5%.
+> - **Cuota del presupuesto digital.** KPI: crecimiento de Meta menos el de Google advertising (3T 2026: +26% frente a +10,6%, ≈ +15 pp). Si Meta crece menos que Google dos trimestres, pierde cuota.
+> - **Tiempo de uso frente a TikTok y YouTube.** Sin dato trimestral fiable y gratuito: va a las preguntas maestras (Meta da el tiempo en Instagram y Reels; eMarketer y Sensor Tower, anual).
+
 # 3. Crecimiento, reinversión y capital allocation
 
 ## 3.1 CapEx y retorno incremental
@@ -84,6 +90,13 @@ Puntuación orientativa, no probabilidad matemática. La escala se reduce princi
 El cambio más importante del perfil financiero es la intensidad de inversión. Meta espera $130–145B de CapEx en 2026, casi el doble de 2025. En Q2 el FCF fue solo $0,8B. [1]
 
 La métrica económica que debe sustituir a un simple 'ROIC histórico' es el retorno incremental de la infraestructura de IA: beneficio/FCF incremental atribuible a la capacidad adicional frente al capital invertido. El histórico de Meta no demuestra todavía el retorno de esta ola de inversión.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El retorno del CapEx se mide con cifras, no con un semáforo manual:
+> 
+> - **Margen operativo incremental TTM** = Δ beneficio operativo / Δ ingresos (sin extraordinarios). A 3T 2026 ≈ 14% (aprox.) frente a un margen medio de ~37%: el ingreso nuevo llega, pero la amortización y la infraestructura se comen la mayor parte. Verde ≥35%, rojo <10%.
+> - **CapEx / ingresos TTM** ≈ 43% (guía 2026 $135–145B, ~55% de los ingresos del año; 2027 sin guía). Verde ≤40%, rojo >55%.
+> - **(FCF − SBC) por acción**: con FCF TTM ~$27B y SBC ~$27B queda en ≈ $0 (FY2025 ~$9, aprox.). No puntúa mientras dure el ciclo (estaría siempre en rojo); vuelve a puntuar cuando FCF − SBC TTM supere el 10% de los ingresos. Lo que se vigila es cuándo se recupera.
+> - La nueva clase C sin voto (dividendo 1:1 a finales de enero de 2027) abre la puerta a financiarse con acciones: KPI de acciones diluidas y kill switch KS4.
 
 ## 3.2 Capital allocation
 
@@ -173,6 +186,28 @@ Meta está llevando Muse a las gafas y anunció más de 100 opciones de gafas co
 
 Estimación central: ~$0,2 EPS incremental 2030. En el Base Case debe considerarse opcionalidad, no un pilar de valoración.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en el caso base) y cómo se siguen:
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Muse como superficie de comercio: comisión por compra, suscripciones avanzadas y para empresas | Fecha e ingresos de la monetización; coste de servir (objetivo >10x de eficiencia en 2027) |
+> | WhatsApp: mensajes de pago y click-to-message | «Otros ingresos» de la familia de apps (+59% en 3T 2026) |
+> | Meta One y Partnership Ads (>$15B anualizados, +97%) | Call trimestral |
+> | Gafas y wearables con IA | Pérdida de Reality Labs (guardrail) y unidades |
+> | Agentes de negocio (Business AI) para pymes | Adopción y precio que comunique la dirección |
+> 
+> Catalizadores con fecha:
+> 
+> | Fecha | Catalizador |
+> |---|---|
+> | Finales de enero de 2027 | 4T 2026 y **guía de gasto y CapEx 2027**: la prueba de KS2 y del margen; reparto de la clase C |
+> | Finales de abril de 2027 | 1T 2027: primeras cifras de monetización de Muse si llegan |
+> | Mayo de 2027 | Junta de accionistas |
+> | Finales de julio de 2027 | 2T 2027 |
+> | Septiembre de 2027 | Meta Connect (gafas, Muse) |
+> | Finales de octubre de 2027 | 3T 2027: comparativa con el primer FCF negativo |
+> | Sin fecha | Decisiones de la UE (DMA, publicidad personalizada) y casos de menores en EE. UU. |
+
 # 7. Dashboard de hipótesis y KPIs — actualización v3.2
 
 El dashboard recoge únicamente métricas capaces de modificar la interpretación de la tesis, la valoración o el seguimiento.
@@ -205,6 +240,24 @@ La estructura estándar es:
 | META mantiene capacidad de recompra | **Acciones en circulación** | ~−1,1% YoY | Tendencia descendente | Reducción neta a largo plazo | 🟢 | Las recompras aportan crecimiento adicional del BPA/share. | Trimestral | Meta / SEC | Puede variar entre periodos. |
 | WhatsApp y nuevos formatos son motores materiales | **Monetización WhatsApp / Business** | >$2B run-rate | En expansión | Crecimiento sostenido y aceleración | 🟢 | Evidencia de monetización de activos aún pequeños. | Trimestral/anual | Meta | Todavía representa una parte pequeña. |
 | La inversión en IA genera retorno incremental | **ROIC / retorno incremental CapEx IA** | N/D | Todavía no demostrable | Debe aparecer en monetización, margen y FCF | 🟡 | Hipótesis central aún no demostrada. | Semestral/anual | Meta / análisis | No existe separación contable limpia. |
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 10 KPIs y un guardrail.
+> 
+> | KPI | Verde / rojo | Tipo |
+> |---|---|---|
+> | Impresiones YoY | ≥10% / <6% | Adelantado; kill switch KS1 |
+> | Precio por anuncio YoY | ≥7% / <5% | Adelantado |
+> | Meta frente a Google (crecimiento publicitario, pp) | ≥+5 / <0 dos trimestres | Frente a competidor |
+> | DAP YoY | ≥2% / <0% | Adelantado |
+> | Publicidad anualizada de ChatGPT | ≤$5B / >$15B | Disrupción, medida en el disruptor; KS6 |
+> | Margen operativo TTM sin extraordinarios | ≥38% / <32% | |
+> | Margen operativo incremental TTM | ≥35% / <10% | Retorno del CapEx; KS2 |
+> | CapEx / ingresos TTM | ≤40% / >55% | |
+> | (FCF − SBC) por acción TTM YoY | ≥10% / <0% | KS3 (FCF negativo); no puntúa hasta que FCF − SBC TTM > 10% de ingresos |
+> | Acciones diluidas YoY | ≤0% / >+1,5% | KS4 (>+2%) |
+> | Pérdida de Reality Labs TTM (guardrail) | ≤$15B / >$20B | No puntúa |
+> 
+> Salen ingresos (lo explican impresiones × precio), ARPP (≈ ingresos / DAP), FCF total (lo recoge el FCF por acción) y los cualitativos: retorno de la IA (lo mide el margen incremental) y WhatsApp (a opciones de futuro y preguntas maestras). Margen y CapEx pasan a 12 meses: el dato trimestral es ruidoso (cargo legal de $9,9B en el 3T).
 
 ## 7.3 Lectura del dashboard
 
@@ -266,6 +319,8 @@ La pregunta es:
 La cadena de seguimiento es:
 
 **Leading KPI → mecanismo económico → resultado financiero → FCF/share → valoración**
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Adelantados del cuadro de mando: impresiones, precio por anuncio y DAP (core), Meta frente a Google (cuota) y la publicidad de ChatGPT (disrupción). Retrasados: margen, margen incremental, CapEx/ingresos y FCF por acción.
 
 ## 7.5 Los tres KPIs críticos
 
@@ -329,6 +384,17 @@ La combinación especialmente importante sería:
 
 **crecimiento ↓ + monetización ↓ + CapEx ↑ + margen ↓ + FCF/share ↓**
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles, comprobados con los datos del 3T 2026:
+> 
+> 1. **KS1 · Monetización:** impresiones <8% y precio por anuncio <5% en el mismo trimestre, dos trimestres seguidos. Hoy +10% / +14%: no.
+> 2. **KS2 · Retorno del CapEx:** margen operativo incremental TTM <10% dos cierres seguidos con ingresos creciendo <15%. Hoy ~14% y +26%: no (el margen incremental está cerca: vigilar).
+> 3. **KS3 · Caja:** FCF TTM (antes del SBC) negativo dos cierres seguidos. Hoy ~+$27B: no.
+> 4. **KS4 · Dilución:** acciones diluidas >+2% YoY por emisión para financiarse o pagar compras. Hoy +0,04%: no.
+> 5. **KS5 · Regulación (evento):** publicidad personalizada fuera por defecto en la UE o EE. UU. con impacto >10% de los ingresos, o desinversión forzada de Instagram o WhatsApp.
+> 6. **KS6 · Disrupción:** precio por anuncio <5% dos trimestres con la publicidad de ChatGPT >$10B anualizados. Hoy +14% y ~$1B: no.
+> 
+> KS1, KS2, KS3 o KS6 → DEBILITADA; dos a la vez, o KS5 → ROTA.
+
 ## 7.7 Estado actual de la tesis
 
 ### 🟡 INTACTA / WATCH
@@ -359,6 +425,8 @@ Hasta que esta hipótesis tenga evidencia suficiente, la tesis permanece:
 
 **INTACTA / WATCH**, no **STRENGTHENING**.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Sigue **INTACTA / VIGILANCIA**. El core está más fuerte que nunca (3T 2026: ingresos +26%, precio por anuncio +14%, ~15 pp más que Google), pero el retorno del CapEx aún no se ve en las cifras: margen incremental ~14%, primer FCF trimestral negativo, sin recompras y una clase de acciones nueva que permite emitir. La guía de 2027 (finales de enero) es el evento decisivo.
+
 ## 7.8 Regla de actualización futura
 
 Cada resultado trimestral debe actualizarse siguiendo esta cadena:
@@ -371,13 +439,49 @@ Cada resultado trimestral debe actualizarse siguiendo esta cadena:
 
 ## 8.1 Riesgos
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | El CapEx de IA no rinde: amortización e infraestructura se comen el crecimiento | Media | Alto | Margen incremental <10%; guía 2027 de gasto sin beneficio operativo creciente | KPIs de margen; KS2 |
+> | Los asistentes de IA (ChatGPT, Gemini) se llevan atención y presupuesto publicitario | Media | Muy alto | Publicidad de ChatGPT >$5–10B anualizados; precio por anuncio frenando | KPI de ChatGPT; KS6 |
+> | TikTok, YouTube y la TV conectada ganan tiempo de uso | Media | Medio | DAP <2%; impresiones <6% | DAP, impresiones; eMarketer anual |
+> | Regulación: publicidad personalizada (DMA), menores, antimonopolio | Media | Alto | Decisión de la UE o EE. UU. con impacto >10% de los ingresos | KS5; noticias |
+> | Financiación con acciones (clase C) o deuda para el CapEx | Media | Medio | Acciones >+1,5%; FCF TTM negativo; deuda a largo plazo creciendo (3T $80,9B) | KS3, KS4 |
+> | Reality Labs no recorta pérdidas | Media | Medio | Pérdida TTM >$20B | Guardrail |
+> | Cargos legales recurrentes | Media | Medio | Cargos extraordinarios en más de dos trimestres al año | Comunicado |
+> | Gobierno corporativo (control del fundador) | Alta | Medio | Decisiones de capital sin explicar (clase C, compras) | Preguntas maestras |
+> | Desaceleración publicitaria por ciclo económico | Media | Medio | Precio por anuncio <5% con Google también frenando | Meta frente a Google |
+
 ## 8.2 Valoración — estructura
 
-Precio de referencia: $725,93. La valoración debe descansar en crecimiento de beneficio/FCF por acción, no en una expansión obligatoria del múltiplo. Como referencia de mercado, las estimaciones disponibles alrededor de la fecha sitúan el BPA 2026 en torno a $31,2; esta cifra se utiliza solo como punto de partida del modelo, no como hecho operativo de Meta.
+La valoración debe descansar en crecimiento de beneficio/FCF por acción, no en una expansión obligatoria del múltiplo. Como referencia de mercado, las estimaciones disponibles alrededor de la fecha sitúan el BPA 2026 en torno a $31,2; esta cifra se utiliza solo como punto de partida del modelo, no como hecho operativo de Meta.
 
 Modelo ilustrativo de retorno: escenario Bear = 8% CAGR de EPS y 18x terminal; Base = 14% y 22x; Bull = 18% y 25x. Estos supuestos integran los motores anteriores y no deben interpretarse como una predicción.
 
 La sensibilidad muestra qué estamos comprando: el retorno depende mucho más del crecimiento sostenible del BPA que de una expansión del múltiplo. Un escenario de crecimiento elevado con múltiplo plano puede seguir generando una rentabilidad atractiva; un escenario de fuerte CapEx con crecimiento de BPA bajo puede no hacerlo.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** La tesis no fija precios (se quitan el precio de referencia y los precios de los escenarios). Valoración por múltiplos:
+> 
+> | Zona | PER a 12 meses vista | EV/EBITDA TTM |
+> |---|---|---|
+> | Barata | <16x | <11x |
+> | Razonable | 16–22x | 11–16x |
+> | Cara | 22–27x | 16–20x |
+> | Muy cara | >27x | >20x |
+> 
+> Referencias (aprox.): PER adelantado de Meta entre ~9x (2022) y ~28x, mediana ~21x; Alphabet ~20x, Microsoft ~28x. Hoy ~17x PER adelantado y ~14x EV/EBITDA: **razonable, en la parte baja**. El P/FCF no sirve mientras dure el ciclo de CapEx (FCF − SBC ≈ 0).
+> 
+> Escenarios a 10 años (rentabilidad = crecimiento del BPA + cambio del múltiplo desde ~17x + dividendo ~0,3%):
+> 
+> | Escenario | Prob. | BPA CAGR | PER terminal | Rentabilidad anual | Qué tendría que pasar |
+> |---|---|---|---|---|---|
+> | Bajista severo | 10% | 3% | 12x | ~0% | La atención y el presupuesto migran a los asistentes, el CapEx no rinde, regulación |
+> | Bear | 25% | 8% | 15x | ~7% | Core sano pero la amortización comprime el margen; Muse no monetiza |
+> | Base | 45% | 12% | 18x | ~13% | Impresiones y precio sostienen ~15% de ingresos; margen se recupera desde 2028 |
+> | Bull | 20% | 16% | 22x | ~19% | Muse como nueva superficie de comercio; margen ≥40% |
+> 
+> Rentabilidad esperada ponderada: **~11% anual** (estimación propia). Por debajo del 15%: exigiría el caso alcista o entrar en la banda barata.
 
 ## 8.3 Qué supuestos explican más valor
 
@@ -414,6 +518,19 @@ INTACT porque el core presenta crecimiento, pricing y monetización fuertes. WAT
 ¿Qué evidencia nueva favorece a Bull y qué evidencia favorece a Bear?
 
 Flujo: resultado/evento → cambio observado → hipótesis afectada → KPI → mecanismo económico → valoración → estado de tesis → siguiente punto a vigilar.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Preguntas maestras vigentes:
+> 
+> 1. ¿Siguen creciendo a la vez impresiones y precio por anuncio, o el precio tapa un inventario que frena?
+> 2. ¿Cuándo empieza a ingresar Muse (comisión por compra, suscripciones) y baja más de 10x su coste de servir?
+> 3. ¿Qué gasto y CapEx guía Meta para 2027 y cuánto beneficio operativo incremental trae?
+> 4. ¿Se usa la clase C sin voto para financiarse o pagar compras (dilución) o solo para empleados?
+> 5. ¿Se va presupuesto publicitario a ChatGPT y otros asistentes, y a qué precio frente a Meta?
+> 6. ¿Pierde tiempo de uso frente a TikTok, YouTube o los asistentes de IA?
+> 7. ¿Cuánto aportan WhatsApp, Meta One y Partnership Ads, y a qué ritmo?
+> 8. ¿Cumple Reality Labs la pérdida de ~$15B en 2027?
+> 9. ¿Qué cambia en regulación y cuánto ingreso pone en riesgo?
+> 10. ¿Qué evidencia nueva favorece a Bull y cuál a Bear?
 
 # 10. Conclusión de la tesis
 
@@ -510,8 +627,10 @@ Fuentes principales
 
 ### Tabla original 9
 
-| Escenario | BPA CAGR | P/E terminal | Precio 5 años | CAGR precio 5a | Precio 10 años | CAGR precio 10a |
-| --- | --- | --- | --- | --- | --- | --- |
-| Bear | 8% | 18x | ~$825 | ~2,6% | ~$1.212 | ~5,3% |
-| Base | 14% | 22x | ~$1.322 | ~12,7% | ~$2.545 | ~13,4% |
-| Bull | 18% | 25x | ~$1.784 | ~19,7% | ~$4.082 | ~18,9% |
+| Escenario | BPA CAGR | P/E terminal |
+| --- | --- | --- |
+| Bear | 8% | 18x |
+| Base | 14% | 22x |
+| Bull | 18% | 25x |
+
+*Tabla original sin los precios; los escenarios vigentes están en 8.2.*

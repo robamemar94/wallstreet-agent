@@ -77,7 +77,7 @@ reciente ha sido excepcional y ha ganado peso material dentro del grupo.
 **El negocio merece una clasificación Tier S. La acción no merece
 automáticamente esa clasificación a cualquier precio.**
 
-A precios cercanos a £33, el negocio parece excelente pero la
+A la valoración de octubre de 2026 (~29x BPA FY26), el negocio parece excelente pero la
 rentabilidad esperada razonable no alcanza claramente el objetivo del
 15% anual. La tesis de negocio está intacta; la discusión principal pasa
 a ser la valoración y el precio pagado.
@@ -212,6 +212,15 @@ Es:
 **R&D + adquisiciones.**
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Cifras FY26 en versión ajustada, la que usa el cuadro de mando (no mezclar con la estatutaria):
+> 
+> | Métrica FY26 | Ajustado | Estatutario |
+> |---|---|---|
+> | EBIT | £594,5m (margen 23,0%; 22,7% sin el extraordinario de FluidSmile) | £526m (20,4%) |
+> | BPA | 114,05p | — |
+> 
+> Ventas £2.582m, FCF ~£426m, capex ~£55m. Photonics pesa ~20% de las ventas (+52% en FY26, ~8 pp del orgánico) y **un solo hiperescalar es ~19–20% de las ventas del grupo** (ver *Photonics* y 7.1).
 
 ## 1.5 Segmentos
 
@@ -349,6 +358,15 @@ Mi respuesta actual es sí, pero no con la misma confianza en todos los
 componentes.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración base):
+> 
+> - Photonics gana más hiperescalares o aplicaciones ópticas y diversifica el cliente.
+> - Seguridad y detección para centros de datos de IA (fuego, fugas, calidad del aire).
+> - Plataforma Healthcare en automatización de laboratorio y patología digital (Dreampath).
+> - Ingresos recurrentes de software y datos sobre la base instalada.
+> - Expansión en EE. UU. y Asia.
+> - Poda de la cartera que sube el ROTIC (desinversiones de 2026: Labsphere, Cardios, NovaBone, ~£83m).
 
 # 1.7 Motores de crecimiento
 
@@ -667,6 +685,8 @@ Pero aumenta el riesgo de sobrepago.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** H5 pasa a medirse: KPI *Múltiplo pagado en M&A* = contraprestaciones máximas (con earn-outs) / ventas adquiridas del ejercicio (≤4x verde, >6x rojo). En el H1 FY27 Halma ha comprometido un récord de ~£515m en 6 compras (Dreampath hasta €275m con earn-out, ≈4,7–8,3x ventas; Pyxis $200m) y ha vendido 3 negocios por ~£83m. El volumen (M&A neto / FCF en media de 3 años) ya no es semáforo propio: es condición del kill switch del M&A (ver 11).
+
 # 2.5 Disrupción
 
 ## Digitalización
@@ -718,6 +738,8 @@ Lo que no puede ocurrir es que:
 grupo se estanca.**
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** La concentración no es solo «normalización»: **un hiperescalar (se cree que Google, conmutadores ópticos) es ~19–20% de las ventas del grupo**. Es un riesgo binario de cliente y de tecnología (segundo proveedor, fabricación propia, cambio de arquitectura). Se vigila con el KPI *Peso del mayor cliente* (≤20% verde, >25% o photonics −15% interanual rojo) y el *orgánico ex-photonics*. FY27: photonics crece ~30% y aporta ~5 pp a una guía de orgánico de bajo doble dígito.
 
 # 2.6 Competencia
 
@@ -908,6 +930,8 @@ La evidencia es favorable, pero incompleta.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Se deja de tratar como N/D: KPI *ROTIC incremental a 3 años* = ΔNOPAT ajustado / Δcapital total invertido en 3 años, con la conciliación de ROTIC del Annual Report (cálculo propio anual, base FY26). Verde ≥12%, rojo < WACC (~10%). Es el kill switch del M&A junto con M&A neto / FCF >100% en media de 3 años.
+
 # 4. Calidad financiera y calidad del negocio
 
 ## 4.1 Crecimiento de beneficios
@@ -953,6 +977,8 @@ indefinidamente.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** KPI *Margen EBIT ajustado* (sustituye al «orgánico del EBIT»): ≥22,5% verde, <20,5% rojo. FY26 23,0% ajustado (22,7% sin FluidSmile); guía FY27 elevada en septiembre al 23,5–24%. El riesgo es de mezcla: el margen de photonics es alto y su normalización lo presiona.
+
 # 4.3 FCF conversion
 
 FCF:
@@ -978,6 +1004,8 @@ FCF/NOPAT:
 La conversión es excelente.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El «FCF/EBIT ~81%» mezclaba FCF con EBIT estatutario; con EBIT ajustado (£594,5m) sale ~72%. El cuadro de mando pasa a usar la **conversión de caja ajustada que publica Halma** (≥90% verde, <80% rojo), con una sola definición, y el FCF por acción como CAGR móvil de 3 años (≥9% / <5%).
 
 # 4.4 Capex intensity
 
@@ -1432,6 +1460,21 @@ negocio.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila. Completa la tabla con los riesgos que faltaban.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | **Hiperescalar** recorta, internaliza o busca segundo proveedor | Media | Alto (~20% de ventas, margen alto) | Guía de photonics <15%; peso del cliente a la baja; recorte del capex de Alphabet | KPI *Peso del mayor cliente*; capex de Alphabet (trimestral) |
+> | **Cambio tecnológico** en la óptica del centro de datos (CPO, otras arquitecturas) | Baja-media | Alto | Comentarios del cliente; caída de pedidos de photonics | Call; radar de noticias |
+> | **Sobrepago en M&A** (compras mayores en Healthcare) | Media | Alto | EV/ventas >6x; earn-outs grandes (Dreampath) | KPI *Múltiplo pagado*; nota de adquisiciones |
+> | **Impairments** de goodwill (~£1.509m + £745m de intangibles) | Baja-media | Medio | Impairment >1% de goodwill + intangibles en el año; desinversiones con pérdida | Annual Report; kill switch de balance (>5%) |
+> | **Normalización de photonics** que deja ver un núcleo flojo | Alta | Medio | Ex-photonics <5% | KPI *Orgánico ex-photonics* |
+> | **Erosión del margen** por mezcla | Media | Medio | Guía de margen <22% | KPI *Margen EBIT ajustado* |
+> | **Libra fuerte** (traslación) | Media | Bajo | Impacto de divisa peor de −2% en ventas | Trading updates |
+> | **Desgaste del modelo descentralizado** / sucesión de MDs | Baja | Alto | Salidas de MDs; cambios de estructura | Annual Report; pregunta maestra |
+> | **Digitalización** desplaza el valor al software | Baja-media | Alto | Pérdida de cuota en nichos clave | Pregunta maestra |
+> | **Recesión** industrial o sanitaria | Media | Medio | Pedidos < ventas en dos sectores | Trading updates; pregunta maestra |
+
 # 7.2 Riesgos vs thesis breakers
 
 No todo riesgo rompe la tesis.
@@ -1462,14 +1505,12 @@ Eso sí atacaría directamente el mecanismo económico.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Los thesis breakers pasan a ser kill switches medibles (detalle en 11): ROTIC incremental < WACC con M&A/FCF >100%; ROTIC < WACC + 2 pp; núcleo ex-photonics <3% cuatro semestres con margen <21%; deuda neta/EBITDA >2,5x o impairments >5%.
+
 # 7.3 Valoración
 
 La valoración debe analizarse independientemente de la calidad del
 negocio.
-
-Precio de referencia aproximado:
-
-**\~£33 por acción a 20/10/2026.**
 
 FY26 adjusted EPS:
 
@@ -1490,13 +1531,9 @@ Supuestos:
 -   EPS CAGR: 8%
 -   terminal P/E: 20x
 
-Valor futuro aproximado a 10 años:
+CAGR de precio aproximado a 10 años:
 
-**\~£49**
-
-Desde \~£33:
-
-**\~4% CAGR de precio**
+**\~4%**
 
 Con dividendos:
 
@@ -1510,10 +1547,6 @@ Supuestos:
 
 -   EPS CAGR: 10%
 -   terminal P/E: 25x
-
-Valor futuro aproximado:
-
-**\~£74**
 
 CAGR precio:
 
@@ -1532,10 +1565,6 @@ Supuestos:
 -   EPS CAGR: 12%
 -   terminal P/E: 30x
 
-Valor futuro aproximado:
-
-**\~£106**
-
 CAGR precio:
 
 **\~12.4%**
@@ -1546,17 +1575,25 @@ TSR:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Valoración solo por múltiplos; se retiran el precio de referencia y los valores futuros en £ de los escenarios. El «~29x» era sobre el BPA ajustado de FY26 (114p); sobre el consenso FY27 (~135p) son ~25x y **~24x a 12 meses vista**: parte baja del rango de 10 años (mínimos ~21–24x, mediana ~29–30x, máximos ~43x en 2021; aprox.). Pares de calidad (aprox., sin verificar): Ametek, Roper, IDEX ~22–26x; Spirax ~25x; Diploma ~28x; Indutrade, Addtech, Lifco 30–40x.
+> 
+> Escenarios a 5 años (TSR con dividendo ~0,8%):
+> 
+> | Escenario | Prob. | BPA anual | PER de salida | TSR anual |
+> |---|---|---|---|---|
+> | Bull | 20% | +13% | 30x | ~19% |
+> | Base | 45% | +10% (consenso FY27–29) | 26x | ~12,5% |
+> | Bear | 25% | +7% | 21x | ~5% |
+> | **Bajista severo**: se pierde o se internaliza el hiperescalar, photonics −50% | 10% | −15% el primer año, luego +6% | 18x | ~−3,5% |
+> 
+> Media ponderada ~10% anual.
+
 # 7.4 ¿Puede dar 15%?
 
 Este es el punto clave para nuestra estrategia.
 
-A \~£33:
-
-Para obtener 15% anual durante 10 años:
-
-**£33 → \~£133**
-
-Con crecimiento EPS del:
+Partiendo de ~29x el BPA de FY26 (20/10/2026), para obtener 15% anual durante 10 años
+(multiplicar por ~4) con crecimiento EPS del:
 
 -   10% → necesitaríamos \~45x terminal.
 -   12% → \~38x.
@@ -1575,21 +1612,24 @@ Significa:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** En múltiplos: el 15% anual a 5 años exige un PER de salida ≥28x con un BPA creciendo ≥12% anual, o entrar en la banda barata (<22x a 12 meses vista). Con el caso base (+10%, 26x) sale ~12,5%.
+
 # 7.5 Valoración cualitativa
 
-  Precio    Lectura
-  --------- --------------------------------------
-  \<£23     Muy atractiva
-  £23--27   Atractiva
-  £27--30   Buena
-  £30--33   Razonable
-  £33--36   Exigente
-  \>£36     Demasiado exigente para objetivo 15%
-
-Estas bandas son aproximaciones de decisión, no valores intrínsecos
-exactos.
+Las bandas de precio en £ se retiran: la tesis valora solo por múltiplos (ver la actualización).
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Bandas de múltiplo (sustituyen a las de precio):
+> 
+> | Banda | PER ajustado a 12 meses vista | EV/EBITDA a 12 meses vista |
+> |---|---|---|
+> | Barata | <22x | <16x |
+> | Razonable | 22–27x | 16–20x |
+> | Cara | 27–33x | 20–24x |
+> | Muy cara | >33x | >24x |
+> 
+> Hoy ~24x PER (EV/EBITDA ~18x, aprox.): **razonable, mitad baja**. El descuento frente a su historia refleja el riesgo de photonics y del cliente único.
 
 # 8. Estado y sistema de seguimiento
 
@@ -1604,6 +1644,8 @@ materiales:
 2.  sostenibilidad del crecimiento excepcional de photonics.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Sigue **🟢 INTACT**. A las dos incertidumbres se suma una tercera, ya medible: la concentración en un hiperescalar (~20% de las ventas).
 
 # 8.1 Dashboard de KPIs
 
@@ -1634,6 +1676,23 @@ El dashboard se ha reducido y reorganizado para seguir estrictamente el criterio
 - El **retorno incremental del M&A** es el KPI crítico todavía no resuelto; no se le asigna una cifra artificial.
 - FY26 fue excepcional; el crecimiento orgánico no debe extrapolarse mecánicamente.
 - M&A/FCF >100% no es automáticamente negativo en Halma: preocupa cuando coincide con menor ROTIC, mayor deuda, precios peores o impairments.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 10 KPIs, 2 de ellos adelantados, con cifras ajustadas.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Orgánico de ventas | ¿Crece sin M&A? (H2) | ≥7% / <4% dos semestres | Resultado |
+> | Orgánico ex-photonics | ¿Aguanta el núcleo? (H7) | ≥6% / <4% dos semestres | Adelantado · **kill switch** (<3% cuatro semestres con margen <21%) |
+> | Peso del mayor cliente | Concentración y disrupción (H7) | ≤20% / >25% o photonics −15% | Adelantado |
+> | Margen EBIT ajustado | Moat y mezcla (H1) | ≥22,5% / <20,5% | Resultado |
+> | ROTIC | Creación de valor (H1, H4) | ≥15% y +4 pp / <13% o <+2 pp sobre WACC | **Kill switch** |
+> | ROTIC incremental a 3 años | ¿Crea valor el M&A? (H4) | ≥12% / < WACC | **Kill switch** (con M&A/FCF >100%) |
+> | Conversión de caja ajustada | FCF (H3) | ≥90% / <80% | Resultado |
+> | FCF por acción (CAGR 3 años) | Valor por acción (H3) | ≥9% / <5% | Resultado |
+> | Múltiplo pagado en M&A (EV/ventas) | ¿Paga de más? (H5) | ≤4x / >6x | Resultado |
+> | Deuda neta / EBITDA | Balance (H9) | <1,5x / >2,0x | **Kill switch** (>2,5x dos semestres o impairments >5%) |
+> 
+> Salen: orgánico del EBIT (lo recoge el margen), ROTIC−WACC (se fusiona en ROTIC), FCF/EBIT (mezclaba definiciones; lo sustituye la conversión publicada), retorno incremental cualitativo (lo sustituye el ROTIC incremental), M&A/FCF (pasa a condición del kill switch, neto y en media de 3 años) y goodwill/impairments (a la matriz de riesgos y al kill switch de balance). El orgánico baja de ≥8% a ≥7%: la referencia de largo plazo de Halma es el 7%.
 
 ## Frecuencia y fuentes
 
@@ -1668,6 +1727,8 @@ El dashboard contiene **11 KPIs**. Los verdaderamente críticos son crecimiento 
 -   Customer concentration
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Los adelantados que se siguen con cifra son el *peso del mayor cliente* y el *orgánico ex-photonics*; pedidos frente a ventas y el capex de Alphabet van a las preguntas maestras. Las listas genéricas de 8.2 y 8.3 quedan como referencia: no se puntúan.
 
 # 8.3 Lagging indicators
 
@@ -1742,6 +1803,32 @@ Puntos que debemos comprobar:
 10. Comentarios sobre demanda y pipeline M&A.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Fecha | Evento | Qué mirar |
+> |---|---|---|
+> | 19/11/2026 | Resultados H1 FY27 | Consenso: ventas £1.426,5m, EBIT £332,3m, BPA 63,0p. Peso del cliente, deuda neta tras el M&A (~1,4–1,5x estimado), múltiplos pagados |
+> | ~principios de feb. 2027 | Resultados 4T de Alphabet | Guía de capex 2027 |
+> | 11/03/2027 (provisional) | Trading update | Primeras pistas de photonics en FY28 |
+> | 10/06/2027 | Resultados FY27 | Guía FY28 y pp de photonics |
+> | ~jun.–jul. 2027 | Annual Report | ROTIC, nota de segmentos, impairments; primer ROTIC incremental |
+> | ~julio 2027 | Junta general | — |
+> | 23/09/2027 | Trading update | — |
+> | 18/11/2027 | Resultados H1 FY28 | — |
+> | FY28 | Earn-out de Dreampath (hasta €121m) | Integración de Pyxis y Dreampath |
+> 
+> **Qué revisar después de cada resultado** (preguntas maestras):
+> 
+> 1. ¿Cuánto crece el grupo sin photonics y sin el mayor cliente, y cuánto es precio y cuánto volumen?
+> 2. ¿Qué visibilidad tiene el contrato con el hiperescalar (duración, segundo proveedor, siguiente generación de conmutadores)?
+> 3. ¿Qué múltiplo y qué retorno esperado se pagaron por Dreampath y Pyxis, y qué earn-outs quedan?
+> 4. Las compras de hace ≥3 años, ¿alcanzan el ROTIC del grupo?
+> 5. Las desinversiones (Labsphere, Cardios, NovaBone), ¿son poda de calidad o errores pasados?
+> 6. ¿Pedidos > ventas en los tres sectores, o solo en uno?
+> 7. El margen del 23,5–24%, ¿aguanta cuando photonics se normalice?
+> 8. ¿Rotación de los MDs, cultura e incentivos (BPA y ROTIC) con el nuevo CFO (Carole Cran, desde abril de 2025)?
+> 9. ¿Avanza el peso del software y de los ingresos recurrentes?
 
 # 9. Veredicto final
 
@@ -1848,9 +1935,13 @@ suficientemente esa transición.**
 
 **Exigente**
 
-### Rentabilidad esperada a \~£33
+> **Actualización 29/10/2026 · revisión de la tesis.** **Razonable** (~24x PER ajustado a 12 meses vista, mitad baja de la banda 22–27x). El «exigente» se medía sobre el BPA de FY26.
+
+### Rentabilidad esperada
 
 **Probablemente \~9--10% TSR en escenario base**
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenario base ~12,5% anual a 5 años; media ponderada ~10% (ver 7.3).
 
 ### Objetivo de nuestra estrategia
 
@@ -1862,7 +1953,7 @@ suficientemente esa transición.**
 
 La empresa sí merece estar en nuestro radar de máxima calidad.
 
-La acción, a \~£33, necesita demasiado crecimiento y/o demasiado
+La acción, a ~29x BPA FY26 (20/10/2026), necesita demasiado crecimiento y/o demasiado
 múltiplo terminal para justificar con comodidad nuestro hurdle rate del
 15%.
 
@@ -1890,6 +1981,13 @@ capturar una parte mayor del retorno económico del negocio.**
 Si esto ocurre:
 
 **la tesis pasa directamente a Weakening/Broken.**
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles:
+> 
+> 1. **El M&A destruye capital:** ROTIC incremental a 3 años < WACC publicado en dos cierres anuales seguidos, con M&A neto de desinversiones / FCF (media de 3 años) >100%.
+> 2. **Se pierde la creación de valor:** ROTIC del grupo < WACC + 2 pp en dos ejercicios seguidos.
+> 3. **El núcleo se estanca:** orgánico ex-photonics <3% en cuatro semestres seguidos, con margen EBIT ajustado <21%.
+> 4. **Balance:** deuda neta / EBITDA >2,5x en dos cierres semestrales seguidos, o impairments >5% del goodwill + intangibles en un ejercicio.
 
 ## Evidencia que invalidaría el Thesis Killer
 
@@ -1927,6 +2025,8 @@ entonces el modelo de compounder permanece intacto.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Esta ficha queda como foto del 20/10/2026; el seguimiento vigente es el dashboard de 8.1.
+
 # 13. Conclusión para una cartera de 15 años
 
 Si mañana desapareciera el ruido bursátil y solo pudiéramos elegir
@@ -1952,7 +2052,7 @@ La pregunta importante es:
 > retorno esperado compense los riesgos y alcance nuestro objetivo de
 > \~15% anual?"**
 
-A \~£33, la respuesta actual es:
+A ~29x BPA FY26 (20/10/2026), la respuesta era:
 
 **todavía no con suficiente margen de seguridad.**
 

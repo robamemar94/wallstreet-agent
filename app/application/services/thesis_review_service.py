@@ -309,7 +309,8 @@ DEVUELVE ÚNICAMENTE UN JSON VÁLIDO:
 # --- Paso 5: juez de la tesis ---
 
 def build_judge_prompt(thesis, ev, kpi_items, call: Dict[str, Any], consensus: Optional[Dict[str, Any]],
-                       expectations: str = "", prev_checks: Optional[List[Dict[str, Any]]] = None) -> str:
+                       expectations: str = "", prev_checks: Optional[List[Dict[str, Any]]] = None,
+                       base_valuation: Optional[Dict[str, Any]] = None) -> str:
     kpis_by_id = {k["id"]: k for p in ev["pillars"] for k in p["kpis"]}
     kpi_txt = "\n".join(
         f"- {kpis_by_id[i['kpi_id']]['name']}: {i['value'] if i['value'] is not None else 's/d'}"
@@ -323,6 +324,14 @@ def build_judge_prompt(thesis, ev, kpi_items, call: Dict[str, Any], consensus: O
     masters = "\n".join(f"- {q}" for q in extra.get("master_questions") or []) or "(no hay)"
     from app.application.services.thesis_changes_service import document_outline
     outline = "\n".join(f"- {h}" for h in document_outline(extra.get("document_md"))) or "(la tesis no tiene documento)"
+    ex = extra.get("exit") or {}
+    exit_txt = (f"justo {ex.get('fair_multiple')}x · recortar ⅓ a {ex.get('trim1_multiple')}x · salir (vender todo) a {ex.get('trim2_multiple')}x"
+                f" · por qué: {ex.get('rationale') or '-'}") if ex.get("trim1_multiple") else "(sin cortes propios: no propongas cambios)"
+    bv = base_valuation or {}
+    if ex.get("trim1_multiple") and bv.get("growth") is not None:
+        exit_txt += (f"\nSUPUESTOS DE LA VALORACIÓN BASE DEL USUARIO: crecimiento {round(100 * bv['growth'], 1)} % al año"
+                     f" ({'BPA' if bv.get('metric', 'eps') == 'eps' else 'FCF por acción'}), múltiplo de salida a 5 años "
+                     f"{bv.get('exit_multiple')}x. El justo del plan es el menor entre el de esta valoración y el de arriba.")
     checks = "\n".join(f"- {c.get('check')} (se da por buena si: {c.get('target') or '-'})" for c in prev_checks or []) \
         or "(ninguna: deja checks_result vacío)"
     return f"""Eres el responsable de la tesis de inversión de {thesis['ticker']}. Integra los resultados del trimestre y decide qué
@@ -381,6 +390,13 @@ evidencia del trimestre (3-8 frases, en español), y no repite lo que el apartad
 APARTADOS DEL DOCUMENTO:
 {outline}
 
+PLAN DE SALIDA (múltiplos del plan, sobre el BPA o FCF del año en curso; no precios): {exit_txt}
+Revisa si siguen valiendo con lo que dicen los resultados: crecimiento real frente al supuesto (varios trimestres, no
+uno), márgenes, ROIC, riesgos y veredicto. Propón cambiarlos («exit_plan» con change=true) SOLO si cambia lo que justifica
+pagar ese múltiplo, con datos del negocio. NUNCA porque la cotización haya subido o esté cerca de un corte. Mantén
+justo < recortar ⅓ < salir y la coherencia con las bandas de valoración de las reglas. Trimestre normal → change=false.
+Si cambias algo, «rationale» es el nuevo porqué completo de las tres cifras (sustituye al de arriba, 1-2 frases).
+
 DEVUELVE ÚNICAMENTE UN JSON VÁLIDO:
 {{"headline": "1 frase: qué ha pasado este trimestre para la tesis",
   "results_summary": ["5-8 puntos con las cifras clave, cambios frente al trimestre anterior y la guía"],
@@ -394,6 +410,7 @@ DEVUELVE ÚNICAMENTE UN JSON VÁLIDO:
   "proposals": [{{"type": "nuevo_kpi|umbral|riesgo|catalizador|pregunta_maestra|retirar_pregunta|otro", "title": "…", "rationale": "…"}}],
   "document_updates": {{"material": false, "reason": "por qué cambia (o no) lo que dice la tesis",
       "sections": [{{"section": "título exacto del apartado", "text": "texto a añadir", "why": "qué cambio justifica añadirlo"}}]}},
+  "exit_plan": {{"change": false, "reason": "por qué siguen valiendo (o qué cambia, con cifras)", "fair_multiple": 0, "trim1_multiple": 0, "trim2_multiple": 0, "rationale": "solo si change=true"}},
   "checks_result": [{{"check": "texto exacto de la comprobación anterior", "result": "cumplido|no cumplido|sin datos", "evidence": "la cifra o el hecho"}}],
   "next_checks": [{{"check": "qué comprobar en los próximos resultados", "target": "cifra o señal que lo da por bueno", "why": "hipótesis o KPI y por qué importa ahora", "priority": "alta|media"}}],
   "verdict": "REFORZADA|INTACTA|VIGILANCIA|DEBILITADA|ROTA  (= Strengthening / Intact / Watch / Weakening / Broken)",
@@ -407,6 +424,34 @@ def _document_updates(raw: Any) -> Dict[str, Any]:
                 if isinstance(x, dict) and str(x.get("section") or "").strip() and str(x.get("text") or "").strip()][:4]
     return {"material": bool(raw.get("material")) and bool(sections), "reason": str(raw.get("reason") or "").strip(),
             "sections": sections if raw.get("material") else []}
+
+
+def _base_valuation(ticker: str) -> Optional[Dict[str, Any]]:
+    """La valoración base guardada (crecimiento y múltiplo de salida que supone el usuario): contexto del plan de salida."""
+    try:
+        from app.application.services import base_valuation_service
+        from app.infrastructure.db.database import SessionLocal
+        from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+        db = SessionLocal()
+        try:
+            return base_valuation_service.stored(SqlAlchemyAssetRepository(db).get_asset_data(ticker))
+        finally:
+            db.close()
+    except Exception:
+        return None
+
+
+def _exit_plan(raw: Any) -> Dict[str, Any]:
+    """Propuesta de nuevos múltiplos del plan de salida: solo si son coherentes (0 < justo < recorte 1 < recorte 2)."""
+    raw = raw if isinstance(raw, dict) else {}
+    try:
+        vals = {k: float(raw.get(k)) for k in ("fair_multiple", "trim1_multiple", "trim2_multiple")}
+    except (TypeError, ValueError):
+        vals = {}
+    ok = bool(vals) and 0 < vals["fair_multiple"] < vals["trim1_multiple"] < vals["trim2_multiple"]
+    change = bool(raw.get("change")) and ok
+    return {"change": change, "reason": str(raw.get("reason") or "").strip(), **(vals if change else {}),
+            "rationale": str(raw.get("rationale") or "").strip() if change else ""}
 
 
 def normalize_judgement(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -427,6 +472,7 @@ def normalize_judgement(data: Dict[str, Any]) -> Dict[str, Any]:
         "kill_switch_watch": [k for k in _list("kill_switch_watch") if isinstance(k, dict)],
         "proposals": [p for p in _list("proposals") if isinstance(p, dict) and p.get("title")],
         "document_updates": _document_updates(data.get("document_updates")),
+        "exit_plan": _exit_plan(data.get("exit_plan")),
         "checks_result": [c for c in _list("checks_result")
                           if isinstance(c, dict) and c.get("check") and c.get("result") in CHECK_RESULTS],
         "next_checks": [{"check": c["check"].strip(), "target": (c.get("target") or "").strip(), "why": (c.get("why") or "").strip(),
@@ -491,7 +537,7 @@ def run_review(thesis: Dict[str, Any], previous_reports: List[Dict[str, Any]]) -
 
         prev_checks = (previous_reports[0].get("next_checks") if previous_reports else None) or []
         judge_resp = _generate(client, JUDGE_MODEL, build_judge_prompt(thesis, ev, items, call_analysis, consensus, expectations,
-                                                                       prev_checks))
+                                                                       prev_checks, _base_valuation(thesis["ticker"])))
         calls.append(judge_resp)
         judgement = normalize_judgement(parse_json_or_repair(client, judge_resp["text"]))
 
@@ -605,26 +651,35 @@ def compute_notices(repo, weights: Optional[Dict[str, float]] = None) -> List[Di
             if due:
                 notices.append({"thesis_id": t["id"], "ticker": t["ticker"], "type": "decision_review",
                                 "text": f"Revisa tu decisión de {d['action']} del {d['date']} ({due // 30} meses después)"})
-        reviews = repo.list_reviews(t["id"])
-        ready = [r for r in reviews if r["status"] == "ready"]
-        for r in ready:
-            notices.append({"thesis_id": t["id"], "ticker": t["ticker"], "type": "review_ready", "review_id": r["id"],
-                            "text": f"Revisión de resultados {r['report'].get('period') or ''} lista para revisar"})
-        if any(r["status"] == "running" for r in reviews) or is_running(t["id"]):
-            continue
-        last = last_published(t["ticker"])
-        if not last:
-            continue
-        # una revisión cubre los resultados que analizó (report_date) y todo lo publicado antes de lanzarla
-        done = [r for r in reviews if r["status"] in ("ready", "applied", "discarded")]
-        covered = [r["created_at"][:10] for r in done] + [str(r["report"].get("report_date") or "") for r in done]
-        covered.append(str(t.get("reference_date") or ""))
-        if len(str(t.get("reference_date") or "")) < 10:
-            covered.append(t["created_at"][:10])
-        if last["date"] > max(covered):
-            # en seguimiento solo informa: el análisis lo pides tú cuando quieras
-            tracking = t["ticker"] not in held
-            notices.append({"thesis_id": t["id"], "ticker": t["ticker"], "type": "new_results", "tracking": tracking,
-                            "text": f"Resultados publicados el {last['date']}" + (" (en seguimiento: analízalos si te interesa)" if tracking else " sin revisar")
-                            + (f" · {last['event']}" if last.get("event") else "")})
+        notices += results_notices(repo, t, held)
+    return notices
+
+
+RESULTS_TYPES = ("new_results", "review_ready")   # resultados pendientes de revisar: se marcan en las fichas aunque se descarte el aviso
+
+
+def results_notices(repo, t: Dict[str, Any], held: set) -> List[Dict[str, Any]]:
+    """Resultados pendientes de revisar de una tesis: revisiones listas sin validar y resultados publicados sin revisión."""
+    notices = []
+    reviews = repo.list_reviews(t["id"])
+    for r in (r for r in reviews if r["status"] == "ready"):
+        notices.append({"thesis_id": t["id"], "ticker": t["ticker"], "type": "review_ready", "review_id": r["id"], "ref": str(r["id"]),
+                        "text": f"Revisión de resultados {r['report'].get('period') or ''} lista para revisar"})
+    if any(r["status"] == "running" for r in reviews) or is_running(t["id"]):
+        return notices
+    last = last_published(t["ticker"])
+    if not last:
+        return notices
+    # una revisión cubre los resultados que analizó (report_date) y todo lo publicado antes de lanzarla
+    done = [r for r in reviews if r["status"] in ("ready", "applied", "discarded")]
+    covered = [r["created_at"][:10] for r in done] + [str(r["report"].get("report_date") or "") for r in done]
+    covered.append(str(t.get("reference_date") or ""))
+    if len(str(t.get("reference_date") or "")) < 10:
+        covered.append(t["created_at"][:10])
+    if last["date"] > max(covered):
+        # en seguimiento solo informa: el análisis lo pides tú cuando quieras
+        tracking = t["ticker"] not in held
+        notices.append({"thesis_id": t["id"], "ticker": t["ticker"], "type": "new_results", "tracking": tracking, "ref": last["date"],
+                        "text": f"Resultados publicados el {last['date']}" + (" (en seguimiento: analízalos si te interesa)" if tracking else " sin revisar")
+                        + (f" · {last['event']}" if last.get("event") else "")})
     return notices

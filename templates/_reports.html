@@ -33,6 +33,7 @@
         <div class="col-md-6">
             {% if a.theses %}<div class="rep-label mt-2"><i class="bi bi-journal-text me-1"></i>Tus tesis tras los resultados</div>
             {% for t in a.theses %}<div class="d-flex gap-2 mb-1"><span class="badge {{ {'verde': 'text-bg-success', 'ámbar': 'text-bg-warning', 'rojo': 'text-bg-danger'}.get(t.status, 'text-bg-secondary') }}" style="min-width: 3.2rem;">{{ t.ticker }}</span><span>{{ t.note }}</span></div>{% endfor %}{% endif %}
+            {{ ai_list('Tus lecciones en esta cartera', a.lessons_applied, 'bi-mortarboard') }}
             {{ ai_list('Qué revisar el próximo trimestre', a.review, 'bi-search') }}
         </div>
     </div>
@@ -43,6 +44,7 @@
             {% if a.best %}<div class="rep-label"><i class="bi bi-hand-thumbs-up me-1 text-success"></i>Tus mejores decisiones</div>{% for x in a.best %}<div><b class="text-success">{{ x.ticker }}</b> {{ x.why }}</div>{% endfor %}{% endif %}
             {% if a.worst %}<div class="rep-label mt-2"><i class="bi bi-hand-thumbs-down me-1 text-danger"></i>Tus peores decisiones</div>{% for x in a.worst %}<div><b class="text-danger">{{ x.ticker }}</b> {{ x.why }}</div>{% endfor %}{% endif %}
             {{ ai_list('Lecciones', a.lessons, 'bi-mortarboard') }}
+            {{ ai_list('Tus lecciones en esta cartera', a.lessons_applied, 'bi-mortarboard') }}
         </div>
         <div class="col-md-6">
             {{ ai_list('Tus tesis durante el año', a.theses, 'bi-journal-text') }}
@@ -63,6 +65,10 @@
 
 {% macro rank(rows, cls) %}{% for b in rows %}<div class="d-flex justify-content-between"><span><a href="/ticker/{{ b.ticker }}" class="fw-bold text-decoration-none">{{ clean_ticker(b.ticker) }}</a>{% if b.sold %} <span class="text-muted">vendida</span>{% endif %}</span><span class="{{ cls }} num-font">{{ eur(b.pnl_eur, True) }}</span></div>{% endfor %}{% endmacro %}
 
+{# miniatura del valor de la cartera sesión a sesión (SVG sin ejes); el color, según acabe por encima o por debajo de donde empezó #}
+{% macro sparkline(vals) %}{% if vals and vals|length > 1 %}{% set lo = vals|min %}{% set hi = vals|max %}{% set rng = (hi - lo) or 1 %}{% set n = vals|length - 1 %}
+<svg class="rep-spark {{ 'up' if vals[-1] >= vals[0] else 'down' }}" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" vector-effect="non-scaling-stroke" points="{% for v in vals %}{{ (100 * loop.index0 / n)|round(1) }},{{ (22 - 20 * (v - lo) / rng)|round(1) }} {% endfor %}"/></svg>{% endif %}{% endmacro %}
+
 {# 1) las cifras: iguales en todos; en el trimestral y el anual, la peor caída bajo la rentabilidad #}
 {% macro tiles(r) %}{% set p = r.performance or {} %}{% set f = r.flows or {} %}{% set dv = r.dividends or {} %}{% set dd = r.drawdown %}
 <div class="rep-tiles mb-3">
@@ -72,8 +78,8 @@
         {% if dd and dd.pct is not none %}<div class="d" title="Peor caída desde un máximo dentro del periodo (sin contar lo que metiste o sacaste){{ ' · desde el ' ~ dmy(dd['from']) ~ ', inicio del Rendimiento' if dd['from'] }}">peor caída {{ num(dd.pct, 1) }} %{% if dd.bench_pct is not none %} · {{ r.benchmark }} {{ num(dd.bench_pct, 1) }} %{% endif %}</div>{% endif %}</div>
     <div class="rep-tile"><div class="q">Resultado</div><div class="a {{ 'text-success' if (p.pnl_eur or 0) >= 0 else 'text-danger' }}">{{ eur(p.pnl_eur, True) }}</div>
         <div class="d">{% if p.fx_eur is defined and p.fx_eur is not none and p.pnl_eur is not none %}<span title="Empresas: en su moneda · Divisa: efecto del cambio. Sin aportaciones">empresas {{ eur(p.pnl_eur - p.fx_eur, True) }} · divisa {{ eur(p.fx_eur, True) }}</span>{% else %}sin contar lo que metiste o sacaste{% endif %}</div></div>
-    <div class="rep-tile"><div class="q">Valor de la cartera</div><div class="a">{{ eur(p.value_end) }}</div>
-        <div class="d">al empezar {{ eur(p.value_start) }}</div></div>
+    <div class="rep-tile rep-tile-spark"><div class="q">Valor de la cartera</div><div class="a">{{ eur(p.value_end) }}</div>
+        <div class="d">al empezar {{ eur(p.value_start) }}</div>{{ sparkline(r.spark) }}</div>
     <div class="rep-tile" title="Compras {{ eur(f.buys) }} · ventas {{ eur(f.sells) }}"><div class="q">Aportaciones netas</div><div class="a">{{ eur(f.net, True) }}</div>
         <div class="d">compras {{ eur(f.buys) }}{% if f.sells %} · ventas {{ eur(f.sells) }}{% endif %}</div></div>
     <div class="rep-tile"><div class="q">Dividendos</div><div class="a">{{ eur(dv.total) }}</div>
@@ -86,6 +92,10 @@
 <div class="row g-3">
     <div class="col-lg-4">
         <div class="card border-0 shadow-sm h-100"><div class="card-body py-2 px-3 small">
+            {% if r.curve and not big %}
+            <div class="rep-label" title="Rentabilidad acumulada del periodo, sin contar lo que metiste o sacaste"><i class="bi bi-graph-up me-1"></i>Evolución · frente al {{ r.benchmark }}</div>
+            <div class="rep-chart rep-chart-sm mb-2" data-rep-chart="curve" data-rep-unit="pct" data-spec="{{ r.curve|tojson|forceescape }}"></div>
+            {% endif %}
             <div class="rep-label"><i class="bi bi-bar-chart me-1"></i>Lo que más sumó y restó</div>
             <div data-fit="80">
             {{ rank(p.best or [], 'text-success') }}
@@ -219,13 +229,13 @@
         {{ tiles(r) }}
         {% set rk = r.risk or {} %}{% set dd = r.drawdown or {} %}{% set ina = r.inaction or {} %}{% set cc = r.cash or {} %}
         <div class="row g-3">
-            {# a la izquierda, la curva y lo esencial y, debajo, riesgo y gestión; a la derecha, a todo el alto, cómo se llegó al valor #}
-            <div class="col-lg-9">
+            {# arriba, la curva, la caída desde máximos y lo esencial; debajo, riesgo y gestión #}
+            <div class="col-12">
                 <div class="row g-3">
-                    <div class="col-md-8">{% call card('Cartera frente al ' ~ r.benchmark ~ ' (base 100)', 'bi-graph-up') %}
-                        {% if r.curve %}<div class="rep-chart" data-rep-chart="curve" data-spec="{{ r.curve|tojson|forceescape }}"></div>
+                    <div class="col-lg-7">{% call card('Cartera frente al ' ~ r.benchmark ~ ' (base 100) · caída desde el máximo', 'bi-graph-up') %}
+                        {% if r.curve %}<div class="rep-chart rep-chart-res" data-rep-chart="curve" data-rep-dd="1" data-spec="{{ r.curve|tojson|forceescape }}"></div>
                         {% else %}<div class="text-muted">Sin la serie del Rendimiento para este periodo.</div>{% endif %}{% endcall %}</div>
-                    <div class="col-md-4">{% call card('Lo esencial', 'bi-lightbulb') %}
+                    <div class="col-lg-5">{% call card('Lo esencial', 'bi-lightbulb') %}
                         <ul class="ps-3 mb-0 rep-take">{% for x in r.takeaways or [] %}<li>{{ x }}</li>{% endfor %}</ul>{% endcall %}</div>
                 </div>
                 <div class="row g-3 mt-0">
@@ -253,24 +263,6 @@
                         {% if p.n_up is defined and (p.n_up or p.n_down) %}<div class="d-flex"><span class="text-muted">Empresas en positivo</span><span class="ms-auto num-font">{{ p.n_up }} de {{ p.n_up + p.n_down }}</span></div>{% endif %}
                         {% endcall %}</div>
                 </div>
-            </div>
-            <div class="col-lg-3">
-                <div class="card border-0 shadow-sm h-100"><div class="card-body py-2 px-3 small d-flex flex-column">
-                    <div class="rep-label"><i class="bi bi-bar-chart-steps me-1"></i>Cómo se llegó al valor</div>
-                    {% if r.bridge and r.bridge.steps %}{% set bg = r.bridge %}
-                    <div class="d-flex gap-2 flex-grow-1 mt-1">
-                        <div class="rep-stack" title="De abajo arriba: valor al empezar y lo que se le sumó o restó">
-                            {% for x in bg.steps %}<span class="rep-stack-{{ 'neg' if x.eur < 0 and x.kind != 'base' else x.kind }}" style="bottom: {{ x.bottom }}%; height: {{ x.height }}%"></span>{% endfor %}
-                            <span class="rep-stack-end" style="bottom: {{ bg.end_pct }}%"></span>
-                        </div>
-                        <div class="position-relative flex-grow-1">
-                            {% for x in bg.steps %}<div class="rep-stack-lab d-flex align-items-center gap-1" style="bottom: {{ x.label_pct }}%"><i class="rep-dot rep-stack-{{ 'neg' if x.eur < 0 and x.kind != 'base' else x.kind }}"></i>
-                                <span class="text-muted text-truncate">{{ x.label }}</span><span class="ms-auto text-nowrap num-font">{{ eur(x.eur, x.kind != 'base') }}</span></div>{% endfor %}
-                        </div>
-                    </div>
-                    <div class="d-flex border-top mt-2 pt-1"><span class="fw-bold">Al cierre</span><span class="ms-auto fw-bold text-nowrap num-font">{{ eur(bg.end) }}</span></div>
-                    {% else %}<div class="text-muted">Sin datos de valor para este periodo.</div>{% endif %}
-                </div></div>
             </div>
         </div>
     </div>
@@ -322,6 +314,10 @@
                     <div class="text-muted mb-1">Desde la decisión hasta hoy, frente al {{ r.benchmark }}{% if dr.n_buys %} · {{ dr.buys_beat }} de {{ dr.n_buys }} compras por delante{% endif %}</div>
                     {% for o in dr.best + dr.worst %}<div class="d-flex"><span>{{ 'Compra' if o.type == 'BUY' else 'Venta' }} <b>{{ clean_ticker(o.ticker) }}</b> <span class="text-muted">{{ dmy(o.date) }}</span></span>
                         <span class="ms-auto num-font {{ 'text-success' if o.result > 0 else 'text-danger' }}">{{ num(o.result, 1, sign=True) }} pp</span></div>{% endfor %}{% endcall %}</div>{% endif %}
+                {% if r.exits %}<div>{% call card('Plan de salida: lo que no hiciste', 'bi-box-arrow-right') %}
+                    <div class="text-muted mb-1">La acción desde tu «No lo hago» hasta el cierre del periodo</div>
+                    {% for e in r.exits %}<div class="d-flex gap-2" title="{{ e.text }} · Porqué: {{ e.reason }}"><span><b>{{ clean_ticker(e.ticker) }}</b> <span class="text-muted">{{ dmy(e.date) }} · {{ e.reason|truncate(48) }}</span></span>
+                        {% if e.after_pct is not none %}<span class="ms-auto num-font">{{ num(e.after_pct, 1, sign=True) }} %</span>{% endif %}</div>{% endfor %}{% endcall %}</div>{% endif %}
 
             </div>
         </div>
@@ -441,7 +437,11 @@
     .rep-dec summary { cursor: pointer; list-style: none; }
     .rep-dec summary::-webkit-details-marker { display: none; }
     .rep-dec[open] summary { font-weight: 600; }
-    .rep-chart { height: 300px; }
+    .rep-chart { height: 300px; } .rep-chart-sm { height: 150px; } .rep-chart-res { height: 330px; }   /* el JS (fitResumen) lo ajusta al alto que sobra en el panel */
+    .rep-tile-spark { position: relative; overflow: hidden; }
+    .rep-spark { position: absolute; right: .6rem; top: 1.25rem; width: 32%; height: 1.5rem; }
+    .rep-spark polyline { stroke-width: 1.5; stroke-linejoin: round; }
+    .rep-spark.up polyline { stroke: var(--bs-success); } .rep-spark.down polyline { stroke: var(--bs-danger); }
     .rep-scroll { overflow-y: auto; padding-right: .4rem; position: relative; }   /* offsetTop de las secciones, respecto al informe */
     .rep-index .nav-link { padding: .25rem .75rem; font-size: .8rem; }
     .rep-sec + .rep-sec { margin-top: 1.4rem; }
@@ -451,13 +451,6 @@
     .rep-op { cursor: default; } .rep-op:hover, .rep-op.active { background: var(--bs-tertiary-bg); }
     .rep-op-pop { position: fixed; z-index: 1080; min-width: 260px; max-width: 360px; padding: .5rem .7rem; font-size: .78rem; pointer-events: none;
                   background: var(--fin-card-bg, var(--bs-body-bg)); border: 1px solid var(--bs-border-color); border-radius: .5rem; box-shadow: 0 .5rem 1.2rem rgba(0,0,0,.35); }
-    .rep-stack { position: relative; width: 34px; min-height: 150px; background: var(--bs-tertiary-bg); border-radius: 3px; }
-    .rep-stack > span { position: absolute; left: 0; right: 0; }
-    .rep-stack-base { background: #0d6efd; } .rep-stack-flow { background: #6c757d; } .rep-stack-pnl { background: #198754; } .rep-stack-fx { background: #20c997; } .rep-stack-neg { background: #dc3545; }
-    .rep-stack > .rep-stack-neg { opacity: .75; background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(0,0,0,.25) 3px 6px); }
-    .rep-stack-end { height: 0; border-top: 2px solid var(--bs-body-color); left: -4px !important; right: -4px !important; }
-    .rep-stack-lab { position: absolute; left: 0; right: 0; transform: translateY(50%); }
-    .rep-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex: none; }
     .rep-col { min-width: 4.6rem; text-align: right; }
     .rep-s-t { width: 11rem; }
     .rep-s-bar { height: 6px; background: var(--bs-tertiary-bg); border-radius: 3px; overflow: hidden; }

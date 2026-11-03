@@ -15,6 +15,15 @@ def attention_key(scope: str, a: Dict[str, Any]) -> str:
     return f"{scope}|att|{a.get('type')}|{a.get('ticker')}|{a.get('ref') or ''}"
 
 
+CENTER_SCOPE = "resumen"   # el «Requiere tu atención» del Centro, donde viven los avisos de las tesis
+
+
+def thesis_notice_key(n: Dict[str, Any]) -> str:
+    """Clave del aviso de una tesis (compute_notices) en el Centro: descartarlo en Tesis lo descarta también allí y en Avisos.
+    Lleva la fecha de los resultados o la revisión («ref»): los del trimestre siguiente vuelven a avisar."""
+    return attention_key(CENTER_SCOPE, {"type": n["type"], "ticker": n["ticker"], "ref": n.get("ref")})
+
+
 def track(repo, scope: str, attention: List[Dict[str, Any]], signals: List[Dict[str, Any]],
           history_limit: int = 200, no_data: Optional[set] = None) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Sincroniza con la BBDD y devuelve (avisos con key/seen, señales con key/first_seen, histórico de señales),

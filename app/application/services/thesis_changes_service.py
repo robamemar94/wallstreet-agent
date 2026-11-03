@@ -218,3 +218,68 @@ def apply_text_change(spec_path: str, transform) -> str:
     shutil.copy2(spec_path, backup)
     os.replace(tmp, spec_path)
     return backup
+
+
+
+# --- Documento de la tesis (.md): actualizaciones por apartado ---
+
+_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+
+
+def document_outline(md_text: Optional[str]) -> list:
+    """Apartados del documento (nivel «##» y «###»), para que el juez diga a cuál afecta cada cambio."""
+    out, in_code = [], False
+    for line in (md_text or "").splitlines():
+        if line.startswith("```"):
+            in_code = not in_code
+        m = None if in_code else _HEADING.match(line)
+        if m and 2 <= len(m.group(1)) <= 3:
+            out.append(m.group(2))
+    return out
+
+
+def append_to_section(md_text: str, heading: str, body: str, period: str = "") -> str:
+    """Añade un bloque fechado al final del apartado `heading` (antes del siguiente apartado del mismo nivel o superior).
+    No reescribe nada de lo que ya había: el apartado conserva su texto y suma la actualización."""
+    body = (body or "").strip()
+    if not body:
+        raise ValueError("El texto de la actualización está vacío")
+    lines = md_text.splitlines(keepends=True)
+    in_code, start, level = False, None, 0
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            in_code = not in_code
+        m = None if in_code else _HEADING.match(line.rstrip("\n"))
+        if m and m.group(2).strip().lower() == heading.strip().lower():
+            start, level = i, len(m.group(1))
+            break
+    if start is None:
+        raise ValueError(f"No se encuentra el apartado «{heading}» en el documento")
+    end, in_code = len(lines), False
+    for j in range(start + 1, len(lines)):
+        if lines[j].startswith("```"):
+            in_code = not in_code
+        m = None if in_code else _HEADING.match(lines[j].rstrip("\n"))
+        if m and len(m.group(1)) <= level:
+            end = j
+            break
+    while end > start + 1 and not lines[end - 1].strip():   # el bloque va pegado al último párrafo
+        end -= 1
+    label = f"Actualización {period.strip()}" if period.strip() else f"Actualización {datetime.now():%Y-%m-%d}"
+    block = f"\n> **{label}.** " + body.replace("\n", "\n> ") + "\n\n"
+    return "".join(lines[:end]) + block + "".join(lines[end:]).lstrip("\n") if end < len(lines) else "".join(lines[:end]) + block
+
+
+def apply_document_change(md_path: str, transform) -> str:
+    """Aplica `transform` al .md guardando antes la versión anterior en config/theses/history/. Devuelve la ruta de la copia."""
+    with open(md_path, encoding="utf-8") as f:
+        original = f.read()
+    updated = transform(original)
+    os.makedirs(HISTORY_DIR, exist_ok=True)
+    backup = os.path.join(HISTORY_DIR, f"{os.path.splitext(os.path.basename(md_path))[0]}-{datetime.now():%Y%m%d-%H%M%S}.md")
+    shutil.copy2(md_path, backup)
+    tmp = md_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(updated)
+    os.replace(tmp, md_path)
+    return backup

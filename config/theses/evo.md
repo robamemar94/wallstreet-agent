@@ -61,6 +61,25 @@ Semáforo: ■ = confirma/fortalece; ■ = vigilar; ■ = debilita. Los umbrales
 | Europa | Revenue growth | ¿El mercado maduro se estabiliza? |
 | Contenido | Número/calidad/adopción de lanzamientos | ¿La innovación mantiene la ventaja competitiva? |
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 10 KPIs que puntúan, LatAm sin puntuar mientras Brasil esté cerrado y caja neta como guardrail.
+> 
+> | KPI | Verde / rojo | Frecuencia | Tipo |
+> |---|---|---|---|
+> | Live, crecimiento interanual | ≥3% / <0% | Trimestral | Central (KS1) |
+> | Live frente a Playtech Live | ≥0 pp / <−5 pp | Semestral | Competidor, dato externo (adelantado de cuota) |
+> | RNG, crecimiento interanual | ≥8% / <3% | Trimestral | |
+> | Norteamérica | ≥10% / <5% | Trimestral | Runway |
+> | Europa | ≥0% / <−5% | Trimestral | Adelantado regulatorio y fiscal |
+> | Asia | ≥0% / <−5% | Trimestral | Piratería y bloqueos (KS4) |
+> | Margen EBITDA ajustado | ≥65% / <62% | Trimestral | KS2 |
+> | FCF / EBITDA ajustado (TTM) | ≥80% / <70% | Trimestral | Conversión de caja |
+> | (FCF − SBC) por acción TTM YoY | ≥6% / <2% | Trimestral | KS3 |
+> | Múltiplo pagado en recompras | ≤13x / >16x FCF | Trimestral | KS5 |
+> | LatAm (no puntúa con Brasil cerrado) | ≥10% / <0% | Trimestral | Vuelve a puntuar si Brasil reabre o desde el 4T 2027 |
+> | Caja neta (guardrail) | ≥0 / deuda neta >~1x EBITDA | Trimestral | No puntúa |
+> 
+> Salen el margen FCF (siempre ~55–60%: lo sustituye la conversión de caja) y las acciones en circulación (las recoge el FCF por acción; el riesgo de recomprar caro lo mide el múltiplo pagado). Margen con umbral 65/62: con el 60% anterior salía siempre verde. Una sola definición: crecimientos en euros (anotar el del grupo a tipo constante: en el 1T 2026 fue +6,8% frente a −1,5% reportado) y EBITDA ajustado.
+
 ### Regla de actualización trimestral
 
 En cada resultado: 1) actualizar KPI y tendencia; 2) marcar semáforo; 3) identificar qué hipótesis cambia; 4) decidir si cambia crecimiento FCF/acción, riesgo o múltiplo terminal; 5) actualizar valoración y CAGR; 6) actualizar estado de tesis: Strengthening / Intact / Watch / Weakening / Broken.
@@ -69,8 +88,7 @@ En cada resultado: 1) actualizar KPI y tendencia; 2) marcar semáforo; 3) identi
 
 *Tesis completa · Tesis Maestra v4.0 · Investment Research Framework v2.7 · Narrativa estratégica · Valoración · Seguimiento · 27 septiembre 2026*
 
-- **Estado actual:** WATCH / INTACT
-- **Precio de referencia:** 816 SEK · cierre 25/09/2026
+- **Estado actual:** WATCH / INTACT (VIGILANCIA desde la revisión del 29/10/2026)
 
 Documento de investigación fundamental. Las cifras de valoración y CAGR son escenarios propios del modelo y no objetivos comunicados por Evolution.
 
@@ -114,11 +132,27 @@ Europa y Asia juntas explican aproximadamente tres cuartas partes del revenue, p
 
 Fuente: Evolution Annual Report 2025 y Q4 2025 presentation.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Asia y Europa son riesgos distintos y no se compensan:
+> 
+> - **Asia (~37% de los ingresos):** mercados mayoritariamente no regulados; el riesgo es la distribución ilegal de las mesas (señales robadas y redistribuidas), los ciberataques y los bloqueos de red. Se estabiliza: −8,9% en el 2T 2026 y +1,6% en el 3T.
+> - **Europa (~33%):** mercados regulados; el riesgo es la regulación y la fiscalidad de los operadores: Remote Gaming Duty del 40% en el Reino Unido desde el 1/04/2026 (antes 21%), límites de depósito en Países Bajos, Alemania. Única región que sigue cayendo (−4,0% y −4,7%).
+> - **Norteamérica (~16%) y LatAm (~9%):** crecen (+13,6% y +23,1% en el 3T), pero LatAm pierde Brasil desde el 5/10/2026 (Brasil es «bastante menos de la mitad» de LatAm).
+
 ### 1.5 TAM y runway
 
 El TAM económicamente relevante es el gasto de los operadores en contenido de casino online y la cantidad de juego que puede migrar a Live Casino/RNG dentro de mercados regulados. El runway procede de: (1) regulación de nuevos mercados, (2) penetración de Live, (3) expansión de operadores existentes, (4) nuevos formatos y franquicias, (5) crecimiento de RNG y (6) localización.
 
 No utilizamos el TAM como prueba de oportunidad. El crecimiento solo crea valor si Evolution puede capturarlo con una economía superior sin que regulación, competencia o saturación reduzcan la rentabilidad.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración base):
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Nuevos estados de EE. UU. con iGaming (hoy 7; Maine lanza en 2027; Nueva York y Virginia, 2028 como pronto) | Norteamérica; catalizadores legislativos |
+> | Brasil reabre con licencia o la MP 1.394 caduca | LatAm; noticias regulatorias |
+> | Franquicias de juego (Game Night con Hasbro, Ice Fishing) que vuelvan a separar Live de los competidores | Live y Live frente a Playtech |
+> | Crupieres virtuales con IA: más mesas con menos coste | Margen; comentarios de la call |
+> | Estudio RNG Spinning Whale y nuevos estudios: RNG como segundo motor | RNG |
 
 ### 1.6 Motores de crecimiento
 
@@ -148,6 +182,8 @@ La hipótesis económica que debemos demostrar es que esos costes producen mayor
 
 ### 2.4 Competencia
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Competencia con cifra: en el 1S 2026 el Live de Playtech creció un +8% (+12% en mercados regulados, 480 mesas en 20 estudios, más de 60 en EE. UU.), frente a ~−3,3% del Live de Evolution: ~11 pp de diferencia. Pragmatic Play Live crece con fuerza pero es privada y no publica cifras. Por eso entra el KPI *Live frente a Playtech Live* (≥0 pp verde, <−5 pp rojo): es hoy la principal señal en contra del moat y el dato externo que discrimina si la debilidad de Live es del mercado o de Evolution.
+
 ### 2.5 Evidencia cuantitativa del moat
 
 La evidencia favorable más clara es la resistencia del margen. En Q2 2026, con revenue -1,2%, el EBITDA margin fue 65,9%, igual al Q2 anterior; en 1H fue 65,6% frente a 65,8%. Esto sugiere que la economía de la plataforma sigue siendo extraordinariamente rentable incluso sin crecimiento.
@@ -159,6 +195,8 @@ La evidencia que falta es más importante para una tesis de moat: market share c
 La IA puede ser simultáneamente oportunidad y amenaza. Puede mejorar recomendaciones, personalización, diseño y operaciones; pero también puede reducir el coste de producir ciertos elementos de contenido y permitir a competidores cerrar parte de la brecha.
 
 La cadena que monitorizaremos es: tecnología → adopción → coste/calidad del contenido → comportamiento del jugador/operador → share → margen → FCF/share. La mera aparición de herramientas de IA no es un thesis breaker.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** La disrupción se mide en el origen, no solo en las cifras de Evolution: (1) crecimiento del Live de Playtech frente al de Evolution (KPI semestral); (2) piratería: señales de Evolution robadas y redistribuidas en Asia (KPI de Asia y KS4); (3) estudios clonados y crupieres virtuales con IA, que abaratan copiar formatos (preguntas maestras). La dirección presenta los crupieres virtuales como complemento propio (call del 3T 2026).
 
 ### 2.7 Trayectoria del moat
 
@@ -190,9 +228,13 @@ La cancelación es importante porque convierte la recompra en una reducción per
 
 Sin embargo, no tratamos las recompras como creación de valor automática. Parte de septiembre se ejecutó cerca de 890–907 SEK; Citibank toma las decisiones de timing independientemente de Evolution. La prueba económica es si el precio pagado queda por debajo del valor intrínseco.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Desde mayo de 2026: 16,9 M de acciones por 1.127 M€ (11,8 M en el 3T, 823,9 M€); 16,17 M ya amortizadas, ~183 M en circulación. Quedan ~0,87 mil M€ del programa de 2.000 M€ y seguirán a menor ritmo. Nuevo KPI: múltiplo pagado = precio medio de recompra / FCF por acción TTM (≤13x verde, >16x rojo). En el 3T, ~11x (aprox.).
+
 ### 3.5 SBC y dilución
 
 El efecto neto de SBC es mucho menos relevante que en muchos negocios tecnológicos, pero debe seguirse. La métrica final es shares outstanding después de recompras y cancelaciones, no la existencia de un programa de buyback en sí.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El FCF por acción se mide después del SBC, igual que en el resto de tesis. En Evolution el SBC es pequeño (programas de warrants que pagan los propios empleados), por lo que FCF − SBC ≈ FCF (por verificar con el informe anual).
 
 ### 3.6 Dividendos, caja y deuda
 
@@ -280,6 +322,8 @@ En esta historia Evolution sigue siendo muy rentable, pero merece un múltiplo d
 
 La narrativa Bull parece actualmente más coherente con la economía observada, pero la evidencia de crecimiento todavía no es suficiente para declararla dominante. El dato que más falta es una recuperación sostenida de Live. Por eso el estado permanece WATCH/INTACT.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Pasa a **VIGILANCIA**. El 3T 2026 fue bueno (ingresos +3,7%, Live +2,6%, todas las regiones creciendo, margen 65,8%), pero con comparables fáciles: Live sigue en ~−2% en 12 meses y crece ~11 pp menos que el de Playtech. A esto se suma Brasil cerrado desde el 5/10/2026 y Europa cayendo. La contra-narrativa (negocio excelente, crecimiento estructural roto) no ha ganado, pero la cuota en Live es la prueba que la decide.
+
 ### 6.5 Qué cambiaría nuestra interpretación
 
 Dos o tres años de Live bajo crecimiento frente a competidores, junto con margen <60–62% y FCF/share estancado, harían que la contra-narrativa ganase. En sentido contrario, la combinación de Europa/Asia estabilizando, Norteamérica >8%, RNG >8% y FCF/share >5% durante varios periodos reforzaría claramente la tesis.
@@ -298,11 +342,27 @@ Dos o tres años de Live bajo crecimiento frente a competidores, junto con marge
 
 No trataremos cualquier lanzamiento como señal positiva: el leading indicator solo es útil si termina apareciendo en revenue, engagement o share.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Adelantados que entran en el cuadro de mando con cifra: Live frente a Playtech Live (cuota, dato externo), Europa (presión regulatoria y fiscal de los operadores) y Asia (piratería). Norteamérica y RNG adelantan si hay segundo motor. Los lanzamientos solo cuentan si aparecen en estas cifras.
+
 ## 8. Riesgos, incertidumbres y valoración
 
 ### 8.1 Incertidumbres clave
 
 ### 8.2 Riesgos materiales
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | Pérdida de cuota en Live frente a Pragmatic y Playtech | Media-alta | Alto | Live frente a Playtech <−5 pp otro semestre; Live <0% con comparables fáciles | KPIs de Live; KS1 |
+> | Regulación y fiscalidad en Europa (Reino Unido 40%, Países Bajos, Alemania) | Alta | Medio | Europa <−5% dos trimestres | KPI de Europa |
+> | Piratería, ciberataques y bloqueos en Asia | Media | Alto | Asia <−5% tras volver a crecer | KPI de Asia; KS4 |
+> | Brasil: la prohibición se hace permanente o se extiende a otros mercados de LatAm | Media | Medio (Brasil <5% de ingresos) | MP convertida en ley sin licencia para Evolution; LatAm <0% sin Brasil | Noticias; KS6 |
+> | Juego clonado y crupieres virtuales con IA abaratan la competencia | Media | Medio | Pérdida de operadores o de precio; margen <65% | Preguntas maestras; margen |
+> | Recompras caras con el negocio sin crecer | Baja-media | Medio | Múltiplo pagado >16x con ingresos <3% | KPI de recompras; KS5 |
+> | Concentración de clientes (grandes operadores) | Baja | Medio | Pérdida de un operador grande | Informe anual |
+> | Divisa (USD y monedas asiáticas frente al euro) | Alta | Bajo-medio | Diferencia >3 pp entre crecimiento reportado y a tipo constante | Informe trimestral |
+> | Licencias y cumplimiento (UKGC, Nueva Jersey) | Baja | Alto | Sanción con suspensión de licencia | Noticias |
 
 ### 8.3 Thesis breakers
 
@@ -322,25 +382,58 @@ No trataremos cualquier lanzamiento como señal positiva: el leading indicator s
 
 Un solo trimestre negativo no es un thesis breaker. El framework exige distinguir ruido, ciclo, inversión deliberada y cambio estructural.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles (sustituyen a la lectura de los breakers anteriores), comprobados con los datos de hoy:
+> 
+> 1. **KS1 · Live:** Live <0% interanual en dos trimestres seguidos a partir del 4T 2026 (comparables fáciles) y más de 5 pp por debajo del Live de Playtech en ese semestre. Hoy: 3T +2,6%, no se cumple. Ojo: la diferencia con Playtech (~−11 pp en el 1S 2026) ya está en rojo; lo que falta para activarlo es que Live vuelva a caer.
+> 2. **KS2 · Margen:** EBITDA ajustado <62% dos trimestres seguidos sin una inversión que lo explique. Hoy: 65,8%.
+> 3. **KS3 · FCF por acción:** (FCF − SBC) por acción TTM crece <2% en dos cierres anuales seguidos. Hoy: ~+10% (aprox.).
+> 4. **KS4 · Asia:** Asia <−5% interanual dos trimestres seguidos después de haber vuelto a crecer. Hoy: +1,6%.
+> 5. **KS5 · Recompras:** recompras a más de 16x el FCF por acción en un año en que los ingresos crecen <3%. Hoy: ~11x.
+> 6. **KS6 · Regulación (evento):** prohibición o cambio fiscal permanente en un mercado que pese >10% de los ingresos. Hoy: Brasil está cerrado pero pesa <5%.
+> 
+> Con KS1 o KS2 la tesis pasa a DEBILITADA; con KS1 + KS3, o KS6, a ROTA.
+
 ### 8.4 Construcción de valoración
 
-Base normalizada de trabajo: FCF ~€1,10B; EUR/SEK ~11,2; ~183,1M acciones después de la cancelación de 16,17M. Esto produce ~67,3 SEK de FCF/share. A 816 SEK, el FCF yield económico es ~8,25%.
+Base normalizada de trabajo: FCF ~€1,10B; EUR/SEK ~11,2; ~183,1M acciones después de la cancelación de 16,17M. Esto produce ~67,3 SEK de FCF/share. A la cotización del 25/09/2026 (~12x FCF), el FCF yield económico era ~8,25%.
 
-*'Valor actual implícito' = FCF/share normalizado × múltiplo, sin añadir caja extraordinaria. Los precios futuros usan el FCF/share que resultaría de aplicar el CAGR de cada escenario y el múltiplo terminal indicado.
+*La rentabilidad de cada escenario usa el FCF/share que resultaría de aplicar su CAGR y el múltiplo terminal indicado.
 
 Los múltiplos no son una recomendación externa. Son supuestos del modelo: Bear refleja negocio maduro/riesgo elevado; Base reconoce la calidad y duración pero no exige volver a los crecimientos históricos; Bull exige crecimiento superior y una duración más larga del moat.
 
 ### 8.5 Sensibilidad del CAGR a 10 años
 
-La sensibilidad demuestra qué estamos comprando: no es necesario que el negocio vuelva a 10%+ para que la acción pueda ofrecer retornos atractivos desde 816 SEK, pero sí necesitamos que FCF/share crezca aproximadamente 5% o que el múltiplo se normalice hacia la parte alta del rango.
+La sensibilidad demuestra qué estamos comprando: no es necesario que el negocio vuelva a 10%+ para que la acción pueda ofrecer retornos atractivos desde ~12x FCF, pero sí necesitamos que FCF/share crezca aproximadamente 5% o que el múltiplo se normalice hacia la parte alta del rango.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenarios con probabilidad a 10 años (múltiplo terminal P/FCF; desde ~11,7x; dividendo ~3,5%, aprox.):
+> 
+> | Escenario | Prob. | CAGR FCF/acción | P/FCF terminal | Rentabilidad anual | Qué tendría que pasar |
+> |---|---|---|---|---|---|
+> | Bajista severo | 10% | −2% | 8x | ~−2% | Live estructuralmente negativo con pérdida de cuota, Brasil cerrado para siempre, más límites en Europa y Asia vuelve a caer: margen hacia ~55% |
+> | Bear | 25% | 2% | 11x | ~5% | Live plano, Europa cayendo; las recompras solo compensan |
+> | Base | 45% | 5,5% | 14x | ~11% | Live +0–3%, RNG y Norteamérica ~10%, margen ~65–66%, recompras ~1,5–2% al año |
+> | Bull | 20% | 8% | 17x | ~15% | Live vuelve al 4–6% y recorta distancia con Playtech; nuevos estados y Brasil reabre |
+> 
+> Rentabilidad esperada ponderada: **~9% anual** (crecimiento + cambio de múltiplo + dividendo; cálculo propio).
 
 ### 8.6 Zonas de valoración / entrada
 
 Estas zonas no son reglas automáticas de compra. Cambian si cambian FCF normalizado, shares, crecimiento o riesgo. La variable más importante es el CAGR esperado desde el precio, no el descuento mecánico frente a un fair value fijo.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** La tesis ya no fija zonas de entrada ni precios. Valoración por múltiplos:
+> 
+> | Zona | P/FCF TTM | EV/EBITDA ajustado TTM |
+> |---|---|---|
+> | Barata | <11x | <8x |
+> | Razonable | 11–15x | 8–12x |
+> | Cara | 15–20x | 12–16x |
+> | Muy cara | >20x | >16x |
+> 
+> Referencias (aprox.): EV/EBITDA >40x en 2021, ~20x en 2023 y 7–10x en 2025–2026; Playtech ~5–6x. Con crecimiento de un dígito bajo, la referencia es la de un generador de caja maduro. Hoy (29/10/2026): ~11,7x P/FCF (FCF TTM ~€1,16B) y ~9,5x EV/EBITDA: **razonable, en la parte baja**.
+
 ### 8.7 Calidad vs valoración
 
-Negocio: ■■■■■ · Valoración a 816 SEK: ■■■■■ *(colores perdidos en el PDF)*
+Negocio: ■■■■■ · Valoración (~12x FCF, 25/09/2026): ■■■■■ *(colores perdidos en el PDF)*
 
 La tesis no es 'Evolution está barata porque cayó'. La tesis es 'Evolution mantiene una economía extraordinariamente rentable y el precio actual implica un FCF yield elevado; si el crecimiento se normaliza modestamente y las recompras reducen acciones, existe una vía razonable hacia un CAGR de un dígito alto/low double digit a largo plazo'.
 
@@ -350,7 +443,21 @@ La principal amenaza a esta valoración es que el FCF de €1,10B no sea sosteni
 
 ### 9.1 Estado actual
 
+> **Actualización 29/10/2026 · revisión de la tesis.** VIGILANCIA (antes WATCH / INTACT). Ningún kill switch activo, pero la diferencia con el Live de Playtech está en rojo y Brasil está cerrado desde el 5/10/2026.
+
 ### 9.2 Qué actualizar tras cada resultado
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Preguntas maestras vigentes:
+> 
+> 1. ¿Vuelve Live a crecer de forma sostenida cuando dejan de jugar los comparables fáciles (desde el 3T 2027), y recorta la distancia con el Live de Playtech y Pragmatic?
+> 2. ¿Cuánto cae LatAm con el estudio de Brasil cerrado, cuánto coste se recorta y qué pasa con la MP 1.394 (ley, caducidad o reapertura)?
+> 3. Asia: ¿la vuelta al crecimiento es participación real y antipiratería, o divisa? ¿Cuántos trimestres seguidos ≥0%?
+> 4. Europa: ¿cuánto pesan la fiscalidad del Reino Unido (40%) y los límites de Países Bajos en el gasto de los operadores, y cuándo vuelve a crecer?
+> 5. RNG: ¿mantiene ≥8% con los nuevos estudios (Spinning Whale) o era el efecto de lanzamientos puntuales?
+> 6. Norteamérica: ¿qué estados nuevos abren iGaming y a qué ritmo escalan los estudios?
+> 7. ¿A qué múltiplo del FCF por acción recompra, y cuánto baja el ritmo ahora que la caja cayó de 1.153 a 656 M€?
+> 8. ¿Hay evidencia de pérdida de operadores, de share of wallet o de precio frente a Pragmatic, Playtech o estudios clonados?
+> 9. ¿Los crupieres virtuales con IA abaratan el contenido de Evolution o el de sus competidores?
 
 ### 9.3 Flujo de actualización
 
@@ -374,13 +481,27 @@ Resultado/evento → cambio observado → hipótesis afectada → KPI → mecani
 
 • Competencia: señales económicas frente a Pragmatic y Playtech.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Fecha | Catalizador |
+> |---|---|
+> | Noviembre–diciembre de 2026 | Lanzamientos: primer juego del estudio RNG Spinning Whale (noviembre), Game Night (Hasbro) e Ice Fishing en Norteamérica antes de fin de año |
+> | ~Finales de enero–febrero de 2027 (aprox.) | Resultados del 4T 2026: primer trimestre sin Brasil; margen frente a la guía de ~66% |
+> | ~Febrero–marzo de 2027 (aprox.) | La MP 1.394 de Brasil se convierte en ley o caduca (120 días con el receso parlamentario) |
+> | ~Marzo de 2027 | Resultados anuales de Playtech: dato del 2S 2026 para Live frente a Playtech |
+> | ~Abril de 2027 | Junta general (dividendo); resultados del 1T 2027 |
+> | 2027 | Lanzamiento del iGaming en Maine; sesiones legislativas de Nueva York y Virginia (segunda votación para 2028) |
+> | ~Julio de 2027 | Resultados del 2T 2027 |
+> | ~Septiembre de 2027 | Semestrales de Playtech |
+> | ~Octubre de 2027 | 3T 2027: se acaban los comparables fáciles de Live |
+
 ## 10. Conclusión de inversión — tesis maestra
 
 Evolution es una empresa de calidad extraordinaria, pero ya no debe analizarse como si fuera el mismo compounder de crecimiento que era durante la expansión de 2021–2023. El negocio ha alcanzado una escala en la que la pregunta principal no es si puede crecer mucho en términos absolutos, sino si puede mantener una economía superior mientras sustituye el crecimiento perdido en mercados maduros por Norteamérica, RNG, nuevas franquicias y nuevos mercados.
 
 La mejor evidencia a favor de la tesis es la combinación de margen ~66%, fuerte generación de caja, escala de contenido, expansión norteamericana, crecimiento de RNG y capacidad demostrada para reducir acciones. La principal evidencia en contra es el revenue plano, la debilidad de Live, la exposición de Asia/Europa y ahora el shock regulatorio brasileño.
 
-Por tanto, nuestra tesis no depende de una recuperación espectacular. En el caso base asumimos ~3–4% de crecimiento del FCF del negocio y ~1,5–2% de reducción anual de acciones a largo plazo. Eso puede producir ~5–6% de crecimiento de FCF/share. A 816 SEK, con ~67 SEK de FCF/share normalizado, el punto de partida económico es un FCF yield de aproximadamente 8,3%.
+Por tanto, nuestra tesis no depende de una recuperación espectacular. En el caso base asumimos ~3–4% de crecimiento del FCF del negocio y ~1,5–2% de reducción anual de acciones a largo plazo. Eso puede producir ~5–6% de crecimiento de FCF/share. Con ~12x el FCF/share normalizado (~67 SEK), el punto de partida económico es un FCF yield de aproximadamente 8,3%.
 
 Nuestra estimación central: ~14% CAGR precio a 5 años y ~10% CAGR a 10 años, con un rango amplio porque Brasil, Live y el múltiplo terminal todavía tienen incertidumbre.
 
@@ -412,7 +533,7 @@ Estado final: WATCH / INTACT
 
 • Presidência da República / Governo do Brasil — Medida Provisória nº 1.394, 25/09/2026.
 
-• Investing.com / MarketScreener — EVO historical price, close 25/09/2026: 816 SEK.
+• Investing.com / MarketScreener — EVO historical price, close 25/09/2026.
 
 Regla metodológica: no se convierte una ausencia de disclosure en una señal positiva o negativa; cuando el dato no permite precisión suficiente se marca como incertidumbre. La tesis debe actualizarse mediante el flujo formal del Investment Research Framework v2.7.
 
@@ -426,21 +547,19 @@ Evolution AB, recompra de acciones hasta 18/09/2026.
 
 Evolution AB, Capital Allocation / Repurchase Table, consultado 27/09/2026.
 
-Cotización histórica de Evolution AB: cierre 25/09/2026, 816 SEK.
+Cotización histórica de Evolution AB: cierre 25/09/2026.
 
 ## Valoración integrada — no anexo
 
-Para EVO, FCF/acción es la métrica principal. A 25/09/2026 el precio de 816 SEK y un FCF/acción normalizado de ≈67,3 SEK implican ≈12,1x FCF y ≈8,2% FCF yield.
+Para EVO, FCF/acción es la métrica principal. A 25/09/2026, con un FCF/acción normalizado de ≈67,3 SEK, cotizaba a ≈12,1x FCF y ≈8,2% FCF yield.
 
 **Matriz estructural — Base: g FCF/acción 5,5%; terminal 18x**
 
-| Entrada | Precio equivalente | CAGR 5a | CAGR 10a |
-|---|---|---|---|
-| 10x | ≈673 | 15,8% | 11,0% |
-| 12x | ≈808 | 12,2% | 9,2% |
-| 14x | ≈942 | 9,7% | 7,7% |
-| 16x | ≈1.077 | 7,7% | 6,5% |
-| 18x | ≈1.211 | 5,9% | 5,5% |
-| 20x | ≈1.346 | 4,3% | 4,6% |
-
-Precio máximo Base según CAGR 10a: 6% ≈1.165 SEK · 8% ≈910 SEK · 10% ≈760 SEK · 12% ≈640 SEK · 15% ≈520 SEK.
+| Múltiplo de entrada (P/FCF) | CAGR 5a | CAGR 10a |
+|---|---|---|
+| 10x | 15,8% | 11,0% |
+| 12x | 12,2% | 9,2% |
+| 14x | 9,7% | 7,7% |
+| 16x | 7,7% | 6,5% |
+| 18x | 5,9% | 5,5% |
+| 20x | 4,3% | 4,6% |

@@ -89,15 +89,17 @@ Incluye en by_thesis solo las empresas con algo que contar. "review" = true si a
 
 def generate(db) -> Dict[str, Any]:
     from app.application.services import thesis_ai_service as ai
+    from app.application.services.thesis_review_service import held_tickers
     from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
     from utils import llm_usage
 
     now = datetime.now()
     repo = SqlAlchemyThesisRepository(db)
-    news = _window_news(repo, now)
+    held = held_tickers(db)   # solo la cartera: las de seguimiento tienen su radar conjunto aparte
+    news = [n for n in _window_news(repo, now) if n["ticker"] in held]
     week = ai.radar_week_start(now)
     radars = [{"ticker": t["ticker"], "verdict": t.get("verdict"), "summary": (t["extra"].get("news_digest") or {}).get("summary")}
-              for t in repo.list_theses()]
+              for t in repo.list_theses() if t["ticker"] in held]
     radars = [r for r in radars if r["summary"]]
     base = {"created_at": now.isoformat(timespec="seconds"), "week": week.date().isoformat(), "news_count": len(news)}
     if not news and not radars:

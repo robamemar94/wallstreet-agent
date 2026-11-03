@@ -31,7 +31,7 @@ def _save() -> None:
     os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
     tmp = CACHE_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(_data, f, ensure_ascii=False)
+        f.write(json.dumps(_data, ensure_ascii=False))   # de una vez: json.dump escribe a trozos y es ~4× más lento
     os.replace(tmp, CACHE_FILE)
 
 

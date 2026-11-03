@@ -14,7 +14,8 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
     `news_weeks`, `_card`…).
 - **`interfaces/views/market_views.py`:** guarda lo común de precios, y lo importan las demás vistas y `price_scheduler`.
   - Caché y carga de precios: `INDEX_CACHE`, `ensure_prices_cached`, `get_currency_symbol`, `price_decimals`.
-  - Pre/post-market: `refresh_extended_prices`, `ext_quote`, `ext_day`, `asia_open_after`.
+  - Pre/post-market: `refresh_extended_prices`; `ext_live` decide la ventana (una sola para todas las pantallas) y la usan
+    `ext_quote`, `post_today` y `ext_day`.
   - Cifra del día de la cartera: `portfolio_day()`.
   - `/oportunidades` redirige a `/watchlist`.
 - **`day_change()`** (`portfolio_views.py`): la variación del día de una posición. La usan Contable, la tarjeta del día y
@@ -42,6 +43,8 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - Ese recuento aparece en varios sitios (lista, pestaña del Centro, Resumen, globo del menú, `/api/centro/pulso`). Si se
   cambia uno, hay que revisar los demás.
 - Para crear un tipo de aviso nuevo, ver `docs/pantallas/avisos.md`.
+- Los avisos de resultados pendientes de revisar (`new_results`, `review_ready`) se quitan también desde Tesis con la clave
+  del Centro (`notice_service.thesis_notice_key`); la marca de las fichas sigue hasta revisarlos.
 
 ## Copias de seguridad (`backup_service`)
 - Una copia = un .zip en `data/backups/` (`alpha-flow-AAAA-MM-DD_HHMM.zip`) con una instantánea coherente de la BBDD (API de
@@ -62,6 +65,32 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - La pestaña Decisiones cuenta desde `performance.start_date` (la del Rendimiento). Deja fuera las empresas compradas antes
   y vendidas después (limpieza de la cartera vieja).
 - Entrada por tramos = las compras de una empresa hasta que pasan 45 días sin comprarla o hay una venta.
+
+## Lecciones de inversión (`lessons_service`, tablas `lessons` y `lesson_examples`)
+- Reglas cortas sacadas de tus errores y aciertos, de la historia o de otros inversores. Pestaña «Lecciones» del Diario
+  (`/diario#lecciones`); las fijadas forman el decálogo. Las escribes tú; la IA solo puede proponer (ver abajo).
+- Estado: `hipotesis` (un solo ejemplo, puede ser casualidad) o `confirmada` (varios casos). Origen: `error` o `acierto`
+  (también cuenta lo que se evitó, p. ej. no entrar en una empresa que no se entiende).
+- Cada lección enlaza empresas de ejemplo (`lesson_examples`); la ficha de esas empresas la muestra arriba de su Diario.
+- **Descartadas** (`discarded_service`, tabla `discarded_companies`): empresas que decides no comprar, con su cierre del
+  día (ajustado, de `download_history`) y el porqué. El seguimiento (`tracking`) compara la acción con el S&P 500 desde
+  entonces y se pide al abrir la pestaña, no al cargar el Diario. Solo empresas que ya estén en `assets`. Guarda también el
+  cierre del S&P (`index_price`) para seguir pasados los ~18 meses del histórico.
+- Las de partida las crea la migración `f5a7c2d91b38` como borrador para validar.
+- **Avisos de las lecciones** (`lessons_alerts_service`, alcance `lecciones`; solo en Avisos → «Otros», apagado de serie: ni Bandeja, ni campana, ni globos; `MUTE_ATTENTION`): solo
+  sobre lo que tienes y con datos ya guardados (sin descargas ni IA). Umbrales en Ajustes → «Avisos de las lecciones»
+  (`settings['lessons']`, `lessons_alerts_service.thresholds`); las operaciones se guardan un minuto (`transactions`).
+  - `lesson_averaging`: 3 o más compras seguidas a precio menor (ajustado por splits, desde la última venta), la última hace
+    menos de 45 días y sin nota tuya desde la primera.
+  - Ya existen aparte los de compra sin porqué y de concentración. El de múltiplo absurdo (`lesson_multiple`) se retiró el
+    31/10/2026: lo hace el plan de salida.
+- **La IA y el decálogo** (`report_service.ai_prompt`/`ai_comment`): solo en la revisión trimestral y la carta anual (Pro, ya
+  corren solas por la excepción del usuario; sin llamadas nuevas). Recibe `lessons_service.decalogue` (fijadas y aceptadas),
+  devuelve `lessons_applied` (se guarda en el informe) y `lesson_proposals` (hasta 2). Las propuestas se guardan con
+  `proposed=True` y fuente `ia`; hasta que el usuario las acepta (`/api/lecciones/{id}/aceptar`) no entran en el decálogo,
+  la ficha ni los prompts (nunca se aplica nada solo). Una propuesta descartada no se vuelve a proponer
+  (`lessons_rejected` en settings). No se aplica al Director de Comparar (ignora a propósito precio y múltiplos) ni a la
+  revisión de resultados de las tesis.
 
 ## Diario de cada empresa (`company_notes_service`, tabla `company_notes`)
 - Notas libres con fecha para cualquier empresa, en un panel lateral de la ficha, junto con las operaciones (su porqué) y
@@ -85,6 +114,8 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - El radar corre cada sábado desde las 8:00 (`RADAR_WEEKDAY`/`RADAR_START_HOUR` en `thesis_ai_service`) y repasa la semana
   hábil que acaba de cerrar.
 - Las consultas a la IA van en paralelo (`THESIS_NEWS_WORKERS`, 3).
+- Una consulta por tesis de cartera (≥4/5). Las de seguimiento, todas en una sola consulta conjunta y solo 5/5
+  (`tracking_due`, `run_tracking_digest`); su resumen lleva `joint`. El resumen semanal solo cubre la cartera.
 
 ## Informes (`report_service`)
 - Fotos fijas semanales, mensuales, trimestrales y anuales, guardadas en `settings` (`report:<W|M|Q|Y><periodo>`); el
@@ -102,11 +133,13 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   - Tier 3: estado ACCEPTED sin más (clave interna 'seg').
 - **Agrupaciones:**
   - «Seguimiento» = T1 + T2 + T3.
-  - La watchlist = Tier 1 + las de las listas que sigues + las añadidas a mano. El Tier 2 no entra solo.
+  - La watchlist = Tier 1 + Tier 2 + las de las listas que sigues + las que tienen «Mi precio» (desde el 30/10/2026).
+    «Añadir» la pasa a Tier 2 (solo si no está en la base de datos se apunta «a mano») y «Quitar» la baja a Tier 3.
 - **Avisos:** todo lo que sigues avisa igual (zona, caídas, movimientos raros, compras de directivos). Además:
   - el Tier 1 avisa también de «cerca de compra»;
-  - el Tier 3 avisa de caídas solo desde un 20 % (`TIER3_DROP_PCT`);
-  - el Tier 2 y 3 que no está en la watchlist (`followed_outside_watchlist`) no sale en su tabla, pero entra en sus avisos y
+  - el Tier 3 avisa de caídas solo desde un 20 % (`TIER3_DROP_PCT`), salvo si tiene «Mi precio» (entonces está en la
+    watchlist y avisa como el resto);
+  - el Tier 3 (que no está en la watchlist: `followed_outside_watchlist`) no sale en su tabla, pero entra en sus avisos y
     su monitor.
 - **Dónde se cambia:** selector en la ficha (`/api/ticker/{t}/nivel`) y «Repasar niveles» en la Watchlist.
 - **Por aceptar** (`ready_to_accept`): empresa con veredicto y las cinco normas de calidad, aún pendiente. No es un
@@ -138,10 +171,47 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
     por qué, prioridad), por encima de los KPIs; la siguiente las responde una a una (`checks_result`: cumplido / no
     cumplido / sin datos). Se ven en la revisión y en la columna derecha de la tesis («Para los próximos resultados»);
 
+  - el documento de la tesis (`.md`) crece por apartados, pero solo cuando los resultados cambian algo importante
+    (`document_updates` del juez: `material` + textos por apartado existente; trimestre normal → nada). Se añade al final
+    del apartado como «Actualización <periodo>» (`append_to_section`, copia en `config/theses/history/`, anotado en el
+    timeline); no se reescribe lo que ya había. Lo aplica el usuario con un botón.
   - en la pestaña Resultados, todas las revisiones en una tabla y, en cada una, «Frente a <la anterior>»
     (`review_changes`: veredicto, KPIs que se mueven, hipótesis que cambian). En el cuadro de mando, la evolución por
     periodo con las cifras y el valor anterior junto al último (`evaluate_kpi` → `prev`).
 - **Valoración:** un único caso base con selector BPA o FCF. Las zonas están en `config/settings.json` → `valuation`.
+- **Plan de salida** (`exit_plan_service`; pestaña «Valoración y salida» de la tesis y «Salida N×» en su franja; lo que falta
+  para el próximo recorte, en la columna «Recortar» de Cartera › Seguimiento (del resumen guardado); en el gráfico de la ficha, líneas grises del justo y
+  los cortes que caen dentro del gráfico y, los que quedan por encima, en una etiqueta arriba (`_exit_lines`)):
+  - precio justo = el que da un 10 % al año con la valoración base (tu crecimiento y tu múltiplo de salida); ratio =
+    precio / justo. Por encima de 1,0× no se amplía (regla del usuario);
+  - dos escalones (02/11/2026): primer corte → recortar ⅓; segundo → salir (vender lo que quede). Sin núcleo. El plan
+    propone y avisa; decide el usuario («No lo hago»). Cortes de serie 1,5×/2,0× (`DEFAULTS`; `settings['exit_plan']` y
+    `exit:` del YAML los cambian, `exit: {valuation: false}` los apaga). Tesis ROTA o kill switch → vender todo;
+  - toca tras 3 meses de cierres semanales por encima (`CONFIRM_DAYS`); en pausa si el beneficio está hundido (último
+    BPA < 90 % de su máximo), acelera muy por encima del crecimiento supuesto (toca revisar el supuesto) o, sobre el BPA a
+    12 meses, los analistas recortan sus previsiones un 10 % o más en 90 días (cíclicas: el PER sube por el beneficio esperado);
+  - impuesto aproximado con el precio medio y los tramos del ahorro; referencias del múltiplo de salida: el que justifica
+    el negocio (ROIC, tangible en las compradoras: `forensic_ratios_service.roic_history`) y la mediana histórica sin
+    2020-21. Sin IA. Los cortes salen de una simulación 2019-2026 con 148 empresas (31/10/2026).
+  - se guarda en `assets.data`: `exit_plan_state` (ciclo: acciones al pasar el primer corte; lo vendido cuenta como hecho),
+    `exit_plan_last` (resumen) y, con «No lo hago», `exit_plan_declined` y `exit_plan_log` (con el porqué, también al
+    Diario). Lo recalculan la precarga (`refresh_all`, cada 6 h) y la página de la tesis;
+  - avisos (alcance `salida`, desde el resumen si es de hace ≤ 8 días, sin descargas): `exit_trigger` (recortar, vender o
+    plazo vencido), `exit_review` (en el corte, en pausa) y `exit_near` (a ≤ 10 % del próximo corte, `NEAR_PCT`) en «Tu
+    cartera»; `exit_countdown` (cuenta atrás) solo en Otros.
+    Sustituye a `lesson_multiple`. Si Yahoo no da los cierres, no se guarda nada (no se cierran avisos). «No lo hago» a
+    un escalón no silencia el siguiente; vender todo (o comprar más) reinicia el ciclo;
+  - por tesis (`exit:` del YAML; la importación lo guarda en `extra`): `fair_multiple` (el justo del plan: manda sobre la valoración base) y `trim1_multiple`/`trim2_multiple` (mandan
+    sobre 1,5×/2,0×), razonados con datos reales (historia propia sin 2020-21, crecimiento, ROIC, volatilidad). Las
+    empresas en BPA se miden sobre el BPA a 12 meses (`forward_metric`, estimaciones de los analistas); las de FCF y las que
+    no cuadran (ADR), sobre el año en curso. Puestos el 02/11/2026 en las 11 tesis de cartera, con su `rationale`. El bloque
+    va delante de `pillars:`: añadir KPIs (`thesis_changes_service`) escribe al final del YAML;
+  - la revisión de resultados (botón) revisa también esos múltiplos en la misma consulta: recibe el `rationale`, las
+    reglas y tu crecimiento y salida de la valoración base, y propone `exit_plan` (change, cifras y nuevo porqué) solo si
+    cambia lo que justifica el múltiplo, nunca por la cotización. «Aplicar» (`/api/theses/{id}/exit/apply`) reescribe el
+    bloque del YAML (`set_yaml_exit`), reimporta y lo anota en el timeline con el antes y el después;
+  - plazo de prueba (`exit: {deadline: {date, kpi, text}}` en el YAML): pasada la fecha sin ese KPI en verde → «vender o
+    revisar la tesis» (`trial`). Los «No lo hago» salen en el trimestral y el anual (`report_service.exit_declines`).
 - **Supuestos frente a lo real** (`valuation_reality_service`):
   - compara con el crecimiento de la métrica por acción a 3/5/10 años y con el múltiplo real (cierre de año / métrica;
     media 5 a, mediana 10 a);

@@ -1,43 +1,44 @@
-from app.interfaces.views.market_views import activity_key, activity_move, ext_move
+from app.interfaces.views.market_views import activity_key, activity_move, lead_copy
 
 
-def mv(name, pct, not_open=False, ext_pct=None, kind="pre"):
-    return {"name": name, "pct": pct, "not_open": not_open, "ext": {"kind": kind, "pct": ext_pct} if ext_pct is not None else None}
+def mv(name, pct, not_open=False, ext_pct=None, kind="pre", price=100.0):
+    ext = {"kind": kind, "pct": ext_pct, "price": price * (1 + ext_pct / 100)} if ext_pct is not None else None
+    return {"name": name, "pct": pct, "price": price, "not_open": not_open, "ext": ext}
 
 
-def test_cuenta_el_pre_o_post_market_grande_de_lo_que_aun_no_ha_abierto():
-    assert ext_move(mv("A", 1, True, 1.0)) is None             # pequeño
-    assert ext_move(mv("A", 1, True, 3.0, kind="post")) == 3.0  # post-market de su última sesión, de madrugada
-    assert ext_move(mv("A", 1, False, 3.0)) is None             # ya ha abierto hoy: no cambia de lista ni de orden
-    assert ext_move(mv("A", 1, True, -1.5)) == -1.5
+def test_fila_de_hoy_solo_para_el_pre_market_de_al_menos_un_uno_por_ciento():
+    assert lead_copy(mv("A", 1, True, 0.9)) is None                # pequeño: solo en «sin abrir», como dato secundario
+    assert lead_copy(mv("A", 1, True, 3.0, kind="post")) is None   # post-market de madrugada: corrige su última sesión
+    assert lead_copy(mv("A", 1, False, 3.0)) is None               # ya ha abierto hoy
+    lead = lead_copy(mv("A", 2.0, True, -1.0))
+    assert lead["lead"] and not lead["not_open"] and lead["pct"] == -1.0 and lead["session_pct"] == 2.0
+    assert round(lead["price"], 2) == 99.0 and round(lead["change_abs"], 2) == -1.0
 
 
-def test_primero_lo_abierto_luego_pre_market_grande_y_al_final_el_resto():
-    rows = [mv("viejo", 9.0, True), mv("pre", 0.1, True, 2.0), mv("hoy", 0.5)]
-    assert [m["name"] for m in sorted(rows, key=activity_key)] == ["hoy", "pre", "viejo"]
+def test_hoy_luego_pre_market_y_en_el_otro_modo_la_ultima_sesion():
+    viejo = mv("viejo", 9.0, True, 2.0)
+    rows = [viejo, lead_copy(viejo), mv("hoy", 0.5)]
+    assert [(m["name"], bool(m.get("lead"))) for m in sorted(rows, key=activity_key)] == [("hoy", False), ("viejo", True), ("viejo", False)]
 
 
-def test_pre_market_se_ordena_por_su_movimiento_y_no_por_ayer():
-    rows = [mv("a", 5.0, True, 1.6), mv("b", -2.0, True, 4.0)]
-    assert [m["name"] for m in sorted(rows, key=activity_key)] == ["b", "a"]
-
-
-def test_va_a_ganadores_o_perdedores_segun_el_signo_del_pre_market():
-    assert activity_move(mv("a", 0.3, True, -3.0)) < 0
-    assert activity_move(mv("b", -0.3, True, 2.0)) > 0
-    assert activity_move(mv("c", -0.3, True, 0.5)) == -0.3   # pre-market pequeño: manda la última sesión
+def test_cada_fila_va_a_su_lista_por_su_propia_cifra():
+    m = mv("a", 5.0, True, -3.0)
+    assert activity_move(m) > 0                 # «sin abrir»: su última sesión
+    assert activity_move(lead_copy(m)) < 0      # hoy: su pre-market
 
 
 def test_post_market_de_hoy_solo_si_es_de_la_sesion_de_hoy():
     import datetime
+    from zoneinfo import ZoneInfo
     from app.interfaces.views import market_views as mvw
-    today = datetime.date(2026, 10, 21)
-    mvw.INDEX_CACHE["data"]["ZZTEST"] = {"ext": {"kind": "post", "pct": -8.0, "date": "2026-10-21"}}
+    now = datetime.datetime(2026, 10, 21, 23, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+    today = now.date()
+    mvw.INDEX_CACHE["data"]["ZZTEST"] = {"last_date": today, "ext": {"kind": "post", "pct": -8.0, "date": "2026-10-21"}}
     try:
-        assert mvw.post_today("ZZTEST", today)["pct"] == -8.0
+        assert mvw.post_today("ZZTEST", now)["pct"] == -8.0
         mvw.INDEX_CACHE["data"]["ZZTEST"]["ext"]["date"] = "2026-10-20"   # el de ayer no corrige la sesión de hoy
-        assert mvw.post_today("ZZTEST", today) is None
+        assert mvw.post_today("ZZTEST", now) is None
         mvw.INDEX_CACHE["data"]["ZZTEST"]["ext"] = {"kind": "pre", "pct": 3.0, "date": "2026-10-21"}
-        assert mvw.post_today("ZZTEST", today) is None
+        assert mvw.post_today("ZZTEST", now) is None
     finally:
         mvw.INDEX_CACHE["data"].pop("ZZTEST", None)

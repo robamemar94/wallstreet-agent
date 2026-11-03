@@ -12,9 +12,9 @@ from app.application.services.thesis_service import (
     AUTO_METRICS, DECISION_ACTIONS, EVENT_TYPES, STATUSES, VERDICTS, classify, evaluate_thesis, fetch_auto_metrics,
     load_thesis_yaml,
 )
-from app.application.services import thesis_ai_service, thesis_changes_service, thesis_news_runner, thesis_review_service
+from app.application.services import notice_service, thesis_ai_service, thesis_changes_service, thesis_news_runner, thesis_review_service
 from app.infrastructure.db.database import get_db
-from app.infrastructure.dependencies import get_asset_repository, get_portfolio_service, get_thesis_repository
+from app.infrastructure.dependencies import get_asset_repository, get_notice_repository, get_portfolio_service, get_thesis_repository
 from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,45 @@ def thesis_notices(repo: SqlAlchemyThesisRepository = Depends(get_thesis_reposit
     from app.interfaces.views.thesis_views import portfolio_exposure
     weights = {tk: p["weight"] for tk, p in portfolio_exposure(portfolio_service, asset_repo)["positions"].items()}
     notices = thesis_review_service.compute_notices(repo, weights)
+    dismissed = set(get_notice_repository(repo.db).dismissed_keys(notice_service.CENTER_SCOPE))
+    notices = [n for n in notices if n["type"] not in thesis_review_service.RESULTS_TYPES
+               or notice_service.thesis_notice_key(n) not in dismissed]   # los de resultados quitados con la ✕ ya no avisan
     return {"count": len(notices), "notices": notices}
+
+
+class NoticeDismiss(BaseModel):
+    type: str
+
+
+@router.post("/theses/{thesis_id}/notices/dismiss")
+def dismiss_thesis_notice(thesis_id: int, payload: NoticeDismiss, repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository)):
+    """Quita el aviso de resultados pendientes de una tesis (en Tesis, Centro, Avisos y campana) hasta que cambie: la
+    marca de «sin revisar» de las fichas se mantiene mientras la revisión siga pendiente."""
+    thesis = _get_or_404(repo, thesis_id)
+    held = thesis_review_service.held_tickers(repo.db)
+    items = [n for n in thesis_review_service.results_notices(repo, thesis, held) if n["type"] == payload.type]
+    if not items:
+        raise HTTPException(status_code=404, detail="Ese aviso ya no está pendiente")
+    get_notice_repository(repo.db).dismiss_attention(notice_service.CENTER_SCOPE, [
+        {"key": notice_service.thesis_notice_key(n), "ticker": n["ticker"], "kind": n["type"], "text": n["text"],
+         "href": f"/tesis/{thesis_id}"} for n in items])
+    return {"status": "success"}
+
+
+class ExitDecline(BaseModel):
+    reason: str
+
+
+@router.post("/theses/{thesis_id}/exit/decline")
+def decline_exit_step(thesis_id: int, payload: ExitDecline, repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository)):
+    """«No lo hago» del plan de salida: el porqué va al Diario y ese escalón deja de avisar (hasta el siguiente)."""
+    from app.application.services import exit_plan_service
+    thesis = _get_or_404(repo, thesis_id)
+    try:
+        entry = exit_plan_service.decline(repo.db, get_asset_repository(repo.db), thesis["ticker"], payload.reason)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"status": "success", "declined": entry}
 
 
 @router.get("/theses/{thesis_id}")
@@ -570,3 +608,73 @@ def change_master_question(thesis_id: int, payload: MasterQuestionChange,
                                   f"Versión anterior guardada en {backup}") if x)
     repo.add_event(thesis_id, date.today().isoformat(), "thesis", title, body, "neutral")
     return {"status": "success"}
+
+
+class ExitApply(BaseModel):
+    fair_multiple: float
+    trim1_multiple: float
+    trim2_multiple: float
+    rationale: Optional[str] = None
+    reason: Optional[str] = None
+    period: Optional[str] = None
+
+
+@router.post("/theses/{thesis_id}/exit/apply")
+def apply_exit_plan(thesis_id: int, payload: ExitApply, repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository)):
+    """Aplica los múltiplos del plan de salida que propone la revisión de resultados: al YAML (bloque `exit:`), reimporta y
+    lo anota en el timeline con el antes, el después y el motivo."""
+    from app.application.services import exit_plan_service
+    thesis = _get_or_404(repo, thesis_id)
+    spec_path = thesis["extra"].get("spec_path")
+    if not spec_path or not os.path.exists(spec_path):
+        raise HTTPException(status_code=400, detail="No se encuentra el YAML de la tesis; reimpórtala primero")
+    values = payload.model_dump(include=set(exit_plan_service.EXIT_FIELDS))
+    if not 0 < values["fair_multiple"] < values["trim1_multiple"] < values["trim2_multiple"]:
+        raise HTTPException(status_code=400, detail="Los múltiplos deben ir de menor a mayor: justo, recorte 1, recorte 2")
+    old = thesis["extra"].get("exit") or {}
+    with open(spec_path, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        new = exit_plan_service.set_yaml_exit(text, values, payload.rationale)
+    except (ValueError, AssertionError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    with open(spec_path, "w", encoding="utf-8") as f:
+        f.write(new)
+    repo.import_spec(load_thesis_yaml(spec_path))
+    was = " · ".join(f"{old.get(k, '-')}x" for k in exit_plan_service.EXIT_FIELDS)
+    now = " · ".join(f"{values[k]:g}x" for k in exit_plan_service.EXIT_FIELDS)
+    body = f"Justo · recortar ⅓ · salir: {was} → {now}" + (f"\nMotivo: {payload.reason}" if payload.reason else "")
+    repo.add_event(thesis_id, date.today().isoformat(), "thesis",
+                   f"Plan de salida ajustado{' · ' + payload.period if payload.period else ''}", body, "neutral")
+    return {"status": "success"}
+
+
+class DocumentUpdate(BaseModel):
+    section: str
+    text: str
+    period: Optional[str] = None
+    rationale: Optional[str] = None
+
+
+@router.post("/theses/{thesis_id}/document/apply")
+def apply_document_update(thesis_id: int, payload: DocumentUpdate,
+                          repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository)):
+    """Añade la actualización propuesta al final de un apartado del documento de la tesis (con copia de la versión
+    anterior), reimporta y lo anota en el timeline."""
+    thesis = _get_or_404(repo, thesis_id)
+    spec_path = thesis["extra"].get("spec_path")
+    if not spec_path or not os.path.exists(spec_path):
+        raise HTTPException(status_code=400, detail="No se encuentra el YAML de la tesis; reimpórtala primero")
+    md_path = load_thesis_yaml(spec_path).get("document")
+    if not md_path:
+        raise HTTPException(status_code=400, detail="La tesis no tiene documento")
+    try:
+        backup = thesis_changes_service.apply_document_change(
+            md_path, lambda md: thesis_changes_service.append_to_section(md, payload.section, payload.text, payload.period or ""))
+        repo.import_spec(load_thesis_yaml(spec_path))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    body = "\n".join(x for x in (f"Motivo: {payload.rationale}" if payload.rationale else "",
+                                  f"Versión anterior guardada en {backup}") if x)
+    repo.add_event(thesis_id, date.today().isoformat(), "thesis", f"Documento actualizado · {payload.section.strip()}", body, "neutral")
+    return {"status": "success", "backup": backup}

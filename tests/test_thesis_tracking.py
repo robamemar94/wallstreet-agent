@@ -709,6 +709,43 @@ def test_tracked_and_closed_theses_have_no_automatic_news_radar(monkeypatch):
     assert not runner.radar_due({"ticker": "MSFT", "status": "CERRADA", "extra": {}}, held)
 
 
+def test_tracking_theses_go_in_one_joint_query(monkeypatch):
+    """Las de seguimiento (activas, sin radar esta semana) van juntas en una consulta; solo se guarda lo 5/5."""
+    from app.application.services import thesis_news_runner as runner, thesis_ai_service
+    monkeypatch.setattr(thesis_ai_service, "news_due", lambda digest: digest is None)
+    held = {"MSFT"}
+    theses = [{"ticker": "MSFT", "status": "ACTIVA", "extra": {}}, {"ticker": "ROL", "status": "ACTIVA", "extra": {}},
+              {"ticker": "SAF.PA", "status": "CERRADA", "extra": {}},
+              {"ticker": "HLMA.L", "status": "ACTIVA", "extra": {"news_digest": {"created_at": "2026-10-31T09:00:00"}}}]
+    assert [t["ticker"] for t in runner.tracking_due(theses, held)] == ["ROL"]
+
+    calls = []
+    monkeypatch.setattr(thesis_ai_service, "_client", lambda key=None: None)
+    monkeypatch.setattr(thesis_ai_service, "_generate_searched", lambda *a: calls.append("search") or {"text": "x", "queries": ["q"], "sources": []})
+    item = {"date": "2026-10-30", "title": "T", "url": "u", "step": 1, "impact": "negative", "summary": "s"}
+    monkeypatch.setattr(thesis_ai_service, "_generate", lambda *a: calls.append("classify") or {"text": "", "queries": [], "sources": []})
+    monkeypatch.setattr(thesis_ai_service, "parse_json_or_repair", lambda *a: {"companies": [
+        {"ticker": "ROL", "summary": "r", "items": [{**item, "materiality": 5}, {**item, "title": "U", "materiality": 4}]},
+        {"ticker": "HLMA", "summary": "h", "items": [{**item, "title": "H", "materiality": 5}]}]})   # sin el sufijo .L
+    two = [{"ticker": "ROL", "title": "Rollins", "extra": {}}, {"ticker": "HLMA.L", "title": "Halma", "extra": {}}]
+    evs = [{"pillars": [{"name": "Paso"}]}] * 2
+    res = thesis_ai_service.run_tracking_digest(two, evs)["by_ticker"]
+    assert calls == ["search", "classify"]                      # una búsqueda y una clasificación para todas
+    assert [i["title"] for i in res["ROL"]["items"]] == ["T"]   # la 4/5 se descarta
+    assert [i["title"] for i in res["HLMA.L"]["items"]] == ["H"] and res["ROL"]["joint"]
+
+
+def test_failed_radar_is_not_retried_hourly_this_week(monkeypatch):
+    """Lo que falló en una pasada de esta semana no se relanza solo; la semana siguiente, sí."""
+    from app.application.services import thesis_news_runner as runner, thesis_ai_service
+    from datetime import timedelta
+    start = thesis_ai_service.radar_week_start()
+    monkeypatch.setattr(runner, "_last_run", {"finished_at": (start + timedelta(hours=1)).isoformat(), "failed": ["ROL"]})
+    assert runner.failed_this_week() == {"ROL"}
+    monkeypatch.setattr(runner, "_last_run", {"finished_at": (start - timedelta(hours=1)).isoformat(), "failed": ["ROL"]})
+    assert runner.failed_this_week() == set()
+
+
 def test_portfolio_changes_split_currency_effect():
     # el resultado del periodo se parte en lo que hizo la empresa en su moneda y lo que hizo el cambio
     from app.application.services.price_monitor_service import portfolio_changes
@@ -722,3 +759,34 @@ def test_portfolio_changes_split_currency_effect():
     # las 10 primeras pierden el cambio (110 × 10 × −0,05); las compradas ya con el dólar a 0,85, nada
     assert m["fx_eur"] == pytest.approx(110 * 10 * (0.85 - 0.90))
     assert m["abs_eur"] == pytest.approx(20 * 110 * 0.85 - 10 * 100 * 0.90 - 10 * 100 * 0.85)
+
+
+def test_news_source_from_radar_grounding_or_domain():
+    """El medio: el que dio el radar; si falta, el título de la fuente de la búsqueda; en las antiguas, el dominio."""
+    from app.application.services import thesis_ai_service as ai
+    from app.interfaces.views.thesis_views import news_source
+    parsed = ai.parse_news({"items": [
+        {"title": "A", "url": "https://x.com/a", "materiality": 5, "source": " Reuters "},
+        {"title": "B", "url": "https://r.google/b", "materiality": 4}]}, 3)
+    ai._fill_sources(parsed["items"], [{"uri": "https://r.google/b", "title": "seekingalpha.com"}])
+    assert {i["title"]: i["source"] for i in parsed["items"]} == {"A": "Reuters", "B": "seekingalpha.com"}
+    assert news_source({"source": "Reuters", "url": "https://x.com"}) == "Reuters"
+    assert news_source({"url": "https://www.fool.com/earnings/x"}) == "fool.com"
+    assert news_source({"url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AU"}) == ""
+    assert news_source({"url": None}) == ""
+
+
+def test_light_transparent_logos_need_a_dark_background(tmp_path):
+    """Un logo blanco sobre transparente (Uber) no se ve sobre fondo blanco; uno oscuro o con fondo propio, sí."""
+    from PIL import Image
+    from app.application.services import logo_service
+
+    def logo(name, fill, box):
+        im = Image.new("RGBA", (20, 20), fill)
+        im.paste((255, 255, 255, 255) if box == "white" else (10, 10, 10, 255), (4, 4, 16, 16)) if box else None
+        path = tmp_path / name
+        im.save(path)
+        return str(path)
+    assert logo_service._is_light(logo("a.png", (0, 0, 0, 0), "white"), 1.0)           # blanco sobre transparente
+    assert not logo_service._is_light(logo("b.png", (0, 0, 0, 0), "dark"), 1.0)        # oscuro sobre transparente
+    assert not logo_service._is_light(logo("c.png", (255, 255, 255, 255), "white"), 1.0)   # con su propio fondo

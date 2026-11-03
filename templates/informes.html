@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Alpha-Flow · Informes{% endblock %}
+
+{% block content %}
+{# Informes de la cartera (semanal, mensual, trimestral y anual). Antes eran una pestaña de la Cartera. El panel se carga
+   aparte (/portfolio/informes, plantilla _reports.html) y el JS está en _informes_js.html. #}
+{% include "_prices_banner.html" %}
+<div id="repBody" class="mt-3"><div class="p-3 small text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Cargando los informes…</div></div>
+
+<script>
+// Etiqueta al pasar el ratón por los gráficos: Plotly la pinta con el color de la serie y en oscuro no se lee
+window.plotHover = () => {
+    const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    return { bgcolor: dark ? '#161b22' : '#ffffff', bordercolor: dark ? '#30363d' : '#d0d7de',
+             font: { color: dark ? '#e6edf3' : '#1f2328', size: 12 } };
+};
+(() => {
+{% include "_informes_js.html" %}
+})();
+</script>
+{% endblock %}

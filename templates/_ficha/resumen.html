@@ -10,7 +10,7 @@
         {% if kfigs %}
         <div class="kf-strip mb-3">
             {% for k in kfigs %}{% set v = k.value %}
-            <div class="kf kf-{{ k.tone }}" title="{{ k.label }}: {{ k.tip }}">
+            <div class="kf kf-{{ k.tone }}{{ ' kf-empty' if k.value is none }}" title="{{ k.label }}: {{ k.tip }}">
                 <div class="kf-label">{{ k.label }}</div>
                 <div class="d-flex align-items-end gap-2">
                     <span class="kf-val num-font">{% if v is none %}<span class="text-muted">–</span>{% else %}{{ num(v, k.dec or (2 if k.fmt == 'x' and v|abs < 10 else 1)) }}{{ 'x' if k.fmt == 'x' else ' %' }}{% endif %}</span>
@@ -68,11 +68,14 @@
                     {# la nota y el perfil en una línea (su porqué, plegado tras la ⓘ); debajo, a qué se dedica #}
                     <div class="d-flex align-items-baseline gap-2 flex-wrap" title="Nota ponderada de calidad del veredicto de inversión">
                         <span class="fs-3 fw-bold num-font lh-1 {{ tone }}">{{ num(v_score_num, 1) if v_score_num >= 0 else 'N/A' }}</span><span class="text-muted small text-nowrap">/ 10</span>
+                        {% if rx.analysis %}{% set an = rx.analysis %}<span class="small text-nowrap {{ 'text-warning-emphasis' if an.days > 180 else 'text-muted' }}" title="Fecha del último análisis de IA ({{ an.days }} días){{ '. Antiguo: conviene revisarlo' if an.days > 180 }}">· {{ an.date[8:10] }}/{{ an.date[5:7] }}/{{ an.date[2:4] }}</span>{% endif %}
                         {% if profile %}<span class="fw-semibold ms-1" title="Perfil de inversión según el veredicto">{{ profile.name }}</span>{% endif %}
                         {% if profile and profile.why %}<a class="text-muted small" data-bs-toggle="collapse" href="#profileWhy" role="button" aria-expanded="false" aria-controls="profileWhy" title="Por qué este perfil"><i class="bi bi-info-circle"></i></a>{% endif %}
                     </div>
                     {% if profile and profile.why %}<div class="collapse" id="profileWhy"><div class="text-muted lh-sm mt-1 dash-why">{{ profile.why }}</div></div>{% endif %}
+                    {% if rx.context %}<div class="d-flex flex-wrap gap-1 mt-2" title="Sector · subsector · país">{% for c in rx.context %}<span class="hb">{{ c }}</span>{% endfor %}</div>{% endif %}
                     {% if business_summary %}<div class="lh-sm mt-1 dash-biz">{{ business_summary }}</div>{% endif %}
+
                     {# los factores clave (pros, riesgos y la línea roja), plegados: solo si los abres #}
                     {% set verdict_pros = reports_meta.get('verdict', {}).get('pros', []) %}
                     {% set verdict_cons = reports_meta.get('verdict', {}).get('cons', []) %}
@@ -96,7 +99,7 @@
                     {% endif %}
                     {% else %}
                     <div class="dash-label"><i class="bi bi-award me-1"></i>Calidad <span class="fw-normal text-lowercase">· análisis de IA</span></div>
-                    <div class="small text-muted mb-2">Aún no hay análisis de calidad de esta empresa.</div>
+                                        <div class="small text-muted mb-2">Aún no hay análisis de calidad de esta empresa.</div>
                     <button class="btn btn-primary btn-sm fw-bold" onclick="document.getElementById('nav-analysis-tab').click();"><i class="bi bi-shield-check me-1"></i>Analizar con IA</button>
                     {% endif %}
                 </div></div>
@@ -111,7 +114,7 @@
                         <span class="ms-auto sig-count" id="sigCount" style="text-transform: none; letter-spacing: 0;"></span></div>
                     <div class="sig-rows">
                         <a href="#valoracion" class="sig-row" id="sigVal" data-tone="none" onclick="document.getElementById('nav-projection-tab').click(); return false;"
-                           title="Caída hasta el precio de compra. Verde: en zona · ámbar: a menos del 15 %">
+                           title="Zona de la valoración base y lo que falta hasta el precio de compra (con margen de seguridad)">
                             <span class="sig-dot"></span><span class="sig-name">Valoración</span><span class="sig-word" id="sigValWord">–</span>
                             <span class="sig-detail" id="sigValDetail">sin valoración base</span><i class="bi bi-chevron-right sig-go"></i></a>
                         {% if th %}{% set tt = 'bad' if th.killed else vd_tone.get(th.verdict, 'none') %}
@@ -128,6 +131,11 @@
                             <span class="sig-dot"></span><span class="sig-name">Previsiones</span>
                             <span class="sig-word">{{ '–' if c90 is none else 'Suben' if c90 >= 2 else 'Bajan' if c90 <= -2 else 'Estables' }}</span>
                             <span class="sig-detail">{% if rev and c90 is not none %}BPA {{ num(c90, 1, sign=True) }} % en 90 días{% if rev.up_30 is not none %} · 30 d: <span class="text-success">{{ rev.up_30 }}↑</span> <span class="{{ 'text-danger' if rev.down_30 }}">{{ rev.down_30 or 0 }}↓</span>{% endif %}{% else %}sin datos de los analistas{% endif %}</span></div>
+                        {% if rx.consensus %}{% set cs = rx.consensus %}
+                        <div class="sig-row" data-tone="{{ 'good' if cs.upside >= 10 else 'bad' if cs.upside <= -5 else 'mid' }}" title="Precio objetivo medio de {{ cs.n }} analistas frente al precio de hoy">
+                            <span class="sig-dot"></span><span class="sig-name">Analistas</span><span class="sig-word">{{ (cs.rec or '–')|capitalize }}</span>
+                            <span class="sig-detail">objetivo <b class="num-font">{{ num(cs.target, 2) }} {{ currency_symbol }}</b> ({{ num(cs.upside, 0, sign=True) }} %) · {{ cs.n }} analistas</span></div>
+                        {% endif %}
                         <a href="#" class="sig-row" id="sigTech" data-tone="none" onclick="bootstrap.Tab.getOrCreateInstance(document.getElementById('nav-technical-top-tab')).show(); return false;"
                            title="Media de 200 sesiones, RSI 14 y caída desde máximos de 52 semanas. Pulsa para el informe técnico">
                             <span class="sig-dot"></span><span class="sig-name">Técnico</span><span class="sig-word" id="sigTechWord">–</span>
@@ -146,6 +154,15 @@
                             <i class="bi {{ 'bi-calendar-event' if e.label == 'Resultados' else 'bi-cash-coin' }} me-1"></i>{{ e.label }} {{ e.date[8:10] }}/{{ e.date[5:7] }}
                             · {{ 'hoy' if e.days == 0 else 'mañana' if e.days == 1 else 'en ' ~ e.days ~ ' días' }}</span>
                     {% endfor %}</div>
+                    {% endif %}
+                    {# lo último publicado y lo último que escribiste: una línea cada uno #}
+                    {% if rx.results %}{% set lr = rx.results %}
+                    <div class="small text-muted mt-2 text-truncate" title="Última presentación ({{ lr.date[8:10] }}/{{ lr.date[5:7] }}/{{ lr.date[:4] }}): BPA real frente al esperado por los analistas">
+                        Últimos resultados {{ lr.date[8:10] }}/{{ lr.date[5:7] }} · BPA <b class="num-font text-body">{{ num(lr.eps_reported, 2) }}</b> frente a {{ num(lr.eps_estimate, 2) }}{% if lr.surprise_pct is not none %} <span class="{{ 'text-success' if lr.surprise_pct >= 0 else 'text-danger' }} fw-bold">{{ num(lr.surprise_pct, 1, sign=True) }} %</span>{% endif %}</div>
+                    {% endif %}
+                    {% if rx.note %}
+                    <a href="#" class="small text-muted d-block text-truncate text-decoration-none {{ '' if rx.results else 'mt-2' }}" data-bs-toggle="offcanvas" data-bs-target="#diaryPanel" title="{{ rx.note.text }}">
+                        <i class="bi bi-journal-text me-1"></i>{{ rx.note.date[8:10] }}/{{ rx.note.date[5:7] }}: {{ rx.note.text }}</a>
                     {% endif %}
                     {# las noticias de la tesis (las más relevantes): lo que quede de alto, con scroll propio #}
                     {% if th and th.news %}
@@ -183,6 +200,12 @@
                     <span class="position-absolute top-50 translate-middle rounded-circle bg-primary" style="left: {{ pos }}%; width: 9px; height: 9px;"></span></span>
                     <span class="num-font">{{ num(hi, 2) }}</span>
                     </span>
+                    {% endif %}
+                    {% if portfolio_is_active and portfolio_item %}{% set pi = portfolio_item %}
+                    <div class="text-muted mt-1" title="Resultado de tu posición frente a tu precio medio (detalle en Mi cartera)">
+                        <i class="bi bi-briefcase me-1"></i>Tu posición
+                        <span class="fw-bold num-font {{ 'text-success' if pi.return_pct >= 0 else 'text-danger' }}">{{ num(pi.return_pct, 1, sign=True) }} %</span>
+                        <span class="num-font">({{ num(pi.total_pnl_eur, 0, sign=True) }} €)</span></div>
                     {% endif %}
                     <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-0 mt-1" id="pvSummary"><span class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Cargando…</span></div>
                     {# periodos, como en Google; a la derecha, lo que ha cambiado el precio en el periodo elegido #}

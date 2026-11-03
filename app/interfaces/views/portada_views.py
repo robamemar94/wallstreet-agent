@@ -71,7 +71,12 @@ def portfolio_agenda(pt: Dict[str, Any], portfolio_service: PortfolioService, as
                  for t, p in (pt["changes"].get("positions") or {}).items()}
     agenda = agenda_service.build_agenda(today, results, forecast["events"], periods, positions, collected, pt["txs"], reported,
                                          symbol=lambda cur, t: get_currency_symbol(cur or "USD", t))
-    agenda["semana"]["done"] = agenda_service.week_done(today, reported, collected)   # lo ya pasado de esta semana
+    # la portada, por semanas naturales: esta (con lo ya pasado desde el lunes) y la próxima
+    agenda["esta"] = {"upcoming": agenda_service.calendar_week(today, agenda["mes"]["upcoming"]),
+                      "dividends": agenda_service.calendar_week(today, agenda["mes"]["dividends"]),
+                      "done": agenda_service.week_done(today, reported, collected)}
+    agenda["proxima"] = {"upcoming": agenda_service.calendar_week(today, agenda["mes"]["upcoming"], 1),
+                         "dividends": agenda_service.calendar_week(today, agenda["mes"]["dividends"], 1)}
     today_past = agenda["hoy"]["past"]
     today_past["closed"] = sorted(c["ticker"] for c in chart if c["closed_today"] and c["ticker"] in held)
     # el índice, también en directo: antes de que abra su bolsa el histórico repite el cierre de ayer (0,00 %)
@@ -202,7 +207,10 @@ def other_agenda(open_tickers, theses: Dict[str, Any], asset_repo: SqlAlchemyAss
             zone = {"group": group, "drop": drop} if group != "sin" else None
         meta[t] = {"fav": t in favs, "watch": t in watch, "following": t in following, "zone": zone}
     out = {**agenda_service.build_other_agenda(datetime.date.today(), results), "meta": meta}
-    out["semana"]["done"] = agenda_service.week_done(datetime.date.today(), reported)   # lo ya pasado de esta semana
+    today = datetime.date.today()
+    out["esta"] = {"upcoming": agenda_service.calendar_week(today, out["mes"]["upcoming"]),
+                   "done": agenda_service.week_done(today, reported)}   # lo ya pasado de esta semana
+    out["proxima"] = {"upcoming": agenda_service.calendar_week(today, out["mes"]["upcoming"], 1)}
     return out
 
 
@@ -242,7 +250,7 @@ def centro_context(repo: SqlAlchemyThesisRepository, notice_repo: SqlAlchemyNoti
     notices = thesis_review_service.compute_notices(repo, {} if changes.get("missing") else weights)
     prio = {"portfolio_risk": 0, "new_results": 1, "review_ready": 2, "decision_missing": 3, "decision_review": 4}
     attention = [{"prio": 4 if n.get("tracking") else prio.get(n["type"], 5), "ticker": n["ticker"], "text": n["text"], "href": f"/tesis/{n['thesis_id']}",
-                  "type": n["type"]} for n in notices]
+                  "type": n["type"], "ref": n.get("ref")} for n in notices]
     # splits que Yahoo aplica a los precios pero no a la cartera (hasta reconstruirla) ni a lo anotado a mano
     first_buy = {}
     for tx in txs:
@@ -260,7 +268,7 @@ def centro_context(repo: SqlAlchemyThesisRepository, notice_repo: SqlAlchemyNoti
     attention += split_service.manual_value_notices(manual)
     for n in repo.list_news(unread_only=True, limit=20):
         attention.append({"prio": 1 if n["materiality"] >= 5 else 3, "ticker": n["ticker"], "type": "news",
-                          "text": f"Noticia {n['materiality']}/5: {n['title']}", "href": "/noticias", "ref": n["id"]})
+                          "text": f"Noticia {n['materiality']}/5: {n['title']}", "href": f"/noticias?ticker={n['ticker']}", "ref": n["id"]})
     for s in signals:
         if s["kind"] in ("oportunidad", "cara", "concentración"):
             th = theses.get(s["ticker"])

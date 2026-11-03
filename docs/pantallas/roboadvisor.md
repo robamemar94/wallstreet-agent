@@ -13,10 +13,13 @@ Es información aparte de la cartera de acciones: solo suma al Patrimonio del Re
     viernes de uno con el lunes de otro). La etiqueta es ese día («vie 23/10»); si no es la última sesión, va atenuado y
     con borde discontinuo (`stale`), y el globo dice cuál falta y qué fondos van por detrás. El Valor dice también de
     qué día es el liquidativo (`nav_date` = el que tienen todos). En Fondos, el que va por detrás lleva su fecha.
-  - **Evolución** con modo, periodo y escala en la dirección (`?modo=gain&periodo=1y&log=1`; 6M · YTD · 1A · 3A · Todo).
-    De serie, como en bancos y roboadvisors: Valor frente a aportado, lineal y desde el inicio (decidido el 25/10/2026).
+  - **Evolución** con modo, periodo y escala en la dirección (`?modo=gain&periodo=1y&log=1`; 1S · 1M · 3M · 6M · YTD · 1A · 3A · Todo).
+    1S · 1M · 3M van sesión a sesión (`robo_service.daily`): el valor, desde el fin de mes anterior de la serie (o una
+    foto posterior) con los liquidativos y las aportaciones; en %, la cesta de fondos, el MSCI World y la cartera, diarios.
+    De serie: Ganado, 3M y lineal (decidido el 30/10/2026: lo reciente y sin el efecto de las aportaciones; antes, Valor y Todo). Sin liquidativos diarios, Todo.
     La escala logarítmica es opcional y solo en Valor:
-    - Valor: valor a fin de mes frente a lo aportado en escalón (relleno = lo ganado);
+    - Valor: el valor frente a lo aportado en escalón, que sale desde el valor del primer día del periodo (relleno = lo
+      ganado en el periodo; la escala no se aplasta). En «Todo» parte de 0: lo aportado de siempre;
     - Ganado: solo valor − aportado (se lee bien en cualquier periodo);
     - %: sin el efecto de las aportaciones, rebasado al inicio del periodo: el robo (los % mensuales de MyInvestor,
       cada año calibrado a su % anual), el MSCI World en euros (`IWDA.AS`) y tu cartera de acciones (valor por

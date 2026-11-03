@@ -21,10 +21,10 @@ from app.infrastructure.dependencies import (
 )
 from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
 from app.infrastructure.repositories.sqlalchemy_watchlist_repository import SqlAlchemyWatchlistRepository
-from app.application.services import base_valuation_service, market_cache
+from app.application.services import market_cache
 from app.application.services.portfolio_service import PortfolioService
 from app.application.services.performance_service import PerformanceService
-from app.infrastructure.templates import templates, EXT_BIG_PCT
+from app.infrastructure.templates import templates, EXT_BIG_PCT, EXT_MIN_PCT
 
 from app.application.services.alerts_service import scan_in_background
 
@@ -194,12 +194,15 @@ def session_label(last_date, today) -> str:
     return last_date.strftime("%d/%m")
 
 
+MOVERS_TOP = 2   # cuántas suben / bajan más se enseñan en la tarjeta «Valor total»
+
+
 def portfolio_day(active_portfolio, asset_repo, today: Optional[datetime.date] = None) -> Dict[str, Any]:
     """Cómo va hoy la cartera, con los precios en caché. La misma cuenta que Cartera (day_change): en € incluye lo que se
     ha movido la divisa desde ayer. La usan la tarjeta «Mi Cartera» de Mercado y la cifra del día de la barra de arriba.
     ext: el «hoy» ya sumado con el pre/post-market de EE. UU., como debajo del Valor actual de Cartera (no entra en eur).
     invested: lo pagado en € por las posiciones con precio (como Cartera: al cambio de cada compra), para la plusvalía.
-    movers: la que más sube y la que más baja hoy, de las que ya han abierto."""
+    movers: las MOVERS_TOP que más suben y las que más bajan hoy, de las que ya han abierto."""
     from app.interfaces.views.portfolio_views import day_change, ext_day_eur
     today = today or datetime.date.today()
     now, prev, invested, missing, open_ = 0.0, 0.0, 0.0, [], False
@@ -221,11 +224,13 @@ def portfolio_day(active_portfolio, asset_repo, today: Optional[datetime.date] =
         x = ext_day_eur(item.shares, ext_day(item.ticker), day, day["rate"])
         if x:
             ext_eur += x["eur"]
-            ext_kinds.add(x["kind"])
-    best, worst = max(moves, key=lambda m: m["pct"], default=None), min(moves, key=lambda m: m["pct"], default=None)
+            if abs(x["pct"]) >= EXT_MIN_PCT:   # sin movimiento relevante en ninguna posición, la línea del extendido no sale
+                ext_kinds.add(x["kind"])
+    ranked = sorted(moves, key=lambda m: m["pct"], reverse=True)
+    up, down = [m for m in ranked if m["pct"] > 0][:MOVERS_TOP], [m for m in reversed(ranked) if m["pct"] < 0][:MOVERS_TOP]
     return {"value": now, "eur": now - prev, "pct": ((now / prev) - 1) * 100 if prev > 0 else 0.0,
             "any_open": open_, "missing": missing, "invested": invested,
-            "movers": {"up": best if best and best["pct"] > 0 else None, "down": worst if worst and worst["pct"] < 0 else None},
+            "movers": {"up": up, "down": down},
             "ext": {"total": now - prev + ext_eur, "eur": ext_eur, "kinds": sorted(ext_kinds)} if ext_kinds else None}
 
 
@@ -347,8 +352,8 @@ def refresh_index_prices(symbols: list, alert_tickers: list) -> None:
             prev = real_prev[t]
         fresh[t] = {"price": price, "prev": prev, "last_date": last_date}
         old = INDEX_CACHE["data"].get(t) or {}
-        if old.get("ext") and old.get("last_date") == last_date:
-            fresh[t]["ext"] = old["ext"]   # el pre/post-market se actualiza aparte (start_extended_refresh)
+        if "ext" in old and old.get("last_date") == last_date:
+            fresh[t]["ext"], fresh[t]["ext_asked"] = old["ext"], old.get("ext_asked", 0)   # el pre/post-market se actualiza aparte (start_extended_refresh)
     INDEX_CACHE["data"].update(fresh)
     INDEX_CACHE["unavailable"] = (set(INDEX_CACHE.get("unavailable", ())) - set(fresh)) | (set(symbols) - set(fresh))
     INDEX_CACHE["prices_update"] = time.time()
@@ -362,13 +367,16 @@ def refresh_index_prices(symbols: list, alert_tickers: list) -> None:
 
 EXT_REFRESH_SECONDS = 240   # cada cuánto, como mucho, se vuelve a pedir el pre/post-market
 from zoneinfo import ZoneInfo
-_NY, _MADRID, _SYDNEY = ZoneInfo("America/New_York"), ZoneInfo("Europe/Madrid"), ZoneInfo("Australia/Sydney")
+_NY, _MADRID = ZoneInfo("America/New_York"), ZoneInfo("Europe/Madrid")
 _ext_lock = threading.Lock()
 
 
 def is_us_listing(ticker: str) -> bool:
     """Cotiza en EE. UU. (sin sufijo de bolsa): los únicos con pre-market y post-market en Yahoo."""
     return bool(ticker) and not any(c in ticker for c in ".^=-")
+
+
+templates.env.globals["is_us_listing"] = is_us_listing
 
 
 def extended_from_bars(closes: pd.DataFrame, data: dict) -> dict:
@@ -393,24 +401,31 @@ def extended_from_bars(closes: pd.DataFrame, data: dict) -> dict:
     return out
 
 
-def _wants_ext(last_date, today: datetime.date, now: datetime.datetime) -> bool:
-    """Si toca pedir el horario extendido: su mercado aún no ha abierto hoy (pre-market; de madrugada, el post-market de
-    ayer, también en la madrugada del sábado) o ya ha cerrado hoy en Nueva York (post-market de hoy)."""
-    if last_date != today:
-        return today.weekday() < 5 or now.hour < 3   # el post-market del viernes acaba a las 2:00 del sábado
+_STARTED = time.time()
+
+
+def _wants_ext(d: dict, now: datetime.datetime) -> bool:
+    """Si toca pedir el horario extendido de un valor: en el pre-market (4:00–9:30 en Nueva York) o el post-market
+    (16:00–20:00) de un día laborable, salvo si ya ha abierto hoy y está en sesión; fuera de esas horas, solo si no se ha
+    pedido desde que acabó el post-market de su última sesión o desde el arranque (la foto en disco puede ser vieja)."""
     ny = now.astimezone(_NY)
-    return ny.hour * 60 + ny.minute >= 960
+    minutes = ny.hour * 60 + ny.minute
+    if ny.weekday() < 5 and (240 <= minutes < 570 or 960 <= minutes < 1200):
+        return True
+    if ny.weekday() < 5 and 570 <= minutes < 960 and d["last_date"] == ny.date():
+        return False
+    post_end = datetime.datetime.combine(d["last_date"], datetime.time(20, 0), _NY).timestamp()
+    return d.get("ext_asked", 0) < max(_STARTED, min(post_end, now.timestamp()))
 
 
-def refresh_extended_prices(today: Optional[datetime.date] = None) -> None:
+def refresh_extended_prices(now: Optional[datetime.datetime] = None) -> None:
     """Pre-market / post-market de los valores de EE. UU. (una descarga de barras de 5 min con horario extendido)
     → INDEX_CACHE[t]['ext']: el pre-market y el post-market de su última sesión cuando aún no ha abierto hoy (se enseña
     junto a la variación de su última sesión) y el post-market de hoy (corrige la variación del día de la cartera)."""
-    today = today or datetime.date.today()
-    now = datetime.datetime.now(_MADRID)
+    now = now or datetime.datetime.now(_MADRID)
     data = INDEX_CACHE["data"]
     tickers = sorted(t for t, d in data.items() if is_us_listing(t) and d.get("price") and d.get("last_date")
-                     and _wants_ext(d["last_date"], today, now))
+                     and _wants_ext(d, now))
     INDEX_CACHE["ext_update"] = time.time()
     if not tickers:
         return
@@ -428,9 +443,10 @@ def refresh_extended_prices(today: Optional[datetime.date] = None) -> None:
         return
     closes = pd.DataFrame({t: c.tz_convert("UTC") if c.index.tz is not None else c for t, c in series.items()})
     quotes = extended_from_bars(closes, data)
+    asked = time.time()
     for t in tickers:
         if t in data:
-            data[t]["ext"] = quotes.get(t)
+            data[t]["ext"], data[t]["ext_asked"] = quotes.get(t), asked
     market_cache.save_snapshot({"updated": INDEX_CACHE.get("prices_update", 0), "data": {
         t: {**d, "last_date": d["last_date"].isoformat() if d.get("last_date") else None} for t, d in data.items()}})
 
@@ -450,78 +466,86 @@ def start_extended_refresh() -> None:
     threading.Thread(target=run, daemon=True, name="ext-refresh").start()
 
 
-def ext_quote(ticker: str, today: Optional[datetime.date] = None) -> Optional[dict]:
-    """El pre/post-market de un valor cuyo mercado aún no ha abierto hoy (o None): sustituye a la luna (stale_pill)."""
-    today = today or datetime.date.today()
-    d = INDEX_CACHE["data"].get(ticker) or {}
-    if not d.get("ext") or today.weekday() >= 5 or not d.get("last_date") or d["last_date"] == today:
-        return None
-    return d["ext"]
+def next_premarket(session: datetime.date) -> datetime.datetime:
+    """El inicio del pre-market (4:00 en Nueva York) del siguiente día laborable tras una sesión: ahí deja de valer su
+    post-market."""
+    day = session + datetime.timedelta(days=1)
+    while day.weekday() >= 5:
+        day += datetime.timedelta(days=1)
+    return datetime.datetime.combine(day, datetime.time(4, 0), _NY)
 
 
-def asia_open_after(session: datetime.date) -> datetime.datetime:
-    """La primera apertura de Australia (10:00 en Sídney, día laborable) tras el cierre de una sesión de Nueva York:
-    ahí empieza el día siguiente de la bolsa y el post-market deja de contar en la cartera."""
-    close = datetime.datetime.combine(session, datetime.time(16, 0), _NY).astimezone(_SYDNEY)
-    opening = close.replace(hour=10, minute=0, second=0, microsecond=0)
-    if opening <= close:
-        opening += datetime.timedelta(days=1)
-    while opening.weekday() >= 5:
-        opening += datetime.timedelta(days=1)
-    return opening
-
-
-def post_today(ticker: str, today: Optional[datetime.date] = None) -> Optional[dict]:
-    """El post-market de la sesión de hoy (EE. UU., tras el cierre) de un valor que ya ha cotizado hoy, o None. En la
-    Actividad del día va como dato secundario de la fila (icono y valor), sin cambiarla de lista ni de orden."""
-    today = today or datetime.date.today()
-    ext = (INDEX_CACHE["data"].get(ticker) or {}).get("ext")
-    if ext and ext.get("kind") == "post" and ext.get("pct") and ext.get("date") == today.isoformat():
-        return ext
-    return None
-
-
-def ext_move(m: dict) -> Optional[float]:
-    """El pre/post-market (%) de un valor que aún no ha abierto hoy, si se mueve EXT_BIG_PCT o más: se ve sin pulsar el ojo."""
-    ext = m.get("ext")
-    if m.get("not_open") and ext and ext.get("pct") and abs(ext["pct"]) >= EXT_BIG_PCT:
-        return ext["pct"]
-    return None
-
-
-def activity_key(m: dict, descending: bool = True) -> tuple:
-    """Orden de «Actividad del día»: primero lo de hoy; debajo, lo que aún no ha abierto y tiene pre/post-market grande (por ese
-    movimiento) y, al final, el resto de sesiones anteriores (por su variación, ya ocultas por defecto)."""
-    sign = -1 if descending else 1
-    pre = ext_move(m)
-    if not m["not_open"]:
-        return (0, 0, sign * m["pct"])
-    return (1, 0, sign * pre) if pre is not None else (1, 1, sign * m["pct"])
-
-
-def activity_move(m: dict) -> float:
-    """Lo que decide si va a Ganadores o a Perdedores: el pre/post-market grande, si lo hay, y si no la variación mostrada."""
-    pre = ext_move(m)
-    return pre if pre is not None else m["pct"]
-
-
-def ext_day(ticker: str, now: Optional[datetime.datetime] = None) -> Optional[dict]:
-    """Lo que mueve el horario extendido la variación del día de una posición (Var. día € de Contable), o None:
-    · «pre»: su mercado aún no ha abierto hoy y hay pre-market (lo que llevas ganado antes de abrir);
-    · «post»: post-market de su última sesión, que corrige la variación de esa sesión hasta que abre Asia (Australia).
-    {kind, chg (por acción, en su moneda), pct, price, time, today (la sesión corregida es la de hoy)}"""
+def ext_live(ticker: str, now: Optional[datetime.datetime] = None) -> Optional[dict]:
+    """El pre/post-market vigente de un valor de EE. UU., o None. Una sola regla para todas las pantallas:
+    · «pre»: el de hoy (Nueva York), mientras su mercado no abre;
+    · «post»: el de su última sesión, desde el cierre hasta el pre-market siguiente (también el fin de semana)."""
     now = now or datetime.datetime.now(_MADRID)
-    today = now.astimezone(_MADRID).date()
     d = INDEX_CACHE["data"].get(ticker) or {}
     ext, last = d.get("ext"), d.get("last_date")
     if not ext or not ext.get("pct") or not last:
         return None
     if ext["kind"] == "pre":
-        return {**ext, "today": False} if last != today and today.weekday() < 5 else None
-    # el post-market tiene que ser de esa sesión (el de ayer, guardado, no corrige la de hoy)
-    if ext.get("date") == last.isoformat() and now < asia_open_after(last):
-        return {**ext, "today": last == today}
-    return None
+        ny_today = now.astimezone(_NY).date().isoformat()
+        return ext if ext.get("date") == ny_today and last.isoformat() < ny_today else None
+    return ext if ext.get("date") == last.isoformat() and now < next_premarket(last) else None
+
+
+def ext_quote(ticker: str, now: Optional[datetime.datetime] = None) -> Optional[dict]:
+    """El pre/post-market (ext_live) de un valor cuyo mercado aún no ha abierto hoy, o None: va junto a su última sesión
+    (stale_pill)."""
+    now = now or datetime.datetime.now(_MADRID)
+    last = (INDEX_CACHE["data"].get(ticker) or {}).get("last_date")
+    return ext_live(ticker, now) if last and last != now.astimezone(_MADRID).date() else None
+
+
+def post_today(ticker: str, now: Optional[datetime.datetime] = None) -> Optional[dict]:
+    """El post-market de la sesión de hoy (EE. UU., tras el cierre) de un valor que ya ha cotizado hoy, o None. En la
+    Actividad del día va como dato secundario de la fila (icono y valor), sin cambiarla de lista ni de orden."""
+    now = now or datetime.datetime.now(_MADRID)
+    ext = ext_live(ticker, now)
+    return ext if ext and ext["kind"] == "post" and ext.get("date") == now.astimezone(_MADRID).date().isoformat() else None
+
+
+def lead_copy(m: dict) -> Optional[dict]:
+    """La fila «de hoy» de un valor de EE. UU. que aún no ha abierto y tiene pre-market de EXT_BIG_PCT o más: con el precio
+    del pre-market (frente al último cierre). Su otra fila, con la última sesión, solo sale con el ojo «sin abrir»."""
+    ext = m.get("ext") or {}
+    if not (m.get("not_open") and ext.get("kind") == "pre" and ext.get("price") and ext.get("pct")
+            and abs(ext["pct"]) >= EXT_BIG_PCT):
+        return None
+    row = {k: v for k, v in m.items() if k != "total_change_eur"}   # el € del día de la cartera es solo de la sesión
+    return {**row, "not_open": False, "lead": True, "price": ext["price"], "change_abs": ext["price"] - m["price"],
+            "pct": ext["pct"], "session_pct": m["pct"]}
+
+
+def activity_key(m: dict, descending: bool = True) -> tuple:
+    """Orden de «Actividad del día»: lo que ya ha abierto hoy, debajo el pre-market grande (lead_copy) y, en el modo «sin
+    abrir», la última sesión de lo que aún no ha abierto; cada grupo, por su variación."""
+    sign = -1 if descending else 1
+    return (2 if m["not_open"] else (1 if m.get("lead") else 0), sign * m["pct"])
+
+
+def activity_move(m: dict) -> float:
+    """Lo que decide si va a Ganadores o a Perdedores: la variación de la fila (la de hoy, la del pre-market o la de su
+    última sesión, según la fila)."""
+    return m["pct"]
+
+
+def ext_day(ticker: str, now: Optional[datetime.datetime] = None) -> Optional[dict]:
+    """Lo que mueve el horario extendido la variación del día de una posición (Var. día € de Contable), o None. La misma
+    ventana que las tablas (ext_live):
+    · «pre»: su mercado aún no ha abierto hoy y hay pre-market (lo que llevas ganado antes de abrir);
+    · «post»: post-market de su última sesión, que corrige la variación de esa sesión hasta el pre-market siguiente.
+    {kind, chg (por acción, en su moneda), pct, price, time, today (la sesión corregida es la de hoy)}"""
+    now = now or datetime.datetime.now(_MADRID)
+    ext = ext_live(ticker, now)
+    if not ext:
+        return None
+    last = INDEX_CACHE["data"][ticker]["last_date"]
+    today = ext["kind"] == "post" and last == now.astimezone(_MADRID).date()
+    if not today and abs(ext["pct"]) < EXT_MIN_PCT:
+        return None   # solo ruido: la cifra sería lo que mueve el extendido; la sesión corregida de hoy sí se queda (lleva la sesión)
+    return {**ext, "today": today}
 
 
 MARKET_INDICES = {"^GSPC": "S&P 500", "^IXIC": "NASDAQ", "URTH": "MSCI World", "^IBEX": "IBEX 35", "^STOXX50E": "Eurostoxx 50", "BTC-USD": "Bitcoin"}
@@ -793,7 +817,7 @@ def index(
 
     # 4. Movers y mapa de calor
     all_daily_movers, fav_movers = [], []
-    port_daily_movers, port_fav_movers = [], []
+    port_daily_movers, port_fav_movers, port_leads = [], [], []
     portfolio_tickers = {p.ticker for p in active_portfolio}
     portfolio_shares = {p.ticker: p.shares for p in active_portfolio}
 
@@ -812,7 +836,7 @@ def index(
             # calor y las cifras del día siguen siendo solo de hoy (0)
             change = p_price - p_prev
             pct = ((p_price / p_prev) - 1) * 100 if p_prev > 0 else 0
-            ext = ext_quote(t, today) if not_open else post_today(t, today)   # EE. UU.: su pre/post-market, como dato secundario
+            ext = ext_live(t)   # EE. UU.: su pre/post-market, como dato secundario
 
             mover_item = {
                 "name": t, "company_name": db_d.get("company_name", "-"),
@@ -847,6 +871,15 @@ def index(
                 fx = INDEX_CACHE["data"].get(f"{curr}EUR=X", {}).get("price", 1.0) if curr != "EUR" else 1.0
                 mover_item["total_change_eur"] = change * shares * fx
                 port_daily_movers.append(mover_item)
+
+            # pre-market grande: además, su fila «de hoy» (la de arriba, con la última sesión, es la del modo «sin abrir»)
+            lead = lead_copy(mover_item)
+            if lead:
+                all_daily_movers.append(lead)
+                if is_fav:
+                    fav_movers.append(lead)
+                if t in portfolio_tickers:
+                    port_leads.append(lead)
             
 
     # Sort ALL valid daily movers by PCT Descending
@@ -856,7 +889,8 @@ def index(
     top_losers = sorted([m for m in all_daily_movers if activity_move(m) < 0], key=lambda x: activity_key(x, descending=False))
     
     # Portfolio Specific Movers
-    sorted_port_movers = sorted(port_daily_movers, key=activity_key)
+    sorted_port_movers = sorted(port_daily_movers, key=activity_key)   # una fila por posición (recuento y ventana)
+    port_movers = sorted(port_daily_movers + port_leads, key=activity_key)   # Mi Cartera de la Actividad del día
     
     fav_movers = sorted(fav_movers, key=lambda x: activity_key(x, descending=False))
     port_fav_movers = sorted(port_fav_movers, key=lambda x: activity_key(x, descending=False))
@@ -875,7 +909,7 @@ def index(
                     not_open = bool(is_weekday and p_last_date and p_last_date != today)   # su sesión anterior, atenuada
                     change = p_price - p_prev
                     pct = ((p_price / p_prev) - 1) * 100 if p_prev > 0 else 0
-                    ext = ext_quote(asset.ticker, today) if not_open else post_today(asset.ticker, today)
+                    ext = ext_live(asset.ticker)
 
                     db_d = asset_repo.get_asset_data(asset.ticker)
                     
@@ -896,6 +930,9 @@ def index(
                         "is_favorite": asset.is_favorite
                     }
                     clist_movers.append(mover_item)
+                    lead = lead_copy(mover_item)
+                    if lead:
+                        clist_movers.append(lead)
                     
             # Ordenar de menor a mayor pct (igual que favoritos)
             clist_movers = sorted(clist_movers, key=lambda x: activity_key(x, descending=False))
@@ -908,14 +945,13 @@ def index(
     except Exception as e:
         logging.error(f"Error calculating custom lists movers: {e}")
 
-    watchlist = {i["ticker"] for i in watchlist_repo.list_items()} | set(asset_repo.get_watch_candidates())
-    buy_zone = buy_zone_movers(all_daily_movers, asset_repo, watchlist, portfolio_tickers)
+    mira = mira_movers(all_daily_movers, asset_repo, portfolio_tickers)
 
     return templates.TemplateResponse("index.html", {
         "request": request,
-        "top_gainers": top_gainers, "top_losers": top_losers, "fav_movers": fav_movers, "buy_zone": buy_zone,
+        "top_gainers": top_gainers, "top_losers": top_losers, "fav_movers": fav_movers, "mira": mira,
         "custom_lists": custom_lists_movers,
-        "port_all": sorted_port_movers,
+        "port_all": sorted_port_movers, "port_movers": port_movers,
         "market_indices": market_indices,
         "latest_market_date": latest_market_date,   # «sesión» en la tarjeta Mi Cartera (antes salía vacío)
         "cash_balance": cash,   # liquidez del bróker, en la tarjeta Mi Cartera (None si no se lleva)
@@ -923,25 +959,17 @@ def index(
         **prices_banner_context(),
     })
 
-def buy_zone_movers(movers, asset_repo, watchlist: set, held: set) -> list:
-    """Pestaña «Compra» de la tarjeta de Favoritos: empresas de la Watchlist (a mano + favoritas) y de la cartera con valoración
-    base, de la más cercana a la más lejana de su precio de compra (la misma distancia y los mismos grupos que la Watchlist:
-    zona, cerca ≤15 %, seguimiento ≤30 %, lejos). Las de cartera solo se ven con el filtro «cartera»."""
-    from app.interfaces.views.watchlist_views import proximity   # aquí: watchlist_views importa este módulo
-    cands = [m for m in movers if m["name"] in watchlist or m["name"] in held]
-    data = {m["name"]: asset_repo.get_asset_data(m["name"]) for m in cands}   # la sesión de BBDD, fuera de los hilos
-
-    def one(m):
-        try:
-            val = base_valuation_service.live(m["name"], data[m["name"]], m["price"])
-        except Exception:
-            logging.exception(f"Cerca de compra: no se pudo valorar {m['name']}")
-            return None
-        group, drop = proximity(val, m["price"])
-        return {**m, "drop_pct": drop, "group": group, "held": m["name"] in held} if drop is not None else None
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:   # la métrica TTM, si no está en caché, se descarga
-        rows = [r for r in pool.map(one, cands) if r]
+def mira_movers(movers, asset_repo, held: set = frozenset()) -> list:
+    """Pestaña «Objetivo»: las que tienen «Mi precio» vigente (las mismas que el bloque de arriba de la Watchlist, también
+    las de cartera para ampliar), de la más cercana a tu precio a la más lejana."""
+    from app.interfaces.views.watchlist_views import my_price, NEAR_PCT
+    rows = []
+    for m in movers:
+        mine = my_price(m["name"], asset_repo.get_asset_data(m["name"]), m["price"])
+        if mine and not mine["expired"] and mine["drop"] is not None:
+            drop = mine["drop"]
+            rows.append({**m, "drop_pct": drop, "group": "zona" if drop <= 0 else ("cerca" if drop <= NEAR_PCT else "lejos"),
+                         "mine_price": mine["price"], "held": m["name"] in held})
     return sorted(rows, key=lambda r: r["drop_pct"])
 
 

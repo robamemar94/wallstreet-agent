@@ -9,7 +9,7 @@ import json
 import logging
 import os
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from utils import llm_usage
 
@@ -19,6 +19,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 NEWS_INTERVAL_DAYS = 7
 NEWS_MAX_WINDOW_DAYS = 31  # si hace mucho del último radar, no buscar más atrás de esto
 NEWS_MIN_MATERIALITY = 4   # solo noticias muy relevantes para la tesis
+TRACKING_MIN_MATERIALITY = 5   # consulta conjunta de las tesis en seguimiento: solo lo que puede cambiar la tesis
 RADAR_WEEKDAY = 5          # el radar semanal va el sábado (lunes = 0): repasa la semana hábil que acaba de cerrar
 RADAR_START_HOUR = 8       # a partir de esta hora
 STATUS_VALUES = ("green", "amber", "red")
@@ -186,10 +187,89 @@ Usa solo estas noticias (puedes buscar para confirmar un dato). SOLO QUEREMOS NO
 
 DEVUELVE ÚNICAMENTE UN JSON VÁLIDO, sin markdown:
 {{
-  "items": [{{"date": "YYYY-MM-DD", "title": "…", "url": "…", "step": 1, "impact": "positive|negative|neutral",
-              "materiality": 4, "summary": "1-2 frases: qué pasa y por qué importa para el paso"}}],
+  "items": [{{"date": "YYYY-MM-DD", "title": "…", "url": "…", "source": "medio (Reuters, Seeking Alpha…)", "step": 1,
+              "impact": "positive|negative|neutral", "materiality": 4, "summary": "1-2 frases: qué pasa y por qué importa para el paso"}}],
   "summary": "1-2 frases con la lectura global de la semana"
 }}"""
+
+
+def build_tracking_search_prompt(theses: List[Dict[str, Any]], days: int = NEWS_INTERVAL_DAYS, today: Optional[str] = None) -> str:
+    today = today or datetime.now().strftime("%Y-%m-%d")
+    since = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days)).strftime("%Y-%m-%d")
+    names = "; ".join(f"{t['ticker']} ({t['title']})" for t in theses)
+    return f"""Busca en Google noticias publicadas entre el {since} y el {today} sobre estas empresas: {names}.
+Solo hechos de gran impacto: resultados muy por encima o por debajo de lo esperado, profit warning, cambio de guía,
+adquisiciones o ventas grandes, salida del CEO/CFO, regulación o litigios que alteren el negocio, pérdida de un cliente clave.
+Lista cada noticia con la empresa, fecha, titular, medio, URL y 2 frases de contenido. Si de una empresa no hay nada, no la menciones."""
+
+
+def build_tracking_prompt(theses: List[Dict[str, Any]], evs: List[Dict[str, Any]], found: str = "",
+                          days: int = NEWS_INTERVAL_DAYS, today: Optional[str] = None) -> str:
+    today = today or datetime.now().strftime("%Y-%m-%d")
+    blocks = []
+    for t, ev in zip(theses, evs):
+        steps = "; ".join(f"{n}. {p['name']}" for n, p in enumerate(ev["pillars"], 1))
+        blocks.append(f"- {t['ticker']} ({t['title']}): {(t.get('summary') or '')[:400]}\n  PASOS: {steps}")
+    companies = "\n".join(blocks)
+    return f"""Hoy es {today}. Clasifica las noticias recogidas abajo según su impacto en estas tesis de inversión
+(empresas en seguimiento, aún no compradas).
+
+TESIS:
+{companies}
+
+NOTICIAS ENCONTRADAS (búsqueda de los últimos {days} días; descarta las anteriores a esa ventana):
+{found or "(ninguna)"}
+
+Usa solo estas noticias. SOLO MATERIALIDAD 5 = puede cambiar la tesis: afecta a una hipótesis maestra o a un kill switch
+(profit warning, adquisición grande, cambio regulatorio que altera el negocio, salida del CEO/CFO, pérdida de un cliente
+clave, resultados que rompen la tesis). Todo lo demás NO LO INCLUYAS. Lo normal es que no haya ninguna.
+"step" es el número del paso de esa empresa al que afecta.
+
+DEVUELVE ÚNICAMENTE UN JSON VÁLIDO, sin markdown:
+{{
+  "companies": [{{"ticker": "…", "summary": "1 frase: lectura de la semana",
+                  "items": [{{"date": "YYYY-MM-DD", "title": "…", "url": "…", "source": "medio (Reuters, Seeking Alpha…)", "step": 1,
+                              "impact": "positive|negative|neutral", "materiality": 5, "summary": "1-2 frases: qué pasa y por qué importa"}}]}}]
+}}
+Incluye en "companies" solo las empresas con alguna noticia, con el ticker exactamente como aparece en TESIS."""
+
+
+def run_tracking_digest(theses: List[Dict[str, Any]], evs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Consulta conjunta de las tesis en seguimiento (una búsqueda y una clasificación para todas): solo noticias 5/5.
+    Devuelve un resumen por ticker, con la misma forma que el de run_news_digest."""
+    days = max(news_window_days(t["extra"].get("news_digest")) for t in theses)
+    client, model = _client(), GEMINI_MODEL
+    with llm_usage.track_usage("seguimiento/thesis-news") as tracker:
+        found = _generate_searched(client, model, build_tracking_search_prompt(theses, days), "seguimiento/news-search")
+        call = _generate(client, model, build_tracking_prompt(theses, evs, found["text"], days))
+        data = parse_json_or_repair(client, call["text"], model)
+    by_ticker = {}
+    for c in data.get("companies", []) or []:   # por si devuelve el símbolo sin el sufijo de la bolsa (HLMA por HLMA.L)
+        tk = (c.get("ticker") or "").upper()
+        match = next((t["ticker"] for t in theses if t["ticker"].upper() in (tk, tk.split(".")[0])
+                      or t["ticker"].upper().split(".")[0] == tk), None)
+        if match:
+            by_ticker[match.upper()] = c
+        else:
+            logger.warning("Radar conjunto: ticker desconocido %r en la respuesta", tk)
+    created, grounded = datetime.now().isoformat(timespec="seconds"), bool(found["queries"] or call["queries"])
+    out = {}
+    for t, ev in zip(theses, evs):
+        digest = parse_news(by_ticker.get(t["ticker"].upper(), {}), len(ev["pillars"]))
+        _fill_sources(digest["items"], _merge_grounding(found, call)["sources"])
+        digest["items"] = [i for i in digest["items"] if i["materiality"] >= TRACKING_MIN_MATERIALITY]
+        digest.update({"joint": True, "grounded": grounded, "model": model, "free_tier": False,
+                       "window_days": days, "created_at": created})
+        out[t["ticker"]] = digest
+    return {"by_ticker": out, "usage": tracker.result}
+
+
+def _fill_sources(items: List[Dict[str, Any]], sources: List[Dict[str, str]]) -> None:
+    """Si el modelo no dio el medio, se toma el de la búsqueda (título de la fuente con esa misma dirección)."""
+    by_uri = {s["uri"]: s["title"] for s in sources if s.get("title")}
+    for it in items:
+        if not it["source"] and it["url"] in by_uri:
+            it["source"] = by_uri[it["url"]][:60]
 
 
 def parse_news(data: Dict[str, Any], n_steps: int) -> Dict[str, Any]:
@@ -204,6 +284,7 @@ def parse_news(data: Dict[str, Any], n_steps: int) -> Dict[str, Any]:
             continue
         items.append({
             "date": raw.get("date") or "", "title": raw["title"].strip(), "url": (raw.get("url") or "").strip(),
+            "source": (raw.get("source") or "").strip()[:60],
             "step": step if step and 1 <= step <= n_steps else None,
             "impact": raw.get("impact") if raw.get("impact") in IMPACT_VALUES else "neutral",
             "materiality": min(materiality, 5), "summary": (raw.get("summary") or "").strip(),
@@ -250,6 +331,7 @@ def _run_news(client, model: str, thesis: Dict[str, Any], ev: Dict[str, Any], da
         call = _generate(client, model, build_news_prompt(thesis, ev, found["text"], days))
         data = parse_json_or_repair(client, call["text"], model)
     digest = parse_news(data, len(ev["pillars"]))
+    _fill_sources(digest["items"], _merge_grounding(found, call)["sources"])
     digest.update({"usage": tracker.result, "grounded": bool(found["queries"] or call["queries"]), "model": model})
     return digest
 

@@ -25,8 +25,8 @@ KILL_SWITCH_PERIODS = 2
 VERDICTS = ["REFORZADA", "INTACTA", "VIGILANCIA", "DEBILITADA", "ROTA"]
 STATUSES = ["ACTIVA", "EN_REVISION", "CERRADA"]
 # Tesis «de cartera» o «en seguimiento» no es un estado: depende de si tienes acciones de la empresa (ver
-# thesis_review_service.held_tickers). Las de seguimiento no tienen IA automática (ni radar semanal de noticias) y sus
-# resultados se analizan solo cuando lo pides. Una «CERRADA» tampoco gasta en radar.
+# thesis_review_service.held_tickers). Las de seguimiento no tienen IA automática salvo la consulta conjunta del radar
+# (una para todas, solo noticias 5/5) y sus resultados se analizan solo cuando lo pides. Una «CERRADA» tampoco gasta en radar.
 AUTO_RADAR_STATUSES = ("ACTIVA", "EN_REVISION")
 EVENT_TYPES = ["earnings", "news", "verdict", "decision", "note", "thesis"]
 

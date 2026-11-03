@@ -20,36 +20,47 @@ el `CLAUDE.md` de la raíz; los conceptos de dominio, en `app/CLAUDE.md`; el det
     `<div id="xSug" class="search-suggestions">` dentro de un `.suggestions-container`. Elegir rellena el ticker sin
     enviar el formulario.
 - **`_base/ventanas.html`:** las ventanas de noticias de la semana y del calendario.
-- **En `base.html`:** el acceso «Inicio», la barra de búsqueda y el globo de color del pre/post-market (`[data-ext-tip]`).
+- **En `base.html`:** el acceso «Inicio», la barra de búsqueda, el «+» de nueva operación (en la Cartera abre
+  `#addOpModal`; desde otra pantalla, `/portfolio?nueva=1`) y el globo de color del pre/post-market (`[data-ext-tip]`).
 - **Macros comunes:** en `_ui_macros.html` (`chg_pill`, `stale_pill`, `ext_tag`, `ext_title`, `ext_eur`) y
   `_notices.html`.
 
 ## Mercado aún sin abrir (formato estándar)
+- **La píldora de la variación del día** (`chg_pill`/`chgPill`, `.chg-pill`) no lleva fondo: solo la cifra en verde o rojo, en negrita desde ±2 % (destacado sutil). Un solo estilo en `_base/estilos.html`; no hacer parches por pantalla.
 - **Qué se enseña:** la variación de la última sesión, con `stale_pill` (en JS, `stalePill`).
-  - Mismo color que `chg_pill`, pero apagado, sin relleno, con borde discontinuo, luna y el día («ayer»/«vie»).
+  - Mismo color que `chg_pill`, pero apagado, con borde discontinuo, sin icono (la luna con estrellas es solo el post-market); el día, en el título (sin «ayer»/«vie» en la píldora).
   - En columnas estrechas (Contable, Seguimiento, Base de datos), `day=false`.
 - **No cuenta en las cifras de hoy** (€ del día, totales).
-- **Al ordenar por la variación del día:** va después de los abiertos, ordenado por su última sesión
-  (`data-sort-group="1"`). Así en Contable, Seguimiento, Watchlist, Listas y Base de datos (en Listas, con
-  `data-not-open` en la fila).
+- **Al ordenar por la variación del día:** todos juntos, por la cifra de la píldora (la de hoy o la de su última
+  sesión), sin mandar al final lo que no ha abierto. Separan hoy / sin abrir la Actividad del día y la Base de datos
+  (Var. % del día: primero lo que ha abierto, debajo su última sesión; cada grupo, por su cifra).
 
 ## Pre-market / post-market (EE. UU.)
-- **En tablas y portada:** lo de la última sesión sigue siendo lo principal. Al lado, solo un icono (amanecer =
-  pre-market, luna con estrellas = post-market):
-  - en las tablas va a la izquierda de la píldora, para que queden alineadas;
-  - el dato sale al pasar el ratón, en un globo verde o rojo (`data-ext-tip`/`data-ext-tone`);
-  - en la Actividad del día, el globo sale al pasar por toda la fila (`ext_title`);
-  - si se mueve ±1,5 % o más (`EXT_BIG_PCT`, global de Jinja), además el valor en negrita;
-  - excepción: en la Actividad del día, un valor que aún no ha abierto con un pre-market de ±1,5 % o más lo
-    enseña como cifra principal (el post-market, no) (`ext_lead`); ver `docs/pantallas/portada.md`;
-  - sin moverse (0,00 %), nada.
+- **En las tablas, la píldora es siempre la última sesión** (todas las filas, de EE. UU. o no): las mañanas antes de
+  que abra EE. UU. no se mezclan precios de hoy y de ayer en la misma columna. Precio, cambio y orden, también de la sesión.
+- **El pre/post-market (solo EE. UU.):**
+  - **Watchlist, Base de datos y Listas:** en su columna «Pre» / «Post» (`ext_col_th`, `ext_col`), justo detrás de la
+    variación; se puede ordenar por ella. Usa `ext_live`: el pre-market hasta que abre y el post-market desde el cierre
+    (también el de hoy), uno u otro según la hora. Va siempre en el HTML (no cambian los índices de las columnas), oculta
+    (`d-none`) si ninguna fila tiene dato (p. ej. durante la sesión de EE. UU.).
+  - **Cartera, Seguimiento y Tesis:** al lado de la píldora, a la izquierda (`stale_pill(ext=…)`).
+  - Formato (`ext_tag`/`extTag`): icono (amanecer = pre-market, luna con estrellas = post-market) y el %, pequeño y en
+    cursiva (fuera de horario, como `ext-eur`); en la
+    columna, solo la cifra (`bare`, siempre con el color del signo; negrita desde ±3 %) y el icono en la cabecera. Sale
+    desde ±1 % (`EXT_MIN_PCT`); en gris y, desde ±3 % (`EXT_STRONG_PCT`), en color y negrita (en la columna, siempre en color). Precio y hora, en el globo
+    (`data-ext-tip`/`data-ext-tone`). La píldora de cerrado no lleva icono: la luna con estrellas es solo el post-market.
+- **En la Actividad del día** (un ranking de lo que se mueve hoy), aparte: el pre-market de ±1 % o más tiene su propia fila
+  (`lead_copy`, `EXT_BIG_PCT`, modos hoy / sin abrir), solo el icono en su columna y el globo en toda la
+  fila (`ext_title`); en Objetivo, el reloj gris marca lo que no ha abierto sin dato. Ver `docs/pantallas/portada.md`.
 - **En la ficha:** siempre el dato completo junto al precio.
 - **En Cartera:** Var. día € con el horario extendido; ver `docs/pantallas/cartera.md`.
 - **De dónde sale:**
   - `refresh_extended_prices` usa `Ticker.history` con `prepost`, valor a valor. **No** `yf.download`, que no aguanta dos
     descargas a la vez.
-  - Corre en segundo plano tras cada carga de precios, como mucho cada 4 min, y también pide el post-market del mismo día.
-  - Lo guarda en `INDEX_CACHE[t]['ext']`. Se lee con `ext_quote(t)` (global de Jinja; solo si no ha abierto hoy) o con
+  - Corre en segundo plano tras cada carga de precios, como mucho cada 4 min, en el pre-market y el post-market
+    (`_wants_ext`); fuera de esas horas, solo una vez por sesión.
+  - Lo guarda en `INDEX_CACHE[t]['ext']`. Una sola ventana para todo (`ext_live`): el post-market vale hasta el
+    pre-market siguiente, también el fin de semana. Se lee con `ext_quote(t)` (global de Jinja; solo si no ha abierto hoy) o con
     `ext_day(t)` (la cartera).
 - **No cuenta en las cifras de hoy.**
 

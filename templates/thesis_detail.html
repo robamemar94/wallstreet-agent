@@ -15,7 +15,7 @@
             <div class="d-flex align-items-center gap-2 mt-1">
                 <h4 class="fw-bold mb-0"><a href="/ticker/{{ thesis.ticker }}" class="text-body text-decoration-none" title="Abrir la ficha de la empresa">{{ thesis.ticker }}</a></h4>
                 {{ verdict_badge(thesis.verdict) }}
-                {% if tracking %}<span class="badge text-bg-info" title="Fuera de cartera: sin radar ni análisis automáticos. Pasa a cartera al comprar"><i class="bi bi-binoculars me-1"></i>EN SEGUIMIENTO</span>{% endif %}
+                {% if tracking %}<span class="badge text-bg-info" title="Fuera de cartera: radar conjunto solo 5/5 y sin análisis automáticos. Pasa a cartera al comprar"><i class="bi bi-binoculars me-1"></i>EN SEGUIMIENTO</span>{% endif %}
                 {% if thesis.status != 'ACTIVA' %}<span class="badge text-bg-warning">{{ thesis.status|replace('_', ' ') }}</span>{% endif %}
             </div>
             <div class="text-muted small">{{ thesis.title }}{% if thesis.version %} · {{ thesis.version }}{% endif %}{% if thesis.reference_date %} · {{ thesis.reference_date }}{% endif %}
@@ -32,12 +32,13 @@
         </div>
     </div>
 
-    {% for n in thesis_notices %}
+    {% for n in notice_banners %}
     <div class="alert {{ 'alert-danger' if n.type == 'portfolio_risk' else 'alert-primary' }} small py-2 d-flex align-items-center gap-2">
         <i class="bi {{ {'new_results': 'bi-bell', 'review_ready': 'bi-check2-square', 'portfolio_risk': 'bi-exclamation-triangle', 'decision_missing': 'bi-journal-plus', 'decision_review': 'bi-journal-check'}.get(n.type, 'bi-bell') }}"></i><span>{{ n.text }}</span>
         {% if n.type == 'new_results' %}<button class="btn btn-primary btn-sm py-0 ms-auto" onclick="startReview(false)"><i class="bi bi-stars me-1"></i>Analizar con IA</button>
         {% elif n.type == 'review_ready' %}<a href="#resultados" class="ms-auto" onclick="showReviewTab()">Ver revisión →</a>
         {% elif n.type == 'decision_missing' %}<button class="btn btn-outline-primary btn-sm py-0 ms-auto" onclick='openDecision({{ n.transaction_ref|tojson }})'>Anotar decisión</button>{% endif %}
+        {% if n.type in ('new_results', 'review_ready') %}<button type="button" class="btn-close btn-sm ms-1" style="font-size: .6rem;" title="Quitar el aviso: la pestaña Resultados sigue marcada hasta que los revises" aria-label="Quitar el aviso" onclick="dismissThesisNotice(event, this, {{ thesis.id }}, '{{ n.type }}')"></button>{% endif %}
     </div>
     {% endfor %}
 
@@ -63,6 +64,13 @@
             {% if price.not_open %}{{ stale_pill(price.pct, price.last_iso, ext=ext_quote(thesis.ticker)) }}{% else %}{{ chg_pill(price.pct) }} hoy{% endif %}
             {% if vs_reference is not none %}<span class="text-muted">· {{ num(vs_reference, 1, sign=True) }}% vs ref. {{ money(thesis.reference_price, cur) }}</span>{% endif %}
             {% else %}<span class="text-muted">Sin cotización</span>{% endif %}</span>
+        {% if exit_plan %}<span class="vr"></span>
+        {% set xp_tone = {'sell_all': 'st-red', 'deadline': 'st-red', 'trim1': 'st-red', 'trim2': 'st-red', 'paused': 'st-amber', 'confirming': 'st-amber', 'expensive': 'st-amber', 'below_fair': 'st-green'}.get(exit_plan.status, '') %}
+        <a href="#valoracion" class="text-nowrap text-body text-decoration-none" onclick="showValuationTab()" title="Plan de salida: {{ exit_plan.text }}">
+            <span class="kpi-label me-1">Salida</span>
+            {%- if exit_plan.ratio is none %}<span class="fw-bold {{ xp_tone }}">{{ 'plazo vencido' if exit_plan.status == 'deadline' else 'vender todo' }}</span>
+            {%- else %}<span class="fw-bold font-monospace-data {{ xp_tone }}">{{ num(exit_plan.ratio, 2) }}×</span>
+            <span class="text-muted">su {{ exit_plan.multiple_label }} justo</span>{% endif %}</a>{% endif %}
         <span class="vr"></span>
         <span class="text-nowrap">{% if position %}<a href="/portfolio/ticker/{{ thesis.ticker }}" class="text-body text-decoration-none" title="Tu posición: compras, precio medio y resultado"><i class="bi bi-briefcase me-1"></i>En cartera <strong>{{ num(position.weight, 1) }}%</strong></a>
             <span class="text-muted">· {{ format_euro(position.value_eur, 0) }} €{% if position.pnl_pct is not none %} ·
@@ -101,10 +109,11 @@
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-review" type="button" data-hash="resultados">
             <i class="bi bi-stars me-1"></i>Resultados
             {% if review_running %}<span class="spinner-border spinner-border-sm ms-1"></span>
+            {% elif results_pending %}<span class="badge {{ 'bg-secondary-subtle text-body-secondary border' if results_pending.tracking else 'text-bg-warning' }} ms-1" title="{{ results_pending.text }}">{{ 'lista' if results_pending.type == 'review_ready' else 'sin revisar' }}</span>
             {% elif thesis_notices %}<span class="badge text-bg-primary ms-1">{{ thesis_notices|length }}</span>{% endif %}</button></li>
-        {% if scenarios %}
+        {% if scenarios or exit_plan %}
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-valuation" type="button" data-hash="valoracion">
-            <i class="bi bi-calculator me-1"></i>Valoración</button></li>
+            <i class="bi bi-calculator me-1"></i>Valoración y salida</button></li>
         {% endif %}
         {% if document.html %}
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-doc" type="button" data-hash="tesis">
@@ -248,7 +257,7 @@
                     {% if unread_news %}<span class="badge text-bg-primary" id="radarUnread">{{ unread_news|length }} nueva{{ 's' if unread_news|length > 1 }}</span>{% endif %}
                     <span class="small text-muted ms-auto text-end">
                     {% if radar_running %}<span class="spinner-border spinner-border-sm"></span> en curso · {% endif %}
-                    {% if news.digest %}{{ news.digest.created_at[:10] }}{% if news.digest.window_days %} · últimos {{ news.digest.window_days }} días{% endif %}{% if news.digest.free_tier %} · gratis{% elif news.digest.usage %} · ${{ num(news.digest.usage.cost_usd, 3) }}{% endif %}{% else %}sin consultar{% endif %}
+                    {% if news.digest %}{{ news.digest.created_at[:10] }}{% if news.digest.window_days %} · últimos {{ news.digest.window_days }} días{% endif %}{% if news.digest.joint %} · conjunta, solo 5/5{% elif news.digest.free_tier %} · gratis{% elif news.digest.usage %} · ${{ num(news.digest.usage.cost_usd, 3) }}{% endif %}{% else %}sin consultar{% endif %}
                     </span>
                     <button class="btn btn-sm {{ 'btn-outline-primary' if news.due else 'btn-outline-secondary' }} py-0" id="btnNews" data-force="{{ 'false' if news.due else 'true' }}"
                     title="{{ 'Consultar noticias de los últimos 7 días' if news.due else 'Ya se consultó esta semana (próxima: sábado ' ~ news.next_run.strftime('%d/%m') ~ '). Pulsa para forzar.' }}">
@@ -279,7 +288,7 @@
                 {% if unread_news %}<a href="#" id="lnkNewsRead" class="ms-auto" onclick='markNewsRead({{ unread_news|tojson }}); return false;'><i class="bi bi-check2-all"></i> marcar leídas</a>{% endif %}
                 </div>{% endif %}
                 {% if not news.digest %}
-                <div class="small text-muted">{% if tracking %}En seguimiento (no la tienes en cartera): sin radar automático. Pulsa <i class="bi bi-arrow-repeat"></i> si quieres consultarlo: solo noticias muy relevantes (materialidad ≥4/5) de los últimos 7 días.
+                <div class="small text-muted">{% if tracking %}En seguimiento: cada sábado, consulta conjunta con las demás, solo noticias 5/5. Pulsa <i class="bi bi-arrow-repeat"></i> para un radar propio (≥4/5).
                 {% else %}Automático, cada sábado (repasa la semana de lunes a viernes): solo noticias muy relevantes (materialidad ≥4/5) desde el último radar (la primera vez, los últimos 7 días).{% endif %}</div>
                 {% endif %}
                 <div id="newsInfo" class="small text-muted"></div>
@@ -294,13 +303,58 @@
     </div>
 
     <div class="tab-pane fade" id="tab-valuation">
-        <div class="row g-3"><div class="col-12 col-xxl-9">
+        <div class="row g-3">
+        <!-- PLAN DE SALIDA: recortes por valoración contra el precio justo de la valoración base (exit_plan_service) -->
+        {% if exit_plan %}{% set xp = exit_plan %}{% set ml = xp.multiple_label %}
+        {% macro dec(v) %}{{ num(v, 0 if (v - v|round)|abs < 0.05 else 1) }}{% endmacro %}
+        <div class="col-12 col-xxl-5">
+        <div class="card mb-3" id="exitPlan">
+            <div class="card-header bg-transparent py-2">
+                <div class="d-flex align-items-center gap-2"><span class="fw-bold"><i class="bi bi-box-arrow-right me-1"></i>Plan de salida</span>
+                    <a href="/ticker/{{ thesis.ticker }}#valoracion" class="small ms-auto" title="Crecimiento y múltiplo de salida: de ahí sale el precio justo">Valoración base →</a></div>
+                <div class="small fw-semibold {{ xp_tone }} d-flex align-items-center gap-2">{{ xp.text }}
+                    {% if xp.status in ('sell_all', 'deadline', 'trim1', 'trim2') and position %}<button type="button" class="btn btn-outline-secondary btn-sm py-0 ms-auto fw-normal" onclick="declineExit()" title="Anota el porqué en el Diario; este escalón deja de avisar">No lo hago</button>{% endif %}</div>
+                {% if xp.guard %}<div class="small"><i class="bi bi-pause-circle st-amber me-1"></i>{{ xp.guard.text }}</div>{% endif %}
+            </div>
+            {% if xp.ratio is not none %}
+            <table class="table table-sm mb-0 tbl-kpi align-middle small">
+                <thead><tr><th>Escalón</th><th class="text-end" title="Sobre el {{ xp.metric_label }} del año en curso">{{ ml }}</th><th class="text-end">Precio</th><th>Qué hacer</th></tr></thead>
+                <tbody>
+                <tr><td class="fw-semibold text-nowrap">Justo <span class="text-muted fw-normal">1,0×</span></td>
+                    <td class="text-end font-monospace-data">{{ num(xp.fair_multiple, 1) ~ '×' if xp.fair_multiple else '–' }}</td>
+                    <td class="text-end font-monospace-data">{{ money(xp.fair_price, cur, 'int') }}</td>
+                    <td>Hoy <strong class="font-monospace-data">{{ num(xp.ratio, 2) }}×</strong>{% if xp.multiple_now %} <span class="text-muted">({{ num(xp.multiple_now, 1) }}×)</span>{% endif %}: {{ 'no ampliar' if xp.ratio > 1 else 'se puede ampliar' }}</td></tr>
+                {% for s in xp.steps %}
+                <tr title="{{ 'Por encima desde el ' ~ s.since.strftime('%d/%m/%Y') if s.since else 'Toca tras 3 meses de cierres semanales por encima' }}">
+                    <td class="fw-semibold text-nowrap">{{ 'Recortar ⅓' if s.n == 1 else 'Salir' }} <span class="text-muted fw-normal">{{ num(s.level, 1) }}×</span></td>
+                    <td class="text-end font-monospace-data">{{ num(s.multiple, 1) ~ '×' if s.multiple else '–' }}</td>
+                    <td class="text-end font-monospace-data">{{ money(s.price, cur, 'int') }}</td>
+                    <td>{% if s.done %}<span class="text-muted">Hecho</span>
+                        {%- elif not s.shares %}<span class="text-muted">{{ 'nada' if position else ('un tercio' if s.n == 1 else 'el resto') }}</span>
+                        {%- else %}{% if xp.valuation_on and s.confirmed %}<span class="st-red fw-semibold">Toca:</span> {% elif xp.valuation_on and s.above %}<span class="st-amber">Faltan {{ s.days_left }} días:</span> {% endif %}
+                        {{- '⅓ de la posición' if s.n == 1 else 'lo que quede' }}{% if s.tax_eur is not none %} <span class="text-muted" title="IRPF aprox. si vendes eso, con tu precio medio y sin otras ganancias del año">· ≈ {{ format_euro(s.tax_eur, 0) }} € de impuesto</span>{% endif %}{% endif %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="small text-muted px-2 py-2">{% if xp.deadline and not xp.deadline.due %}Plazo de prueba: {{ xp.deadline.text }} en verde antes del {{ xp.deadline.date[8:10] }}/{{ xp.deadline.date[5:7] }}/{{ xp.deadline.date[:4] }}{{ ' (cumplido)' if xp.deadline.met }}. {% endif %}{% if not xp.valuation_on %}Recortes por valoración apagados en esta tesis. {% endif %}{% set xr = (thesis.extra.exit or {}).rationale %}{% if xr %}<span title="{{ xr }}">Justo y cortes razonados con datos de la empresa (porqué, al pasar el ratón)</span>. {% else %}{% endif %}{% if not xr %}Tu base: crecimiento {{ dec(xp.growth * 100) }} %, salida {{ dec(xp.exit_multiple) }}× y {{ num(xp.required, 0) }} % al año.{% endif %}
+                {% if xp.check and (xp.check.fundamentals or xp.check.history) %}Referencias:
+                    {% if xp.check.fundamentals %}<span title="Con su ROIC medio ({{ '> 60' if xp.check.roic and xp.check.roic > 0.6 else num((xp.check.roic or 0) * 100, 0) }} %) y un crecimiento a largo prudente">negocio {{ num(xp.check.fundamentals, 0) }}×</span>{% endif %}
+                    {%- if xp.check.fundamentals and xp.check.history %} · {% endif %}
+                    {%- if xp.check.history %}<span title="Mediana de 10 años sin 2020-21{{ '; muy por encima del negocio' if xp.check.bubble }}">historia {{ num(xp.check.history, 0) }}×</span>{% endif %}
+                    {%- if xp.check.high %} <span class="st-amber" title="Más de un 15 % por encima de la referencia más prudente"><i class="bi bi-exclamation-triangle"></i> tu salida es alta</span>{% endif %}
+                {% endif %}</div>
+            {% endif %}
+        </div>
+        </div>
+        {% endif %}
+        <div class="col-12 {{ 'col-xxl-7' if exit_plan else 'col-xxl-9' }}">
         <!-- VALORACIÓN (valoración del momento: se recalcula con el precio del día y el FCF/acción TTM) -->
         {% if scenarios %}
         <div class="card mb-3">
             <div class="card-header bg-transparent"><span class="fw-bold"><i class="bi bi-calculator me-1"></i>Valoración vinculada a la tesis</span>
                 <a href="/ticker/{{ thesis.ticker }}#valoracion" class="small float-end" title="Tu caso base con zonas de compra, en la ficha">Valoración base en la ficha →</a>
                 {% if valuation.question %}<div class="small text-muted">{{ valuation.question }}</div>{% endif %}</div>
+            <div data-fit="200">{# escenarios y valoración viva: un solo bloque con scroll propio si no cabe #}
             <div class="table-responsive">
             <table class="table table-sm mb-0 tbl-kpi">
                 <thead><tr>
@@ -348,6 +402,7 @@
                     Se recalcula solo con cada trimestre y con el precio del día.</div>
             </div>
             {% endif %}
+            </div>
         </div>
         {% endif %}
 
@@ -601,7 +656,8 @@ document.querySelectorAll('[data-bs-toggle="tab"][data-hash]').forEach(btn => bt
 document.addEventListener('DOMContentLoaded', () => {
     const hashTarget = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
     if (location.hash === '#resultados') showReviewTab();
-    if (location.hash === '#valoracion') { const vb = document.querySelector('[data-bs-target="#tab-valuation"]'); if (vb) bootstrap.Tab.getOrCreateInstance(vb).show(); }
+    if (location.hash === '#valoracion' || location.hash === '#salida') { const vb = document.querySelector('[data-bs-target="#tab-valuation"]'); if (vb) bootstrap.Tab.getOrCreateInstance(vb).show(); }
+    if (location.hash === '#salida') setTimeout(() => document.getElementById('exitPlan')?.scrollIntoView({block: 'start'}), 200);   // desde Cartera › Salida y los avisos
     const docBtn = document.querySelector('[data-bs-target="#tab-doc"]');
     if (docBtn && (location.hash === '#tesis' || (hashTarget && hashTarget.closest('.thesis-doc')))) {
         bootstrap.Tab.getOrCreateInstance(docBtn).show();
@@ -893,6 +949,12 @@ async function deleteDecision(id) {
     try { await api(`/api/theses/decisions/${id}`, 'DELETE'); location.reload(); } catch (err) { alert(err.message); }
 }
 
+async function declineExit() {
+    const reason = prompt('¿Por qué no lo haces? (se guarda en el Diario y este escalón deja de avisar)');
+    if (!reason || !reason.trim()) return;
+    try { await api(`/api/theses/${THESIS_ID}/exit/decline`, 'POST', {reason}); location.reload(); } catch (err) { alert(err.message); }
+}
+
 async function addMasterQuestion(prefill, rationale) {
     const question = prompt('Pregunta maestra (se responderá en cada revisión de resultados):', prefill || '');
     if (!question || !question.trim()) return;
@@ -905,6 +967,20 @@ async function removeMasterQuestion(question, rationale) {
     catch (err) { alert(err.message); }
 }
 
+async function applyExitPlan(x, btn) {
+    if (!confirm(`¿Cambiar el plan de salida a justo ${x.fair_multiple}x · recortar ⅓ ${x.trim1_multiple}x · salir ${x.trim2_multiple}x?`)) return;
+    btn.disabled = true;
+    try { await api(`/api/theses/${THESIS_ID}/exit/apply`, 'POST', x); location.reload(); }
+    catch (err) { btn.disabled = false; alert(err.message); }
+}
+
+async function applyDocumentUpdate(u, btn) {
+    if (!confirm(`¿Añadir esta actualización al apartado «${u.section}» del documento?`)) return;
+    btn.disabled = true;
+    try { await api(`/api/theses/${THESIS_ID}/document/apply`, 'POST', u); location.reload(); }
+    catch (err) { btn.disabled = false; alert(err.message); }
+}
+
 async function setReviewStatus(id, status) {
     if (status === 'discarded' && !confirm('¿Descartar esta revisión? No se guardará ningún KPI.')) return;
     try { await api(`/api/theses/reviews/${id}/status`, 'POST', {status}); location.reload(); } catch (err) { alert(err.message); }
@@ -912,6 +988,11 @@ async function setReviewStatus(id, status) {
 
 function showReviewTab() {
     const btn = document.querySelector('[data-bs-target="#tab-review"]');
+    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+}
+
+function showValuationTab() {
+    const btn = document.querySelector('[data-bs-target="#tab-valuation"]');
     if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
 }
 

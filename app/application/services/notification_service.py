@@ -4,7 +4,8 @@ con un único estado de leído guardado en la BBDD.
 Claves: «alert|<clave de la alerta>», «news|<id>» y la clave del aviso o de la señal del monitor (notices).
 """
 import datetime
-from typing import Any, Dict, List
+import logging
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -15,13 +16,16 @@ NEWS_LIMIT = 60
 ZONE_LABEL = {"GANGA": "ganga", "BARATA": "barata", "PRECIO JUSTO": "justo", "CARA": "cara", "BURBUJA": "burbuja"}
 # avisos de «Requiere tu atención» que ya salen por otra vía (la noticia en sí)
 SKIP_ATTENTION = {"news"}
+MUTE_ATTENTION = {"lesson_averaging", "exit_countdown"}   # no suman en la campana ni en los globos: se ven en Avisos → Otros
 KIND_LABEL = {"zona": "zona de compra", "cerca": "cerca de compra", "legacy": "valoraciones por revisar",
               "missing": "sin valoración", "split": "split", "split_manual": "split", "portfolio_risk": "riesgo en cartera",
               "new_results": "resultados", "review_ready": "revisión lista", "decision_missing": "decisión pendiente",
               "decision_review": "revisar decisión", "concentración": "concentración",
               "upcoming_results": "próximos resultados", "ia_budget": "presupuesto IA", "insider_buy": "directivos compran", "report": "informe", "news_weekly": "resumen semanal",
               "estimate_cut": "previsiones a la baja", "estimate_rise": "previsiones al alza", "cash_deposit": "aportación del mes", "robo_adjust": "roboadvisor",
-              "mi_precio": "tu precio de compra", "mi_precio_revisar": "revisar tu precio", "fin_update": "cuentas anuales"}
+              "mi_precio": "tu precio de compra", "mi_precio_revisar": "revisar tu precio", "fin_update": "cuentas anuales",
+              "lesson_averaging": "lección · promediar",
+              "exit_trigger": "plan de salida", "exit_review": "salida en pausa", "exit_near": "cerca de un corte", "exit_countdown": "salida · cuenta atrás"}
 
 
 def _alert_item(a: Dict[str, Any], read: set) -> Dict[str, Any]:
@@ -82,13 +86,20 @@ def collect(db: Session, thesis_repo, notice_repo) -> List[Dict[str, Any]]:
     notice_repo.sync("noticias", "attention", weekly_news_notice(db))     # el resumen semanal de noticias, un aviso
     from app.application.services import financials_update_service
     notice_repo.sync("finanzas", "attention", financials_update_service.notices(db))   # año fiscal nuevo en tus cuentas
+    lessons = lesson_notices(db)
+    if lessons is not None:                                              # si falla la lectura, no se cierran los que ya había
+        notice_repo.sync("lecciones", "attention", lessons)             # lo que tus lecciones ven en tu cartera
+    exits = exit_notices(db)
+    if exits is not None:
+        notice_repo.sync("salida", "attention", exits)                  # plan de salida: recortar, vender, cuenta atrás
     for a in notice_repo.active_attention():
         if a["kind"] in SKIP_ATTENTION:
             continue
         items.append({"key": a["key"], "group": "avisos", "type": a["kind"], "kind": KIND_LABEL.get(a["kind"], (a["kind"] or "aviso").replace("_", " ")),
                       "ticker": a["ticker"] or ("Watchlist" if a["scope"] == "watchlist" else "Informe" if a["scope"] == "informes" else "Liquidez" if a["scope"] == "liquidez" else "Noticias" if a["scope"] == "noticias" else "Cuentas" if a["scope"] == "finanzas" else ""), "text": a["text"], "date": a["first_seen"],
                       "href": a.get("href") or ("/watchlist" if a["scope"] == "watchlist" else "/mercado#centro"),
-                      "read": bool(a["seen_at"]), "vigente": True, "since": a["first_seen"]})   # sigue mientras se dé
+                      "read": bool(a["seen_at"]), "vigente": True, "since": a["first_seen"],
+                      "mute": a["kind"] in MUTE_ATTENTION})   # sigue mientras se dé
     for sig in notice_repo.active_signals():   # monitor de precios: movimientos anormales, propios y máximos/mínimos
         items.append({"key": sig["key"], "group": "monitor", "type": sig["kind"], "kind": f"monitor · {sig['kind']}", "ticker": sig["ticker"],
                       "text": sig["text"], "date": sig["first_seen"], "tone": sig.get("tone"),
@@ -127,6 +138,8 @@ FILTER_OF_TYPE = {"zona": "comprar", "oportunidad": "comprar", "cerca": "comprar
                   "news_weekly": "cartera",   # el resumen semanal de noticias: lo que toca revisar de tu cartera
                   "portfolio_risk": "cartera", "concentración": "cartera", "cara": "cartera", "decision_missing": "cartera",
                   "decision_review": "cartera", "cash_deposit": "cartera", "robo_adjust": "cartera",
+                  "lesson_averaging": "otros", "exit_countdown": "otros",   # Otros: fuera de la Bandeja y apagados de serie en Avisos
+                  "exit_trigger": "cartera", "exit_review": "cartera", "exit_near": "cartera",
                   "legacy": "cartera", "missing": "cartera", "anchor_expired": "cartera", "split": "cartera", "split_manual": "cartera",
                   "report": "cartera", "ia_budget": "cartera", "fin_update": "cartera"}
 QUIET_FILTERS = {"noticias", "otros", "precio"}   # no suman en el globo de «Avisos» del menú
@@ -152,7 +165,12 @@ VIGENTE_RULE = {"zona": "Sigue mientras cotice por debajo de tu precio de compra
                 "concentración": "Sigue mientras el peso siga por encima del límite",
                 "legacy": "Sigue hasta que revises la valoración", "missing": "Sigue hasta que hagas la valoración",
                 "anchor_expired": "Sigue hasta que revises la corrección", "report": "Sigue hasta que lo abras", "fin_update": "Dos semanas desde la actualización",
-                "news_weekly": "Sigue hasta el resumen de la semana que viene"}
+                "news_weekly": "Sigue hasta el resumen de la semana que viene",
+                "exit_trigger": "Sigue hasta que vendas lo que toca o digas «No lo hago»",
+                "exit_review": "Sigue mientras esté en el corte con el recorte en pausa",
+                "exit_near": "Sigue mientras le falte un 10 % o menos para el corte",
+                "exit_countdown": "Sigue mientras cierre cada semana por encima del corte",
+                "lesson_averaging": "Sigue hasta que anotes una nota o el porqué de esas compras"}
 
 
 def vigente_rule(item: Dict[str, Any]) -> str:
@@ -175,6 +193,27 @@ def filter_of(item: Dict[str, Any]) -> str:
             return "comprar" if item.get("counts") else "otros"
         return "otros" if item["kind"] == "recuperada" else "precio"
     return FILTER_OF_TYPE.get(item.get("type") or "", "cartera")
+
+
+def lesson_notices(db: Session) -> Optional[List[Dict[str, Any]]]:
+    """Avisos de las lecciones; None si algo falla (operaciones, datos): no se avisa ni se cierra nada, y el panel no se rompe."""
+    try:
+        from app.application.services import lessons_alerts_service
+        txs, splits = lessons_alerts_service.transactions(db)
+        return lessons_alerts_service.notices(db, txs, splits)
+    except Exception:
+        logging.getLogger(__name__).exception("Avisos de las lecciones")
+        return None
+
+
+def exit_notices(db: Session) -> Optional[List[Dict[str, Any]]]:
+    """Avisos del plan de salida (desde el último plan guardado); None si algo falla: no se cierra nada."""
+    try:
+        from app.application.services import exit_plan_service
+        return exit_plan_service.notices(db)
+    except Exception:
+        logging.getLogger(__name__).exception("Avisos del plan de salida")
+        return None
 
 
 def weekly_news_notice(db: Session) -> List[Dict[str, Any]]:
@@ -206,6 +245,8 @@ def unread_counts(items: List[Dict[str, Any]]) -> Dict[str, int]:
     las avisa con un punto."""
     out = {"total": 0, "alertas": 0, "noticias": 0, "avisos": 0, "monitor": 0, "all": 0, "alertas_all": 0, "quiet": 0, "pendientes": 0}
     for i in items:
+        if i.get("mute"):
+            continue
         if not i["read"] and i.get("counts", True) and filter_of(i) not in QUIET_FILTERS:
             out["pendientes"] += 1   # globo de «Avisos» en el menú: lo importante sin leer de cualquier empresa
         if not i["read"] and i["group"] != "noticias" and not (i.get("portfolio") and i.get("counts", True)):

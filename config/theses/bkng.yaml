@@ -3,11 +3,17 @@
 # ¿sube estructuralmente?) y solo fija cifra para FCF/share (señal Bear: <~7–8% estructural), así que el resto registra
 # el valor con semáforo MANUAL según las reglas de la tesis. SEO/organic y tráfico de AI no se publican (N/D ≠ positivo
 # ni negativo): van a la lista de vigilancia. Los KPIs de prioridad MEDIA quedan en el documento.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en Estado inicial, 1.7, 2.4, 2.5,
+# 3.7, 8, 9.1, 10, 11, 12 y 13): 8 KPIs numéricos con 2 adelantados (app mix, reservas vía LLM/agentes) y 1 comparado con
+# pares (room nights frente a Expedia/Airbnb); 5 kill switches medibles. Salen Merchant mix y Connected Trip (a preguntas
+# maestras). Valoración solo por múltiplos (PER adelantado y FCF yield). Copia anterior en
+# config/theses/history/bkng-20261029-124650.*
 # El documento completo está en config/theses/bkng.md.
 ticker: BKNG
 title: Booking Holdings · Tesis definitiva
-version: "framework v2.6"
+version: "framework v2.6 · revisión 29/10/2026"
 reference_date: "2026-09"
+reference_price: null
 source_document: data/theses/Booking_Holdings_Tesis_Definitiva_Framework_v2.6.md
 document: config/theses/bkng.md
 verdict: INTACTA
@@ -15,7 +21,8 @@ summary: >-
   Plataforma global de intermediación de viajes, extraordinariamente asset-light: escala de oferta, liquidez del
   marketplace, marca, demanda directa, loyalty, datos, pagos e infraestructura transaccional. Más oferta → mejor producto
   → más demanda → más reservas → mayor monetización → más productos por viajero → más FCF → recompras → más FCF/acción.
-  Principal riesgo: la desintermediación de la demanda por Google y los agentes de IA.
+  Principal riesgo: la desintermediación de la demanda por Google y los agentes de IA (Meta Muse + Expedia, Google,
+  OpenAI). Guía 2026: gross bookings, revenue y EBITDA ajustado +dígito alto, BPA ajustado +low-to-mid teens.
 hypothesis: "Booking no necesita conquistar un mercado nuevo; necesita seguir aumentando la participación económica que captura de cada viaje mientras conserva la relación con el viajero."
 hypotheses:
   H1: "Booking mantiene una posición competitiva fuerte en alojamiento (INTACT)"
@@ -31,29 +38,37 @@ rules:
   - "Cuando un dato no exista: N/D ≠ positivo ni negativo."
   - "No extrapolar automáticamente el FCF de un solo año ni capitalizar todo el ahorro del Transformation Program como crecimiento estructural."
   - "Asia se monitoriza como runway de crecimiento, no como un dashboard geográfico independiente."
+  - "Valoración por múltiplos (11): PER ajustado a 12 meses vista barata <15x · razonable 15–20x · cara 20–25x · muy cara >25x; FCF yield barata >6,5% · razonable 5–6,5% · cara 4–5% · muy cara <4%. Antes de 2020 cotizaba ~17–22x PER adelantado (aprox.). La tesis no fija precios de compra ni pesos."
+  - "Estado: KS1 (relación directa) o KS2 (coste de captación) → DEBILITADA; KS1 + KS3 (core pierde cuota) o KS5 (evento de IA) → ROTA."
+  - "Las cifras que Booking da en rangos («mid-fifties», «high-50%») se anotan por el punto medio: low = 52, mid = 55, high = 58."
+
 master_questions:
-  - "¿Ha cambiado la trayectoria del crecimiento?"
-  - "¿Ha cambiado el moat?"
-  - "¿Booking conserva la relación con el viajero?"
-  - "¿Está aumentando o disminuyendo el coste de adquirir demanda?"
-  - "¿Está mejorando Merchant realmente los economics?"
-  - "¿Connected Trip está generando economics incrementales?"
-  - "¿AI está siendo canal o amenaza?"
-  - "¿Está creciendo FCF/share?"
-  - "¿Las recompras están creando valor por acción?"
-  - "¿Qué evidencia nueva favorece a Bull y qué evidencia favorece a Bear?"
+  - "¿Conserva Booking la relación con el viajero (direct mix, app, Genius) mientras crecen los agentes de IA?"
+  - "¿Las reservas vía LLM y agentes llegan con Booking como proveedor (merchant of record) o como un hotel más en un comparador?"
+  - "¿Sube el coste de captar demanda (marketing/GB) o lo compensan el directo y la app?"
+  - "¿Crece el core al ritmo de Expedia y Airbnb, o pierde cuota en alojamiento alternativo y en EE. UU.?"
+  - "¿Connected Trip genera economics incrementales (más transacciones por viajero, más revenue/GB)?"
+  - "¿El Merchant mejora los economics (pagos, fraude, atención al cliente) o solo el volumen?"
+  - "¿Cuánto del ahorro del Transformation Program (~$650M) es estructural y cuánto se reinvierte?"
+  - "¿Las recompras crean valor por acción al múltiplo actual?"
+  - "Regulación: ¿qué cuestan la demanda colectiva de hoteles europeos, la DMA y el veto a Etraveli?"
   - "¿Está el crecimiento del segmento B2B diluyendo los unit economics del negocio B2C core?"
 valuation:
-  question: "Parte del FCF/share normalizado; lo relevante es el CAGR del precio a 5 y 10 años, no el crecimiento del FCF."
+  question: "Parte del FCF/acción normalizado; contraste con el PER ajustado a 12 meses vista. El múltiplo terminal es P/FCF. Los escenarios son supuestos de sensibilidad, no predicciones."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: multiple, label: Múltiplo terminal}
-    - {key: cagr_doc, label: CAGR 10a (tesis), format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: FCF/acción CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/FCF)}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 7, multiple: "18x", cagr_doc: 9.6}
-    - {name: Base, fcf_ps_cagr: 10, multiple: "23x", cagr_doc: 15.4}
-    - {name: Bull, fcf_ps_cagr: 13, multiple: "28x", cagr_doc: 21.0}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 2, multiple: "9x",
+       metrics: "Los agentes de IA se quedan la relación con el viajero: direct mix y take rate caen, marketing/GB sube"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 6, multiple: "12x",
+       metrics: "Room nights 2–4%, marketing/GB al alza, las recompras sostienen el FCF/acción"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 10, multiple: "16x",
+       metrics: "Room nights 4–6%, take rate estable, ahorro del Transformation Program y recompras ~5%/año"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 13, multiple: "20x",
+       metrics: "La IA es un canal más con Booking como proveedor; Connected Trip y Merchant suben la monetización"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -65,73 +80,84 @@ events:
     impact: neutral
     title: "Tesis definitiva (framework v2.6) · estado INTACT"
     body: "Vigilancia especial sobre distribución/demanda directa, SEO/Google, AI/desintermediación, Connected Trip y economics de Merchant."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: cuadro de mando numérico, kill switches medibles y valoración por múltiplos"
+    body: "8 KPIs numéricos (2 adelantados: app mix y reservas vía LLM/agentes; 1 frente a Expedia/Airbnb); salen Merchant mix y Connected Trip (preguntas maestras). 5 kill switches medibles. Matriz de riesgos (Meta Muse + Expedia, Google, demanda colectiva de hoteles, DMA, Etraveli), catalizadores con fecha, opciones de futuro, escenario bajista severo y probabilidades; bandas de PER adelantado y FCF yield. Ver los bloques «Actualización» del .md. Los resultados del 3T 2026 (3/11) irán a su revisión de resultados."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 19
+  trim1_multiple: 22
+  trim2_multiple: 26
+  rationale: 'P/FCF. Historia sin 2020-21 muy estable: mediana ~19x, máximo ~21x. Crecimiento ~11-13 %: justo en la mediana; recortar justo por encima de su máximo normal y salir un escalón más arriba.'
 
 pillars:
   - key: direct_mix
-    name: B2C Direct Mix
-    description: "🔴 CRÍTICA · H4/H5 — ¿Booking sigue teniendo la relación directa con el viajero? Si cae estructuralmente: MOAT EN RIESGO."
+    name: Relación directa
+    description: "🔴 CRÍTICA · H4/H5 — ¿Booking sigue teniendo la relación directa con el viajero? Primer eslabón de la cadena."
     kpis:
-      - {key: direct_mix, name: B2C Direct Mix, kind: qualitative, unit: "%",
-         how_to_measure: "Definición que Booking publica cada trimestre: % de las room nights TOTALES reservadas por canal directo, últimos 12 meses (lo da en rangos). La tesis cita el B2C Direct Mix (~mid-60%), que no se publica con la misma regularidad",
-         green_text: "Se mantiene o sube", amber_text: "Baja un trimestre", red_text: "Cae varios trimestres (moat en riesgo)",
-         baseline: "Total room nights: «mid-fifties» TTM (Q2 2026, similar al año anterior) · B2C: ~mid-60% (tesis)", frequency: Trimestral, source: Booking,
-         is_kill_switch: true, kill_rule: "Señal Bear 1: el Direct Mix cae varios trimestres (el primer eslabón de la cadena se rompe)"}
+      - {key: direct_mix, name: Direct mix (room nights totales, TTM), unit: "%", green_threshold: 55, red_threshold: 52,
+         how_to_measure: "% de las room nights totales reservadas por canal directo, últimos 12 meses, según el 10-Q/10-K (lo da en rangos: low = 52, mid = 55, high = 58). El B2C direct mix (~mid-60%) que cita la call se anota en la nota",
+         green_text: "≥ mid-fifties (55)", amber_text: "entre medias", red_text: "≤ low-fifties (52)",
+         baseline: "Q2 2026: mid-fifties TTM (B2C ~mid-60%, estable)", frequency: Trimestral, source: Booking 10-Q,
+         is_kill_switch: true, kill_rule: "KS1: el direct mix baja a low-fifties o menos en dos trimestres seguidos con marketing/GB TTM subiendo >30 pb interanual"}
+      - {key: app_mix, name: App mix (room nights vía app), unit: "%", green_threshold: 57, red_threshold: 53,
+         how_to_measure: "% de las room nights de Booking.com reservadas en la app, según la call (rangos: high-50% = 58). Adelantado: la app es la relación que no pasa por Google ni por agentes",
+         green_text: "≥ high-50% y subiendo", amber_text: "estable", red_text: "baja de rango",
+         baseline: "Q2 2026: high-50%", frequency: Trimestral, source: Booking (call)}
 
   - key: marketing_gb
-    name: Marketing / Gross Bookings
+    name: Coste de captación
     description: "🔴 CRÍTICA · H4 — ¿Cuánto cuesta generar demanda? Si sube persistentemente: CAC ↑ → margen ↓."
     kpis:
-      - {key: marketing_gb, name: Marketing / Gross Bookings, kind: qualitative, unit: "%",
-         how_to_measure: "Gastos de marketing (performance + brand) / Gross Bookings del trimestre",
-         green_text: "Estable o baja", amber_text: "Sube puntualmente", red_text: "Sube estructuralmente (CAC ↑)",
-         frequency: Trimestral, source: Booking 10-Q,
-         is_kill_switch: true, kill_rule: "Señal Bear 2: Marketing/GB aumenta estructuralmente"}
+      - {key: marketing_gb, name: Marketing / Gross Bookings (TTM), unit: "%", direction: lower, green_threshold: 4.7, red_threshold: 5.1,
+         how_to_measure: "Gastos de marketing (performance + brand) de los últimos 12 meses / gross bookings de los últimos 12 meses (10-Q). La observación de Q2 2026 es trimestral (definición anterior)",
+         green_text: "≤4,7% (base FY2025 ~4,6%, aprox.)", amber_text: "4,7–5,1%", red_text: ">5,1%",
+         baseline: "FY2025 ~4,6% (aprox.); Q2 2026 marketing +11% frente a GB +9%", frequency: Trimestral, source: Booking 10-Q,
+         is_kill_switch: true, kill_rule: "KS2: marketing/GB TTM +30 pb interanual en dos trimestres seguidos con room nights <4%"}
+
+  - key: disruption
+    name: Disrupción IA
+    description: "🔴 CRÍTICA · H5 — Adelantado de disrupción: ¿cuánta demanda llega por LLM y agentes, y con Booking como proveedor o no?"
+    kpis:
+      - {key: llm_share, name: Room nights vía LLM / agentes, unit: "% room nights", direction: lower, green_threshold: 2, red_threshold: 5,
+         how_to_measure: "% de las room nights originadas por LLM o agentes de IA según la call; anotar si llegan con Booking como merchant/proveedor (canal) o fuera de su relación",
+         green_text: "≤2% o con Booking como proveedor", amber_text: "2–5%", red_text: ">5% fuera de la relación de Booking",
+         baseline: "Q2 2026: <1% de las room nights (call)", frequency: Trimestral, source: Booking (call),
+         is_kill_switch: true, kill_rule: "KS5 (evento): un agente de IA (Google, OpenAI, Meta) pasa a ser canal relevante (>5% de room nights) sin Booking como proveedor, o Booking queda fuera de la reserva agéntica de Google"}
+
+  - key: room_nights
+    name: Core y cuota
+    description: "🟠 ALTA · H1 — ¿El core sigue creciendo, y al ritmo de los pares? Guía 3T 2026: room nights +3–5%."
+    kpis:
+      - {key: room_nights_growth, name: Room nights growth, unit: "%", green_threshold: 5, red_threshold: 2,
+         how_to_measure: "Crecimiento interanual de las room nights del trimestre y de los últimos 12 meses (comunicado de resultados)",
+         green_text: "≥5%", amber_text: "2–5%", red_text: "<2%",
+         baseline: "FY2025 +8% (1.235M); Q2 2026 +5%", frequency: Trimestral, source: Booking,
+         is_kill_switch: true, kill_rule: "KS3: room nights TTM <2% en dos trimestres seguidos mientras Expedia y Airbnb crecen >4% (pérdida de cuota, no ciclo)"}
+      - {key: peer_gap, name: Room nights frente a pares, unit: "pp", green_threshold: 0, red_threshold: -3,
+         how_to_measure: "Crecimiento de room nights de Booking − media del crecimiento de room nights de Expedia y nights & experiences de Airbnb, mismo trimestre",
+         green_text: "≥0 pp (gana o mantiene cuota)", amber_text: "-3–0 pp", red_text: "<-3 pp dos trimestres",
+         frequency: Trimestral, source: Booking / Expedia / Airbnb}
+
+  - key: take_rate
+    name: Monetización
+    description: "🟠 ALTA · H2/H3 — ¿Merchant y Connected Trip suben la monetización? Revenue/GB recoge los dos."
+    kpis:
+      - {key: revenue_gb, name: Revenue / Gross Bookings (TTM), unit: "%", green_threshold: 14.3, red_threshold: 13.8,
+         how_to_measure: "Revenue de los últimos 12 meses / gross bookings de los últimos 12 meses (take rate). La observación de Q2 2026 es trimestral (definición anterior)",
+         green_text: "≥14,3% (estable o sube)", amber_text: "13,8–14,3%", red_text: "<13,8% con room nights creciendo (Señal Bear 4)",
+         baseline: "FY2025 ~14,4% (revenue +13,4% frente a GB +12,4%)", frequency: Trimestral, source: Booking}
 
   - key: fcf_share
     name: FCF/share growth
-    description: "🔴 CRÍTICA · H7 — ¿Todo el modelo acaba generando más valor económico por acción? El KPI financiero definitivo."
+    description: "🔴 CRÍTICA · H7 — ¿Todo el modelo acaba generando más valor por acción? Las recompras (~$7,4B en el 1S 2026) cuentan aquí."
     kpis:
-      - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 10, red_threshold: 7,
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado). Caso base de la valoración: 10%",
-         green_text: "≥10% (caso base)", amber_text: "7–10%", red_text: "Cae hacia crecimiento estructural <~7–8%",
-         baseline: "FCF 2025 ~$9,1B (FCF margin ~34%); recompras H1 2026 ~$7,76B", auto_metric: fcf_per_share_cagr_3y,
-         is_kill_switch: true, kill_rule: "Señal Bear 7: FCF/share cae hacia un crecimiento estructural inferior a ~7–8%"}
-
-  - key: merchant
-    name: Merchant GB Mix + economics
-    description: "🟠 ALTA · H2 — ¿Aumenta la monetización y el control transaccional sin destruir margen?"
-    kpis:
-      - {key: merchant_mix, name: Merchant GB Mix, kind: qualitative, unit: "%",
-         how_to_measure: "Merchant Gross Bookings / Gross Bookings totales, junto con su margen incremental (pagos, fraude, customer service)",
-         green_text: "Sube y mejora economics", amber_text: "Sube sin mejorar economics", red_text: "Sube pero empeora economics (Señal Bear 5)",
-         baseline: "73% Q2 2026 (69% un año antes)", frequency: Trimestral, source: Booking,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 73, status: green,
-                         note: "73% vs 69% en Q2 2025; H1 Merchant GB +19,3%, Agency -3,2%. H2 en STRENGTHENING (tesis)"}]}
-
-  - key: connected_trip
-    name: Connected Trip
-    description: "🟠 ALTA · H3 — ¿Booking captura más wallet share y convierte ese crecimiento en FCF?"
-    kpis:
-      - {key: connected_trip_mix, name: Connected Trip mix, kind: qualitative, unit: "%",
-         how_to_measure: "Peso de las transacciones Connected Trip y su efecto en revenue/FCF por cliente",
-         green_text: "Crece y aumenta monetización", amber_text: "Crece sin efecto visible", red_text: "Crece pero no aumenta monetización/FCF (Señal Bear 6)",
-         baseline: "low double-digit % de las transacciones", frequency: Trimestral, source: Booking}
-
-  - key: take_rate
-    name: Revenue / Gross Bookings
-    description: "🟠 ALTA — ¿Está aumentando la monetización?"
-    kpis:
-      - {key: revenue_gb, name: Revenue / Gross Bookings, kind: qualitative, unit: "%",
-         how_to_measure: "Revenue / Gross Bookings (take rate) del trimestre frente al mismo trimestre del año anterior",
-         green_text: "Estable o sube", amber_text: "Baja puntualmente", red_text: "Room nights crecen pero la monetización empeora (Señal Bear 4)",
-         baseline: "2025: revenue +13,4% vs Gross Bookings +12,4%", frequency: Trimestral, source: Booking}
-
-  - key: room_nights
-    name: Room nights growth
-    description: "🟠 ALTA · H1 — ¿El core sigue creciendo?"
-    kpis:
-      - {key: room_nights_growth, name: Room nights growth, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento YoY de las room nights (junto con Gross Bookings)",
-         green_text: "Crecimiento sostenible", amber_text: "Se desacelera", red_text: "Estancamiento sin causa cíclica",
-         baseline: "2025: 1.235M room nights (+8%)", frequency: Trimestral, source: Booking,
-         observations: [{period: FY2025, date: "2025-12-31", value: 8, status: green, note: "1.235M room nights; H1 en INTACT (tesis)"}]}
+      - {key: fcf_per_share_growth, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 10, red_threshold: 6,
+         how_to_measure: "(FCF TTM − SBC TTM) / acciones diluidas medias, frente a un año antes; cálculo propio con el 10-Q, ajustado al split 25:1 de abril de 2026. Misma definición que Uber. La observación de Q2 2026 es el CAGR a 3 años autocompletado (definición anterior)",
+         green_text: "≥10% (caso base)", amber_text: "6–10%", red_text: "<6%",
+         baseline: "FCF 2025 ~$9,1B (margen ~34%); recompras 1S 2026 ~$7,4B",
+         frequency: Trimestral, source: Booking 10-Q (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS4: (FCF − SBC) por acción TTM crece <6% en dos cierres anuales seguidos"}

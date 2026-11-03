@@ -13,11 +13,27 @@
     .dj-card { background: var(--fin-card-bg, var(--bs-tertiary-bg)); border-radius: .5rem; padding: .7rem .9rem; }
     .dj-item { padding: .5rem 0; border-top: 1px solid var(--bs-border-color); }
     .dj-text { white-space: pre-wrap; margin-top: .15rem; }
+    .dj-form { padding: .2rem 0 .9rem; margin-bottom: .3rem; border-bottom: 1px solid var(--bs-border-color); }
+    .dj-meta { font-size: .72rem; color: var(--bs-secondary-color); }
+    .dj-les { padding: .75rem 0; }
+    .dj-les .dj-actions { opacity: 0; transition: opacity .15s; }
+    .dj-les:hover .dj-actions, .dj-les:focus-within .dj-actions { opacity: 1; }
+    .dj-chip { display: inline-flex; align-items: center; padding: .05rem .5rem; font-size: .75rem; border: 1px solid var(--bs-border-color); border-radius: 1rem; }
+    .dj-dis { display: grid; grid-template-columns: minmax(0, 1.6fr) 7rem 9rem 5.5rem 5.5rem minmax(0, 2fr) 1.5rem; gap: .75rem; align-items: baseline; padding: .55rem 0; border-top: 1px solid var(--bs-border-color); }
+    .dj-dis.head { border-top: 0; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--bs-secondary-color); }
+    @media (max-width: 991px) { .dj-dis { grid-template-columns: 1fr 1fr; } .dj-dis.head { display: none; } }
 </style>
 <div class="d-flex align-items-center gap-2 mb-3">
     <h4 class="fw-bold mb-0"><i class="bi bi-journal-text me-2"></i>Diario</h4>
-    <span class="small text-muted">Lo que piensas de cada empresa y por qué compras o vendes: la carta anual lo usa para juzgar tus razones.</span>
+    <span class="small text-muted">Lo que piensas de cada empresa y por qué compras o vendes.</span>
 </div>
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li><button class="nav-link active" id="djNotes-tab" data-bs-toggle="tab" data-bs-target="#djNotes" type="button" role="tab">Notas</button></li>
+  <li><button class="nav-link" id="djLessons-tab" data-bs-toggle="tab" data-bs-target="#djLessons" type="button" role="tab" data-dj-hash="#lecciones">Lecciones <span class="text-muted small">{{ lessons|length }}{{ ' · ' ~ proposals|length ~ ' por revisar' if proposals }}</span></button></li>
+  <li><button class="nav-link" id="djDiscarded-tab" data-bs-toggle="tab" data-bs-target="#djDiscarded" type="button" role="tab" data-dj-hash="#descartadas">Descartadas</button></li>
+</ul>
+<div class="tab-content">
+<div class="tab-pane fade show active" id="djNotes" role="tabpanel">
 <div class="dj-wrap">
     <div class="d-flex flex-column gap-3">
         <form class="dj-card" id="djNew">
@@ -81,6 +97,114 @@
         </div>
     </div>
 </div>
+</div>
+<div class="tab-pane fade" id="djLessons" role="tabpanel">
+{% set src_label = {'mia': 'mía', 'historia': 'historia', 'inversor': 'inversor', 'ia': 'IA'} %}
+<div class="dj-card" id="djLes">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="dj-h mb-0 me-auto" title="Las fijadas forman el decálogo">Lecciones · <span id="djLesCount">{{ lessons|length }}</span></div>
+        <select id="djLesFilter" class="form-select form-select-sm w-auto" aria-label="Filtrar">
+            <option value="">Todas</option><option value="pinned">Decálogo</option><option value="error">Errores</option>
+            <option value="acierto">Aciertos</option><option value="hipotesis">Hipótesis</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-primary" id="djLesAdd" data-bs-toggle="collapse" data-bs-target="#djLesNew" aria-expanded="false"><i class="bi bi-plus-lg me-1"></i>Añadir</button>
+    </div>
+    <div class="collapse" id="djLesNew">
+        <form class="dj-form" id="djLesForm">
+            <input type="hidden" name="lesson_id">
+            <div class="row g-2">
+                <div class="col-12"><input class="form-control form-control-sm fw-bold" name="title" maxlength="160" placeholder="La regla, en una frase" required></div>
+                <div class="col-12"><textarea class="form-control form-control-sm" name="body" rows="2" maxlength="600" placeholder="Por qué (dos o tres líneas)"></textarea></div>
+                <div class="col-6 col-lg-3"><select class="form-select form-select-sm" name="source" aria-label="Fuente">
+                    <option value="mia">Fuente: mía</option><option value="historia">Fuente: historia</option><option value="inversor">Fuente: otro inversor</option><option value="ia">Fuente: IA (aceptada)</option></select></div>
+                <div class="col-6 col-lg-3"><input class="form-control form-control-sm" name="source_name" maxlength="80" placeholder="Quién (opcional)"></div>
+                <div class="col-6 col-lg-3"><select class="form-select form-select-sm" name="origin" aria-label="Origen">
+                    <option value="error">Nace de un error</option><option value="acierto">Nace de un acierto</option></select></div>
+                <div class="col-6 col-lg-3"><select class="form-select form-select-sm" name="status" aria-label="Estado">
+                    <option value="hipotesis">Hipótesis</option><option value="confirmada">Confirmada</option></select></div>
+                <div class="col-12 d-flex align-items-center gap-2">
+                    <div class="form-check small me-auto mb-0"><input class="form-check-input" type="checkbox" name="pinned" id="djLesPin"><label class="form-check-label" for="djLesPin">En el decálogo</label></div>
+                    <button type="button" class="btn btn-sm btn-link text-muted" id="djLesCancel">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-primary" id="djLesSave">Guardar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    {% if proposals %}
+    <div class="dj-form" id="djProps" title="Las propone la IA al revisar el trimestre o el año; no cuentan hasta que las aceptes">
+        <div class="dj-h">Propuestas de la IA · {{ proposals|length }}</div>
+        {% for l in proposals %}
+        <div class="d-flex align-items-start gap-2 py-1" data-prop-id="{{ l.id }}">
+            <div class="flex-grow-1">
+                <span class="fw-bold">{{ l.title }}</span> <span class="dj-meta">{{ 'Error' if l.origin == 'error' else 'Acierto' }} · hipótesis</span>
+                {% if l.body %}<div class="small text-muted dj-text">{{ l.body }}</div>{% endif %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-prop-accept>Aceptar</button>
+            <button type="button" class="btn btn-sm btn-link text-muted" data-prop-del>Descartar</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div data-fit="200">
+    {% for l in lessons %}
+        <div class="dj-item dj-les" data-lesson='{{ {"id": l.id, "title": l.title, "body": l.body, "source": l.source, "source_name": l.source_name, "origin": l.origin, "status": l.status, "pinned": l.pinned}|tojson|forceescape }}'
+             data-tags="{{ 'pinned ' if l.pinned }}{{ l.origin }} {{ l.status }}">
+            <div class="d-flex align-items-start gap-2">
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1 {{ 'text-warning' if l.pinned else 'text-muted' }}" data-les-pin title="{{ 'Quitar del decálogo' if l.pinned else 'Poner en el decálogo' }}"><i class="bi {{ 'bi-pin-angle-fill' if l.pinned else 'bi-pin-angle' }}"></i></button>
+                <div class="flex-grow-1">
+                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                        <span class="fw-bold">{{ l.title }}</span>
+                        <span class="dj-meta">{{ 'Error' if l.origin == 'error' else 'Acierto' }} · {{ 'confirmada' if l.status == 'confirmada' else 'hipótesis' }} · {{ src_label[l.source] }}{{ ' (' ~ l.source_name ~ ')' if l.source_name }}</span>
+                    </div>
+                    {% if l.body %}<div class="small text-muted mt-1 dj-text">{{ l.body }}</div>{% endif %}
+                    <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                        {% for e in l.examples %}
+                            <span class="dj-chip" {% if e.note %}title="{{ e.note }}"{% endif %}>
+                                <a href="/ticker/{{ e.ticker }}#diario" class="text-decoration-none text-body fw-semibold">{{ clean_ticker(e.ticker) }}</a>
+                                <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted lh-1" data-ex-del="{{ e.id }}" title="Quitar el ejemplo">&times;</button>
+                            </span>
+                        {% endfor %}
+                        <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-ex-add title="Añadir una empresa de ejemplo"><i class="bi bi-plus-circle"></i></button>
+                    </div>
+                </div>
+                <span class="dj-actions d-flex gap-2">
+                    <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-les-edit title="Editar"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-les-del title="Borrar"><i class="bi bi-trash"></i></button>
+                </span>
+            </div>
+        </div>
+    {% endfor %}
+    <div class="small text-muted pt-2 d-none" id="djLesEmpty">Ninguna lección con este filtro.</div>
+    </div>
+</div>
+</div>
+<div class="tab-pane fade" id="djDiscarded" role="tabpanel">
+<div class="dj-card" id="djDis">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="dj-h mb-0 me-auto" title="Con su cierre del día y lo que ha hecho desde entonces frente al S&amp;P 500">Descartadas · <span id="djDisCount">0</span></div>
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#djDisNew" aria-expanded="false"><i class="bi bi-plus-lg me-1"></i>Descartar</button>
+    </div>
+    <div class="collapse" id="djDisNew">
+        <form class="dj-form" id="djDisForm">
+            <div class="row g-2">
+                <div class="col-12 col-lg-4 suggestions-container">
+                    <input class="form-control form-control-sm" name="ticker" id="djDisTicker" data-ticker-search="#djDisSug" placeholder="Empresa: nombre o ticker" required autocomplete="off">
+                    <div id="djDisSug" class="search-suggestions mt-1 shadow border rounded-3 bg-body"></div>
+                </div>
+                <div class="col-6 col-lg-2"><input type="date" class="form-control form-control-sm" name="date" value="{{ today }}" max="{{ today }}" aria-label="Fecha"></div>
+                <div class="col-12 col-lg-6"><input class="form-control form-control-sm" name="reason" maxlength="300" placeholder="Por qué no entras (p. ej. no entiendo su ventaja competitiva)"></div>
+                <div class="col-12 d-flex align-items-center gap-2">
+                    <span class="small text-muted me-auto">Se guarda su cierre de ese día.</span>
+                    <button type="button" class="btn btn-sm btn-link text-muted" data-bs-toggle="collapse" data-bs-target="#djDisNew">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div data-fit="200" id="djDisList"><div class="small text-muted pt-2">Cargando…</div></div>
+</div>
+</div>
+</div>
 <script>
 (function () {
     const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -120,6 +244,109 @@
             };
         }
     });
+    // Lecciones: el formulario se despliega con «Añadir» (o con el lápiz de una lección, para editarla)
+    const les = document.getElementById('djLes'), form = document.getElementById('djLesForm'), F = form.elements;   // F: form.id / form.title serían los del <form>
+    // Bootstrap se carga después de la página: las instancias se piden al usarlas
+    const collapse = id => bootstrap.Collapse.getOrCreateInstance(document.getElementById(id), {toggle: false});
+    const addBtn = document.getElementById('djLesAdd');
+    const resetForm = () => { form.reset(); F.lesson_id.value = ''; addBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Añadir'; };
+    const payload = () => ({title: F.title.value, body: F.body.value, source: F.source.value, source_name: F.source_name.value,
+                            origin: F.origin.value, status: F.status.value, pinned: F.pinned.checked});
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = F.lesson_id.value;
+        if (await send(id ? `/api/lecciones/${id}` : '/api/lecciones', 'POST', payload())) location.reload();
+    });
+    document.getElementById('djLesCancel').onclick = () => { collapse('djLesNew').hide(); resetForm(); };
+    document.getElementById('djLesNew').addEventListener('shown.bs.collapse', () => { F.title.focus(); if (window.fitAll) fitAll(); });
+    document.getElementById('djLesNew').addEventListener('hidden.bs.collapse', () => { resetForm(); if (window.fitAll) fitAll(); });   // cerrar sin guardar no deja la edición a medias
+    const applyFilter = () => {
+        const v = document.getElementById('djLesFilter').value;
+        let n = 0;
+        les.querySelectorAll('[data-lesson]').forEach(el => { const ok = !v || el.dataset.tags.split(' ').includes(v); el.classList.toggle('d-none', !ok); if (ok) n++; });
+        document.getElementById('djLesCount').textContent = n;
+        document.getElementById('djLesEmpty').classList.toggle('d-none', n > 0);
+        urlState.set({leccion: v});
+        if (window.fitAll) fitAll();
+    };
+    const filter = document.getElementById('djLesFilter');
+    filter.value = urlState.get('leccion') || '';
+    if (filter.value) applyFilter();
+    filter.addEventListener('change', applyFilter);
+    document.getElementById('djProps')?.addEventListener('click', async e => {
+        const row = e.target.closest('[data-prop-id]');
+        if (!row) return;
+        const id = row.dataset.propId;
+        if (e.target.closest('[data-prop-accept]') && await send(`/api/lecciones/${id}/aceptar`, 'POST')) location.reload();
+        else if (e.target.closest('[data-prop-del]') && await send(`/api/lecciones/${id}`, 'DELETE')) location.reload();
+    });
+    les.addEventListener('click', async e => {
+        const item = e.target.closest('[data-lesson]');
+        if (!item) return;
+        const l = JSON.parse(item.dataset.lesson);
+        if (e.target.closest('[data-les-pin]')) {
+            if (await send(`/api/lecciones/${l.id}`, 'POST', {...l, pinned: !l.pinned})) location.reload();
+        } else if (e.target.closest('[data-les-del]')) {
+            if (confirm('¿Borrar esta lección y sus ejemplos?') && await send(`/api/lecciones/${l.id}`, 'DELETE')) location.reload();
+        } else if (e.target.closest('[data-les-edit]')) {
+            F.lesson_id.value = l.id; F.title.value = l.title; F.body.value = l.body || ''; F.source.value = l.source;
+            F.source_name.value = l.source_name || ''; F.origin.value = l.origin; F.status.value = l.status; F.pinned.checked = l.pinned;
+            addBtn.innerHTML = '<i class="bi bi-pencil me-1"></i>Editando';
+            collapse('djLesNew').show();
+            les.scrollIntoView({block: 'start'});
+        } else if (e.target.closest('[data-ex-del]')) {
+            if (await send(`/api/lecciones/ejemplos/${e.target.closest('[data-ex-del]').dataset.exDel}`, 'DELETE')) location.reload();
+        } else if (e.target.closest('[data-ex-add]')) {
+            const t = (prompt('Empresa de ejemplo (ticker completo, p. ej. RMS.PA)') || '').trim();
+            if (!t) return;
+            const note = prompt('¿Por qué es un ejemplo? (opcional, una línea)') || '';
+            if (await send(`/api/lecciones/${l.id}/ejemplos`, 'POST', {ticker: t, note})) location.reload();
+        }
+    });
+
+    // Descartadas: el seguimiento descarga precios, así que se pide al abrir la pestaña
+    const disList = document.getElementById('djDisList');
+    let disLoaded = false;
+    const pct = v => v == null ? '–' : `<span class="${v > 0 ? 'text-success' : v < 0 ? 'text-danger' : ''}">${fmtNum(v, 1, true)} %</span>`;
+    async function loadDiscarded() {
+        try {
+            const r = await fetch('/api/descartadas');
+            if (!r.ok) throw new Error();
+            const items = (await r.json()).items;
+            document.getElementById('djDisCount').textContent = items.length;
+            disList.innerHTML = items.length ? `<div class="dj-dis head"><span>Empresa</span><span>Descartada</span><span>Precio</span><span class="text-end">Desde entonces</span><span class="text-end">vs S&amp;P 500</span><span>Motivo</span><span></span></div>` + items.map(i => `
+                <div class="dj-dis" data-dis-id="${i.id}">
+                    <span><a href="/ticker/${encodeURIComponent(i.ticker)}" class="fw-bold text-decoration-none">${esc(i.ticker)}</a> <span class="small text-muted">${esc(i.name)}</span></span>
+                    <span class="small text-muted num-font">${esc(i.date.slice(8, 10) + '/' + i.date.slice(5, 7) + '/' + i.date.slice(0, 4))}</span>
+                    <span class="small num-font">${fmtNum(i.price, i.dec)} → ${fmtNum(i.now, i.dec)} <span class="text-muted">${esc(i.currency)}</span></span>
+                    <span class="text-end num-font">${pct(i.move_pct)}</span>
+                    <span class="text-end num-font" title="${i.verdict === 'acierto' ? 'No entrar fue lo mejor' : i.verdict === 'escapo' ? 'Se te escapó' : ''}">${pct(i.vs_index)}</span>
+                    <span class="small text-muted dj-text">${esc(i.reason)}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-dis-del title="Borrar"><i class="bi bi-trash"></i></button>
+                </div>`).join('') : '<div class="small text-muted pt-2">Aún no hay ninguna. «Descartar» guarda su cierre de hoy para ver después si acertaste.</div>';
+        } catch (e) { disList.innerHTML = '<div class="small text-danger pt-2">No se pudo cargar el seguimiento.</div>'; }
+        if (window.fitAll) fitAll();
+    }
+    document.getElementById('djDiscarded-tab').addEventListener('shown.bs.tab', () => { if (!disLoaded) { disLoaded = true; loadDiscarded(); } });
+    document.getElementById('djDisNew').addEventListener('shown.bs.collapse', () => { document.getElementById('djDisTicker').focus(); if (window.fitAll) fitAll(); });
+    document.getElementById('djDisNew').addEventListener('hidden.bs.collapse', () => { if (window.fitAll) fitAll(); });
+    document.getElementById('djDisForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = e.target.elements;
+        if (await send('/api/descartadas', 'POST', {ticker: f.ticker.value.trim().toUpperCase(), date: f.date.value || null, reason: f.reason.value})) {
+            e.target.reset(); collapse('djDisNew').hide(); loadDiscarded();
+        }
+    });
+    disList.addEventListener('click', async e => {
+        const row = e.target.closest('[data-dis-id]');
+        if (row && e.target.closest('[data-dis-del]') && confirm('¿Quitar esta empresa de las descartadas?') && await send(`/api/descartadas/${row.dataset.disId}`, 'DELETE')) loadDiscarded();
+    });
+
+    // La pestaña abierta, en la dirección (#lecciones, #descartadas)
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(b => b.addEventListener('shown.bs.tab', () =>
+        history.replaceState(history.state, '', location.pathname + location.search + (b.dataset.djHash || ''))));
+    const wanted = document.querySelector(`[data-dj-hash="${location.hash}"]`);
+    if (wanted) window.addEventListener('load', () => bootstrap.Tab.getOrCreateInstance(wanted).show());
 })();
 </script>
 {% endblock %}

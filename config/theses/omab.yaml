@@ -3,11 +3,16 @@
 # con los umbrales de la propia tesis (🟢 cumple / 🟡 desviación tolerable / 🔴 incumplimiento claro).
 # Los 4 «Guardrails» van en un paso que no puntúa: no son KPIs centrales pero pueden cambiar la interpretación.
 # Regla de la tesis: el semáforo se aplica a la hipótesis, no al dato aislado (importa la tendencia y la persistencia).
-# Incremental ROIC es N/D al inicio (requiere varios años normalizados): semáforo manual frente al WACC.
+# Incremental ROIC es N/D al inicio (requiere varios años normalizados): numérico anual frente a un WACC de ~10,5% en pesos.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 1.4, 6.4, 8.2, 8.5, el dashboard
+# y «Qué revisar después de cada resultado»): 9 KPIs con 3 adelantados (tráfico y Monterrey a 3 meses móviles, capacidad
+# de las aerolíneas) y 3 kill switches medibles (tráfico, FCF/ADS, margen EBITDA). Salen acciones en circulación,
+# regulación y ejecución del MDP (a preguntas maestras, matriz de riesgos y capex/EBITDA). Copia anterior en
+# config/theses/history/omab-20261029-082844.*
 # El documento completo está en config/theses/omab.md.
 ticker: OMAB
 title: OMA (Grupo Aeroportuario del Centro Norte) · Tesis Maestra
-version: "Framework v2.7"
+version: "Framework v2.7 · revisión 29/10/2026"
 reference_date: "2026-09"
 source_document: "data/theses/OMAB_Tesis_Maestra_Framework_v2.7_actualizada (1).md"
 document: config/theses/omab.md
@@ -33,6 +38,7 @@ rules:
   - "La ejecución del management se juzga con estados financieros, tráfico, CAPEX, FCF, deuda y retornos (expectativa → decisión → resultado), no con el discurso corporativo. Vigilar el incentivo a crecer con CAPEX aunque el retorno sea insuficiente."
   - "Valoración: FCF/ADS → precio futuro → CAGR del precio. No usar el CAGR del FCF como sustituto del retorno de la acción; separar CAGR del precio y TSR (con dividendos)."
   - "Si una métrica no cambia comprensión, hipótesis, valoración o seguimiento, se elimina."
+  - "Valoración por múltiplos (8.5): EV/EBITDA barata <8x · razonable 8–11x · cara 11–13x · muy cara >13x; PER barata <13x · razonable 13–17x · cara 17–20x · muy cara >20x. El múltiplo terminal de los escenarios es P/FCF. La tesis no fija precios de compra ni pesos."
 master_questions:
   - "¿Ha cambiado la trayectoria del tráfico?"
   - "¿Ha cambiado materialmente la posición de Monterrey o el poder económico de las concesiones?"
@@ -42,16 +48,24 @@ master_questions:
   - "¿El cambio modifica el FCF/ADS futuro o el múltiplo razonable?"
   - "¿Qué evidencia nueva favorece a Bull y qué evidencia favorece a Bear?"
   - "¿Cómo evoluciona la cuota y el tráfico de Viva Aerobus dentro de la red de OMA?"
+  - "¿Se mantienen las tarifas máximas, su cumplimiento y el reconocimiento del CAPEX del MDP?"
+  - "¿Cuántos aviones siguen en tierra por los motores Pratt & Whitney (GTF) en Viva y Volaris, y cuándo vuelven?"
+  - "¿Cambia la relación aérea con EE. UU. (categoría FAA, rutas, acuerdo bilateral)?"
+  - "¿Cubre el FCF el dividendo durante el MDP sin subir la deuda neta/EBITDA por encima de 2x?"
+  - "¿Cómo afecta la fusión Viva–Volaris (pendiente de la autoridad de competencia) al tráfico y a la concentración de OMA?"
 valuation:
   question: "Parte del FCF por ADS normalizado (CFO − CAPEX); lo relevante es el CAGR del precio, no el del FCF. Los escenarios son supuestos de sensibilidad, no predicciones."
   columns:
     - {key: name, label: Escenario}
     - {key: fcf_ps_cagr, label: FCF/ADS CAGR, format: pct}
-    - {key: multiple, label: Múltiplo terminal}
+    - {key: prob, label: Prob., format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/FCF)}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 4, multiple: "16x"}
-    - {name: Base, fcf_ps_cagr: 7, multiple: "20x"}
-    - {name: Bull, fcf_ps_cagr: 9, multiple: "22x"}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 1, multiple: "12x",
+       metrics: "Recorte de tarifas o del reconocimiento del CAPEX y tráfico estructuralmente negativo"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 4, multiple: "16x"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 7, multiple: "20x"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 9, multiple: "22x"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -63,84 +77,93 @@ events:
     impact: neutral
     title: "Tesis Maestra (framework v2.7) · estado INTACT / WATCH"
     body: "Negocio y moat intactos; calidad financiera intacta. En WATCH: crecimiento, Monterrey y capital allocation / CAPEX. No hay evidencia para considerarla rota, pero tampoco para asumir que todo el CAPEX futuro creará valor."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: riesgos, cuadro de mando de 9 KPIs y valoración por múltiplos"
+    body: "Matriz de riesgos con probabilidad, impacto y señal de alarma (Viva Aerobus, motores GTF, FAA, política, dividendo); 9 KPIs (3 adelantados) y 3 kill switches medibles; catalizadores con fecha; opciones de futuro; escenario bajista severo y probabilidades; valoración por múltiplos. Ver los bloques «Actualización» de 1.4, 6.4, 8.2, 8.5, el dashboard y «Qué revisar después de cada resultado». Los resultados del 3T 2026 se revisarán tras la call."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 15
+  trim1_multiple: 20
+  trim2_multiple: 23
+  rationale: 'PER del año. Historia ~12-20x, mediana ~15x (2020 fuera). Aeropuertos regulados, crecimiento ~8-10 %: justo en la mediana; estable, cortes juntos.'
 
 pillars:
   - key: traffic
     name: Tráfico
-    description: "H1 — ¿Crece de forma sostenible la principal unidad económica? La tesis contempla ~2–3% de crecimiento estructural."
+    description: "H1 — ¿Crece de forma sostenible la principal unidad económica? La tesis contempla ~2–3% de crecimiento estructural. La capacidad de las aerolíneas adelanta el tráfico."
     kpis:
-      - {key: passenger_growth, name: OMA Passenger Growth YoY, unit: "%", green_threshold: 2, red_threshold: 1,
-         how_to_measure: "Crecimiento interanual de pasajeros totales de OMA (mensual / TTM)",
-         green_text: "≥2% (cumple la tesis)", amber_text: "1–2% (desviación tolerable)", red_text: "<1% durante varios periodos (cuestiona H1)",
-         frequency: Mensual, source: OMA (tráfico mensual)}
+      - {key: passenger_growth, name: Pasajeros totales YoY (3 meses móviles), unit: "%", green_threshold: 2, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de pasajeros totales de OMA en los últimos 3 meses (tráfico mensual, hacia el día 5–7 de cada mes)",
+         green_text: "≥2% (cumple la tesis)", amber_text: "0–2% (desviación tolerable)", red_text: "<0%",
+         frequency: Mensual, source: OMA (tráfico mensual),
+         is_kill_switch: true, kill_rule: "Pasajeros totales TTM <0% YoY en dos cierres trimestrales seguidos, con Monterrey TTM también <0%: cuestiona H1 y H2"}
+      - {key: airline_capacity, name: Capacidad de Viva + Volaris YoY, unit: "%", green_threshold: 3, red_threshold: 0,
+         how_to_measure: "Asientos (o ASM) ofrecidos por Viva Aerobus y Volaris frente a un año antes (comunicados de tráfico mensual; si Viva no publica, solo Volaris o datos de la AFAC). Adelanta el tráfico de OMA y recoge los aviones en tierra por los motores GTF",
+         green_text: "≥3%", amber_text: "0–3%", red_text: "<0% dos meses seguidos",
+         frequency: Mensual, source: Viva Aerobus / Volaris / AFAC}
 
   - key: monterrey
     name: Monterrey
     description: "H2 — ¿El activo más importante sigue creciendo? Motor de crecimiento pero también concentra riesgo (~la mitad del tráfico en 2025). Mirar varios meses: es más volátil."
     kpis:
-      - {key: monterrey_growth, name: Monterrey Passenger Growth YoY, unit: "%", green_threshold: 2, red_threshold: 1,
-         how_to_measure: "Crecimiento interanual de pasajeros del aeropuerto de Monterrey (mensual / TTM)",
-         green_text: "≥2% (mantiene su papel de motor)", amber_text: "1–2%", red_text: "<1% de forma persistente (riesgo material)",
+      - {key: monterrey_growth, name: Monterrey YoY (3 meses móviles), unit: "%", green_threshold: 2, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de pasajeros del aeropuerto de Monterrey en los últimos 3 meses; anotar el reparto nacional/internacional",
+         green_text: "≥2% (mantiene su papel de motor)", amber_text: "0–2%", red_text: "<0% de forma persistente (riesgo material)",
          frequency: Mensual, source: OMA (tráfico mensual)}
 
   - key: monetization
     name: Monetización
-    description: "H3 — ¿Cada pasajero genera más valor económico (aeronáutico + comercial: parking, restauración, retail, publicidad, lounges, carga)?"
+    description: "H3 — ¿Cada pasajero genera más valor económico? Se mide la parte no regulada (comercial: parking, restauración, retail, publicidad, lounges); la aeronáutica está indexada a tarifas máximas."
     kpis:
-      - {key: revenue_per_passenger, name: Revenue/Passenger YoY, unit: "%", green_threshold: 1, red_threshold: 0,
-         how_to_measure: "Crecimiento interanual de los ingresos por pasajero (trimestral / TTM); puede moverse por mix, inflación o regulación",
-         green_text: "≥1% (la monetización acompaña al tráfico)", amber_text: "0–1% (vigilar)", red_text: "Cae interanualmente (contraria a H3)",
-         frequency: Trimestral, source: OMA}
+      - {key: commercial_rev_per_pax, name: Ingreso comercial por pasajero YoY, unit: "%", green_threshold: 4, red_threshold: 0,
+         how_to_measure: "Ingresos comerciales / pasajeros del trimestre frente a un año antes (informe trimestral de OMA); verde ≈ por encima de la inflación",
+         green_text: "≥4% (por encima de la inflación)", amber_text: "0–4% (crece menos que la inflación)", red_text: "Cae interanualmente (contraria a H3)",
+         frequency: Trimestral, source: OMA,
+         observations: [{period: 2Q26, date: "2026-06-30", value: 6.3, note: "Ps 66,4 por pasajero; guía plana en ~Ps 66"}]}
 
   - key: margins
     name: Márgenes (moat)
-    description: "H4 — ¿La economía superior del negocio permanece intacta? El margen es la evidencia económica del moat."
+    description: "H4 — ¿La economía superior del negocio permanece intacta? El margen es la evidencia económica del moat y recoge recortes de tarifa o subidas del derecho de concesión."
     kpis:
-      - {key: ebitda_margin, name: Adjusted EBITDA Margin, unit: "%", green_threshold: 72, red_threshold: 70,
-         how_to_measure: "EBITDA ajustado / ingresos del trimestre (trimestral / TTM); un cambio de mix o una inversión deliberada puede distorsionarlo",
-         green_text: "≥72% (rentabilidad estructural)", amber_text: "70–72% (cierta presión)", red_text: "<70% (señal material)",
+      - {key: ebitda_margin, name: Adjusted EBITDA Margin, unit: "%", green_threshold: 72, red_threshold: 68,
+         how_to_measure: "EBITDA ajustado / ingresos (trimestral / TTM); un cambio de mix o una inversión deliberada puede distorsionarlo",
+         green_text: "≥72% (rentabilidad estructural)", amber_text: "68–72% (cierta presión)", red_text: "<68% TTM (señal material)",
          frequency: Trimestral, source: OMA,
-         observations: [{period: 2Q 2026, date: "2026-06-30", value: 75.2, note: "~75,2% ajustado"}]}
+         is_kill_switch: true, kill_rule: "Margen EBITDA ajustado TTM <68%: recorte de tarifas, subida del derecho de concesión o pérdida de poder de precio"}
 
   - key: shareholder
     name: Llega al accionista
-    description: "H5 — ¿El crecimiento operativo se convierte en crecimiento económico por acción después del CAPEX? FCF = CFO − CAPEX; FCF/ADS = FCF / ADS en circulación."
+    description: "H5 — ¿El crecimiento operativo se convierte en crecimiento económico por acción después del CAPEX? FCF = CFO − CAPEX; FCF/ADS = FCF / ADS en circulación (recoge también recompras y dilución)."
     kpis:
       - {key: fcf_ads_growth, name: FCF/ADS Growth, unit: "%", green_threshold: 6, red_threshold: 4,
          how_to_measure: "Crecimiento del FCF por ADS (autocompletado: CAGR del FCF/acción a 3 años, para no depender del timing del CAPEX de un periodo)",
          green_text: "≥6% (cumple la tesis)", amber_text: "4–6% (aceptable, inferior a lo esperado)", red_text: "<4% persistente (revisar retorno del CAPEX y conversión a FCF)",
          frequency: Trimestral, source: yfinance, auto_metric: fcf_per_share_cagr_3y,
-         is_kill_switch: true, kill_rule: "FCF/acción estancado con CAPEX elevado: el crecimiento no llega al accionista (parte del thesis breaker)"}
+         is_kill_switch: true, kill_rule: "CAGR a 3 años del FCF/ADS <2% al cierre de 2028 con capex/EBITDA >40%: el CAPEX del MDP no llega al accionista (thesis breaker)"}
 
   - key: capex
     name: CAPEX crea valor
     description: "H6 — ¿Cuánto beneficio económico adicional genera el capital incremental del MDP 2026–2030? Riesgo CAPEX: potencial thesis breaker."
     kpis:
-      - {key: incremental_roic, name: Incremental ROIC, kind: qualitative, unit: "pp vs WACC",
-         how_to_measure: "ΔNOPAT / ΔCapital invertido (anual / TTM), frente al WACC; requiere normalización y varios años de datos (N/D al inicio)",
-         green_text: ">WACC + 3 pp (crea valor con margen)", amber_text: "WACC a WACC + 3 pp", red_text: "≤WACC (el CAPEX no demuestra creación de valor)",
-         frequency: Anual, source: OMA (cálculo propio),
-         is_kill_switch: true, kill_rule: "CAPEX elevado + retorno incremental ≤WACC + FCF/acción estancado (thesis breaker)"}
+      - {key: capex_intensity, name: CAPEX / EBITDA (TTM), unit: "%", direction: lower, green_threshold: 40, red_threshold: 50,
+         how_to_measure: "CAPEX del MDP + estratégico de los últimos 12 meses / EBITDA ajustado de los últimos 12 meses (informe trimestral). Guía 2026: Ps 3.500–4.000 M (≈34% del EBITDA)",
+         green_text: "≤40%", amber_text: "40–50%", red_text: ">50% o sobrecostes sin mejora económica",
+         frequency: Trimestral, source: OMA}
+      - {key: incremental_roic, name: Incremental ROIC, unit: "%", green_threshold: 13.5, red_threshold: 10.5,
+         how_to_measure: "ΔEBIT×(1−t) / ΔCapital invertido en ventana de 3 años, base FY2025 (cálculo propio anual desde FY2027), frente a un WACC de ~10,5% en pesos",
+         green_text: ">13,5% (WACC + 3 pp)", amber_text: "10,5–13,5%", red_text: "≤10,5% (el CAPEX no demuestra creación de valor)",
+         frequency: Anual, source: OMA (cálculo propio)}
 
   - key: guardrails
     name: Guardrails
     weight: 0
     description: "No son KPIs centrales, pero pueden cambiar la interpretación de la tesis."
     kpis:
-      - {key: net_debt_ebitda, name: Net Debt / Adjusted EBITDA, kind: qualitative, unit: "x",
-         how_to_measure: "Deuda neta / EBITDA ajustado; que el MDP se financie sin deteriorar la flexibilidad financiera",
-         green_text: "Estable o creciendo en línea con el EBITDA/FCF", amber_text: "Sube", red_text: "Deuda creciendo persistentemente sin crecimiento proporcional del EBITDA/FCF",
+      - {key: net_debt_ebitda, name: Net Debt / Adjusted EBITDA, unit: "x", direction: lower, green_threshold: 1.5, red_threshold: 2.5,
+         how_to_measure: "Deuda neta / EBITDA ajustado; que el MDP y el dividendo se financien sin deteriorar la flexibilidad financiera",
+         green_text: "≤1,5x", amber_text: "1,5–2,5x", red_text: ">2,5x",
          baseline: "~1,03x a cierre de 2025", frequency: Trimestral, source: OMA,
          observations: [{period: FY2025, date: "2025-12-31", value: 1.03, status: green, note: "~1,03x"}]}
-      - {key: share_count, name: Acciones en circulación, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Acciones diluidas YoY (autocompletado): que el FCF total llegue al FCF por ADS",
-         green_text: "Estables o bajando (recompras)", amber_text: "Suben", red_text: "FCF total crece pero FCF/ADS estancado por más acciones",
-         frequency: Trimestral, source: yfinance, auto_metric: diluted_shares_yoy}
-      - {key: regulation, name: Regulación / Maximum Tariff, kind: qualitative,
-         how_to_measure: "Cambios en el marco regulatorio, tarifas máximas y reconocimiento del CAPEX del MDP",
-         green_text: "Permite recuperar la inversión con retornos razonables", amber_text: "Cambios en revisión", red_text: "Reduce materialmente la recuperación del CAPEX o la rentabilidad",
-         frequency: Anual, source: OMA / regulador}
-      - {key: mdp_execution, name: Ejecución del MDP, kind: qualitative,
-         how_to_measure: "CAPEX del programa de desarrollo frente a calendario y presupuesto, y su efecto en capacidad y monetización",
-         green_text: "En calendario y presupuesto", amber_text: "Retrasos o sobrecostes acotados", red_text: "Sobrecostes, retrasos o más capital empleado sin mejora económica proporcional",
-         frequency: Trimestral, source: OMA}

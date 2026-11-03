@@ -37,7 +37,7 @@ BENCHMARK, BENCHMARK_NAME = "SPY", "S&P 500"
 ANNUAL_DAYS = 252             # sesiones al año, para anualizar la volatilidad
 MIN_SESSIONS = 20             # con menos sesiones, ni riesgo ni coste de la liquidez
 LABEL_GAP = 7                 # separación mínima (% del alto) entre las cifras de la barra del valor
-SECTIONS = ("curve", "risk", "cash", "inaction", "gains", "sectors")   # las del trimestral y el anual: si falta alguna, se rehace
+SECTIONS = ("curve", "risk", "cash", "inaction", "gains", "sectors", "exits")   # las del trimestral y el anual: si falta alguna, se rehace
 
 _lock = threading.Lock()
 _running = False
@@ -179,7 +179,9 @@ def nav_window(portfolio_service, db, start: datetime.date, end: datetime.date) 
     except Exception:
         logger.exception("Informe: sin la serie con liquidez")
         pat = {}
+    values = data.get("portfolio_values_eur") or []
     return {"dates": [dates[i] for i in idx], "port": [nav[i] for i in idx],
+            "value": [values[i] for i in idx] if len(values) == len(dates) else None,
             "bench": [bench[i] for i in idx] if bench and len(bench) == len(dates) else None,
             "cash_uv": [pat["uv"][i] for i in idx] if pat.get("uv") else None,
             "cash_pct": [pat["cash_pct"][i] for i in idx] if pat.get("cash_pct") else None,
@@ -209,6 +211,23 @@ def curve(nav: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         return None
     rebase = lambda xs: [round(100 * x / xs[0], 2) for x in xs] if xs and xs[0] else None
     return {"dates": nav["dates"], "port": rebase(nav["port"]), "bench": rebase(nav["bench"])}
+
+
+def spark(nav: Optional[Dict[str, Any]]) -> Optional[List[float]]:
+    """El valor de la cartera en euros sesión a sesión (con las aportaciones), para la miniatura de la tarjeta."""
+    if not nav or not nav.get("value") or len(nav["value"]) < 2:
+        return None
+    return [round(v) for v in nav["value"]]
+
+
+def period_curves(portfolio_service, db, start: datetime.date, end: datetime.date, key: str) -> Dict[str, Any]:
+    """«curve» y «spark» del semanal y el mensual (sin IA, con los datos ya en caché del Rendimiento). Si falla, {}."""
+    try:
+        nav = nav_window(portfolio_service, db, start, end)
+        return {"curve": curve(nav), "spark": spark(nav)}
+    except Exception:
+        logger.exception("Informe %s: sin la serie del Rendimiento", key)
+        return {}   # sin las claves: backfill_sections lo reintenta en la pasada siguiente
 
 
 def risk(nav: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -338,6 +357,26 @@ def decision_results(df: pd.DataFrame, txs: List[Dict[str, Any]], assets: Dict[s
     bad = [pick(o) for o in reversed(scored) if dr.result_for_you(o) < 0][:top]
     buys = [o for o in scored if o["type"] == "BUY"]
     return {"best": good, "worst": bad, "n_buys": len(buys), "buys_beat": sum(1 for o in buys if o["review"]["excess"] > 0)}
+
+
+def exit_declines(db, df: pd.DataFrame, start: str, end: str) -> List[Dict[str, Any]]:
+    """Los «No lo hago» del plan de salida del periodo (exit_plan_log), con su porqué y lo que hizo la acción desde ese día
+    hasta el cierre del periodo (si se guardó el precio de entonces): para ver si saltarte el plan te salió bien."""
+    from app.application.services.exit_plan_service import LOG_KEY
+    from app.infrastructure.db.models import DBAsset
+    out = []
+    for a in db.query(DBAsset).all():
+        for e in (a.data or {}).get(LOG_KEY) or []:
+            if not start <= (e.get("date") or "") <= end:
+                continue
+            after = None
+            col = df[a.ticker].dropna() if not df.empty and a.ticker in df.columns else None
+            if e.get("price") and col is not None:
+                col = col[col.index <= pd.Timestamp(end)]
+                after = 100 * (float(col.iloc[-1]) / e["price"] - 1) if len(col) else None
+            out.append({"ticker": a.ticker, "date": e["date"], "text": e.get("text"), "reason": e.get("reason"),
+                        "ratio": e.get("ratio"), "after_pct": after})
+    return sorted(out, key=lambda x: x["date"])
 
 
 def theses_close(db, start: str, end: str) -> List[Dict[str, Any]]:
@@ -500,6 +539,8 @@ def build(db, p: Dict[str, Any], portfolio_service, now: Optional[datetime.datet
         "watchlist": watchlist_zone(db, start, end), "insiders": insider_buys(open_now + watch, start, end),
         "benchmark": BENCHMARK_NAME, "ai": None,
     }
+    if p["kind"] in ("W", "M"):   # la curva (rentabilidad frente al S&P 500) y el valor sesión a sesión
+        report.update(period_curves(portfolio_service, db, since, p["end"], p["key"]))
     if p["kind"] in ("Y", "Q"):   # balance: peor caída y cómo cambió la cartera; en el anual, tus decisiones y tesis
         try:
             nav = nav_window(portfolio_service, db, since, p["end"])
@@ -513,7 +554,8 @@ def build(db, p: Dict[str, Any], portfolio_service, now: Optional[datetime.datet
                      ("sectors", lambda: sectors((report["performance"] or {}).get("pnl_by_ticker"), assets)),
                      ("shift", lambda: portfolio_shift(df, txs, splits, since, p["end"]) if not df.empty else None),
                      ("decision_results", lambda: decision_results(df, txs, assets, splits, start, end) if not df.empty else None),
-                     ("theses_close", lambda: theses_close(db, start, end) if p["kind"] == "Y" else None)):
+                     ("theses_close", lambda: theses_close(db, start, end) if p["kind"] == "Y" else None),
+                     ("exits", lambda: exit_declines(db, df, start, end))):
             try:
                 report[k] = f()
             except Exception:
@@ -597,6 +639,12 @@ def backfill_sections(db, portfolio_service) -> int:
                 or v.get("since") != (since.isoformat() if since > p["start"] else v.get("since")))
     rows = [r for r in db.query(DBSetting).filter(DBSetting.key.like(KEY_PREFIX + "%")).all()
             if isinstance(r.value, dict) and r.value.get("kind") in KINDS and r.value.get("start") and stale(r.value)]
+    wm = [r for r in db.query(DBSetting).filter(DBSetting.key.like(KEY_PREFIX + "%")).all()
+          if isinstance(r.value, dict) and r.value.get("kind") in ("W", "M") and r.value.get("start") and "curve" not in r.value]
+    for r in wm:   # semanales y mensuales sin la curva: solo se añade (no se rehace nada más)
+        p = period(r.value["kind"], datetime.date.fromisoformat(r.value["start"]))
+        r.value = {**r.value, **period_curves(portfolio_service, db, study_start(db, p), p["end"], r.value.get("key", ""))}
+        flag_modified(r, "value")
     for r in rows:
         p = period(r.value["kind"], datetime.date.fromisoformat(r.value["start"]))
         fresh = build(db, p, portfolio_service)
@@ -604,7 +652,7 @@ def backfill_sections(db, portfolio_service) -> int:
         r.value = {**fresh, **keep}
         flag_modified(r, "value")
     db.commit()
-    return len(rows)
+    return len(rows) + len(wm)
 
 
 def generate_due() -> int:
@@ -918,7 +966,7 @@ def notices(db, now: Optional[datetime.datetime] = None) -> List[Dict[str, Any]]
             what = {"Q": "Revisión trimestral", "Y": "Carta anual"}.get(r["kind"]) if r.get("has_ai") else None
             out.append({"key": f"informes|att|report|{r['key']}|", "ticker": None, "kind": "report",
                         "text": f"{what + ' lista' if what else 'Informe ' + KINDS[r['kind']].lower() + ' listo'} · {r['label']}{perf}",
-                        "href": f"/portfolio#informes-{r['key']}"})
+                        "href": f"/informes?key={r['key']}"})
     return out
 
 
@@ -952,6 +1000,13 @@ SCHEMA_Q = """{"headline": "una frase con lo esencial del trimestre",
   "portfolio": ["2 a 4 puntos sobre la cartera en conjunto: concentración, roles frente a sus bandas, dilución o recompras"],
   "decisions": ["2 o 3 puntos sobre tus decisiones del trimestre y cómo van (si hay porqués anotados, úsalos)"],
   "review": ["2 a 4 cosas concretas que revisar el próximo trimestre"]}"""
+LESSONS_SCHEMA = """,
+  "lessons_applied": [{"lesson": "título exacto de una lección del decálogo", "ticker": "…", "note": "una frase: cómo se ve en esta cartera, a favor o en contra"}],
+  "lesson_proposals": [{"title": "regla corta", "body": "dos líneas con los datos que la sostienen", "origin": "error|acierto"}]}"""
+LESSONS_HEAD = ("\nDecálogo del inversor (sus lecciones fijas; hipótesis = un solo caso, confirmada = varios): {lessons}\n"
+                "Con lo que ves en los datos, en lessons_applied cita solo las lecciones del decálogo que de verdad se vean en esta cartera "
+                "(a favor o en contra), con su empresa; vacío si ninguna. En lesson_proposals, como mucho 2 lecciones nuevas y solo si los "
+                "datos las sostienen con claridad y no están ya en el decálogo; vacío si no. Las propuestas las valida el inversor.\n")
 
 SCHEMA_Y = """{"headline": "una frase con lo esencial del año",
   "summary": "un párrafo (4-6 frases) con el balance del año, como la carta anual a uno mismo",
@@ -1076,7 +1131,8 @@ def waiting_entries(db, txs: List[Dict[str, Any]], start: str, end: str, limit: 
     return {"entries": entries, "notes_moves": moves}
 
 
-def ai_prompt(report: Dict[str, Any], context: Optional[Dict[str, Any]] = None, previous_goals: Optional[str] = None) -> str:
+def ai_prompt(report: Dict[str, Any], context: Optional[Dict[str, Any]] = None, previous_goals: Optional[str] = None,
+              lessons: Optional[List[Dict[str, str]]] = None) -> str:
     import json
     slim = {k: report.get(k) for k in ("label", "since", "performance", "flows", "dividends", "decisions", "theses", "news", "watchlist",
                                        "insiders", "months", "agenda", "drawdown", "risk", "cash", "inaction", "gains", "sectors",
@@ -1085,11 +1141,13 @@ def ai_prompt(report: Dict[str, Any], context: Optional[Dict[str, Any]] = None, 
         slim["performance"] = {k: v for k, v in slim["performance"].items() if k != "pnl_by_ticker"}
     data = json.dumps({**slim, **(context or {})}, ensure_ascii=False, default=str)[:40000]
     head = PROMPT_HEAD.format(kind=KINDS[report["kind"]].lower(), label=report["label"], benchmark=report.get("benchmark"), data=data)
+    extra = LESSONS_HEAD.format(lessons=json.dumps(lessons, ensure_ascii=False)) if lessons else ""
+    ending = (lambda schema: schema[:-1].rstrip() + LESSONS_SCHEMA) if lessons else (lambda schema: schema)
     if report["kind"] == "Q":
-        return head + SCHEMA_Q
+        return head + extra + ending(SCHEMA_Q)
     if report["kind"] == "Y":
         goals = f"\nObjetivos que el inversor se puso para este año: {previous_goals}\n" if previous_goals else ""
-        return head + goals + SCHEMA_Y
+        return head + goals + extra + ending(SCHEMA_Y)
     return head + SCHEMA_M
 
 
@@ -1104,7 +1162,9 @@ def ai_comment(db, key: str) -> Dict[str, Any]:
         raise ValueError("Informe no encontrado")
     context = _ai_context(db, report) if report["kind"] in PRO_KINDS else None
     previous = load(db, f"Y{int(report['start'][:4]) - 1}") if report["kind"] == "Y" else None
-    prompt = ai_prompt(report, context, (previous or {}).get("goals"))
+    from app.application.services import lessons_service
+    decalogue = lessons_service.decalogue(db) if report["kind"] in PRO_KINDS else None
+    prompt = ai_prompt(report, context, (previous or {}).get("goals"), decalogue)
 
     def call(client, model):
         with llm_usage.track_usage(f"report-{key}"):
@@ -1139,6 +1199,16 @@ def ai_comment(db, key: str) -> Dict[str, Any]:
         out.update(points=lists("points"), watch=lists("watch"))
     report["ai"] = out
     save(db, report)
+    if decalogue and report["kind"] in PRO_KINDS:   # lo de las lecciones, después: si falla, el informe ya pagado queda guardado
+        try:
+            applied = [f"{x['lesson']} ({x.get('ticker') or '—'}): {x.get('note') or ''}".strip() for x in data.get("lessons_applied") or []
+                       if isinstance(x, dict) and x.get("lesson")]
+            lessons_service.add_proposals(db, data.get("lesson_proposals"))   # pendientes: las acepta el usuario
+            if applied:
+                out["lessons_applied"] = applied
+                save(db, report)
+        except Exception as e:
+            logger.warning("Lecciones del informe %s: %s", key, str(e)[:120])
     return out
 
 

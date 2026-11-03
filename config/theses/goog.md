@@ -755,6 +755,8 @@ La pregunta es:
 
 ---
 
+> **Actualización Q3 2026.** Q3 2026: Cloud $30,7B (+103%) con margen operativo del 36,2% y backlog de $561B (algo más del 55% a 24 meses). Las ventas de sistemas TPU (~100 clientes, entre ellos Anthropic, Apple y Meta) son «a meaningful contributor» y la dirección espera un «meaningful ramp» en 2027. Aviso de presión en el margen por capacidad alquilada a terceros.
+
 ### 3.9 Capital allocation
 
 #### Buybacks
@@ -1241,6 +1243,8 @@ Dos o más años de deterioro sin evidencia de retorno sobre capex sí serían p
 
 ---
 
+> **Actualización Q3 2026.** Q3 2026: Search crece +12% (desde +17%) y la dirección admite que el crecimiento de AI Mode «had an impact because of the lower monetization». Es la fase 3 de la cadena (2.3): Google monetiza peor parte de la intención. No hay sustitución de tráfico: las consultas crecen al mayor ritmo en 5 años y el TAC se mantiene en el 20,0%.
+
 ### 8.2 AI capex destruye retorno sobre capital
 
 **Impacto:** material.
@@ -1331,6 +1335,22 @@ Incluso si el negocio crece, la acción puede rendir poco si:
 Esto es especialmente importante en una empresa que el mercado puede valorar a múltiplos elevados.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila. Completa 8.1–8.7 con la regulación concreta y los riesgos que faltaban.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | **La IA sustituye la función económica de Search** (8.1) | Media-alta | Muy alto | Search <8% dos trimestres; TAC >22%; visitas a ChatGPT >15% de las de Google; la dirección cita menor monetización por la IA | KPIs *Search*, *TAC*, *ChatGPT ÷ Google* |
+> | **El capex de IA no genera retorno** (8.2, 8.3) | Media | Muy alto | ROIC incremental <10% dos años; capex/ingresos >45%; D&A creciendo más que el beneficio operativo | KPIs *ROIC incremental* (kill switch) y *Capex/revenue* |
+> | **Acuerdo con Apple (Safari)**: unos $20.000 M al año según el juicio, casi todo margen | Media | Alto | Apelaciones que prohíban los pagos por la posición por defecto; Apple pone otro buscador o su propia IA por defecto | Radar; TAC |
+> | **Remedios del juicio de Search (DOJ)** (8.5): el fallo de septiembre de 2025 prohibió la exclusividad, obligó a compartir datos y permitió mantener Chrome y los pagos | Media | Medio | Las apelaciones endurecen los remedios | Radar |
+> | **Juicio de AdTech** (8.5): posible venta de AdX | Media | Bajo-medio (Network apenas crece) | Fallo de remedios estructurales | Radar |
+> | **UE (DMA) y multas** (8.5) | Media | Medio | Remedios que cambien los resultados de búsqueda en la UE; multas grandes | Radar |
+> | **YouTube frente a TikTok y la tele conectada** | Media | Medio | Publicidad de YouTube <5% dos trimestres | Pregunta maestra |
+> | **Dilución y financiación** (8.6): sin recompras, emisión de acciones, deuda y preferentes para pagar el capex | Alta | Medio | Acciones > +2% anual; nuevas emisiones sin retorno visible | KPI *FCF por acción* |
+> | **Participaciones (SpaceX, Anthropic) distorsionan el BPA** | Alta | Bajo (contable) | Ganancias o pérdidas no realizadas grandes en un trimestre | Regla: juzgar con beneficio operativo y FCF |
+> | **Other Bets/Waymo** queman caja sin escalar | Media | Bajo | Pérdida >$10.000 M al año sin crecimiento de viajes | Radar |
+> | **Valoración** (8.7): el múltiplo comprime con el FCF deprimido | Media | Medio | PER >27x sobre el BPA sin participaciones | Valoración por múltiplos (9) |
 
 ## 9. VALORACIÓN
 
@@ -1767,6 +1787,23 @@ el margen de seguridad es mucho menor.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Probabilidades por escenario y valoración por múltiplos.
+> 
+> | Escenario | Prob. | Valor razonable hoy |
+> |---|---|---|
+> | Bear | 25% | $220–280 |
+> | Base | 55% | $300–380 |
+> | Bull | 20% | $430–550+ |
+> 
+> **Cuándo está barata o cara** (PER sobre el BPA del año siguiente **sin ganancias ni pérdidas de participaciones**; mientras dure el ciclo de capex el P/FCF actual no sirve y el FCF normalizado solo se usa en los escenarios):
+> 
+> | Zona | PER | Lectura |
+> |---|---|---|
+> | Barata | <18x | Margen de seguridad incluso en el Bear (Search 4–6%) |
+> | Razonable | 18–23x | Se paga el caso Base; la zona central de la tesis (18) cae aquí |
+> | Cara | 23–27x | Exige que la IA refuerce Search y que el capex rinda pronto |
+> | Muy cara | >27x | Exige el Bull |
+
 ## 10. SENSIBILIDAD
 
 ### Sensibilidad conceptual 2036
@@ -1864,6 +1901,16 @@ El Base debe poder funcionar sin necesitarlo.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cómo se sigue cada opción (ninguna entra en la valoración):
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Waymo | Radar; pérdida de Other Bets |
+> | TPU vendidas a terceros | Crecimiento y margen de Cloud |
+> | Gemini y suscripciones | Línea Subscriptions, platforms & devices |
+> | Isomorphic, cuántica | Radar |
+> | Participaciones (SpaceX, Anthropic) | Solo como valor contable |
+
 ## 13. CATALIZADORES
 
 ### 13.1 Normalización del capex
@@ -1913,6 +1960,17 @@ Eso puede aumentar FCF/share incluso si FCF total crece moderadamente.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Cuándo | Qué | Qué mirar |
+> |---|---|---|
+> | Principios de febrero 2027 | Resultados Q4 2026 y guía de capex 2027 | Search; cuánto sube el capex; si vuelven las recompras |
+> | Finales de abril 2027 | Resultados Q1 2027 | Search, TAC y backlog |
+> | Mayo 2027 | Google I/O | Anuncios en AI Mode y AI Overviews; agentes de compra |
+> | 2026–2027 | Waymo fuera de EE. UU. | Viajes, pérdida de Other Bets |
+> | 2027 | Rampa de ventas de TPU a terceros | Margen de Cloud |
+> | Sin fecha | Apelaciones del juicio de Search, remedios de AdTech, DMA | Pagos a Apple; venta de AdX |
+
 ## 14. DASHBOARD MAESTRO
 
 | Hipótesis | KPI | Último dato relevante | Estado |
@@ -1951,6 +2009,22 @@ El motivo es importante:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando reducido a 9 KPIs: solo entra lo que mueve la tesis, tiene cifra y fuente cada trimestre (o mes) y no repite a otro.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Search & Other YoY | Economía de Search (H1) | ≥12% / <8% | **Kill switch** (con TAC, ChatGPT y Services) |
+> | TAC / publicidad | ¿Paga más Google por conservar el tráfico? | ≤21% / >23% | Adelantado |
+> | Visitas chatgpt.com ÷ google.com | Fase de sustitución (H4), mensual (Similarweb) | ≤8% / >15% | Adelantado |
+> | Cloud YoY | Segunda máquina económica (H2) | >25% / <15% | Resultado |
+> | Margen operativo de Cloud | Que el crecimiento deje beneficio | ≥30% / <20% | Resultado |
+> | Backlog de Cloud (trimestral) | Adelanta Cloud | ≥5% / cae | Adelantado |
+> | Capex / revenue | Intensidad de la inversión (H3) | ≤30% / >45% | Resultado |
+> | ROIC incremental | Hipótesis crítica (H3) | ≥15% / <10% dos años | **Kill switch** |
+> | FCF por acción YoY | Lo que llega al accionista (H5), recoge la dilución | ≥10% / <0% | Resultado final |
+> 
+> Salen del cuadro de mando: intención monetizable (la miden ahora Search, TAC y ChatGPT ÷ Google), margen de Services (lo recoge el TAC), FCF y D&A (los recogen el FCF por acción y el ROIC), SBC, acciones, recompras y deuda (se leen en el FCF por acción y en la matriz de riesgos). Los clics de pago y el CPC ya no se publican.
+
 ## 15. REGLAS DE ACTUALIZACIÓN
 
 ### La tesis se fortalece si:
@@ -1985,6 +2059,15 @@ El motivo es importante:
 **AI provoca una pérdida estructural de la relación económica de Search + Cloud/AI no genera retornos suficientes para compensarlo.**
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles:
+> 
+> 1. **Search <8% dos trimestres seguidos**, y además **TAC >22% o visitas a ChatGPT ÷ Google subiendo**, y además **Google Services <8%** → WEAKENING. Si además Cloud/IA no compensa → BROKEN.
+> 2. **ROIC incremental <10%** dos años seguidos.
+> 
+> **Transformación frente a pérdida.** Si Search cae porque la intención se monetiza en otras superficies de Google (app Gemini, anuncios en AI Mode, compras con agentes, suscripciones), la tesis no se rompe: cambia. Se reescribe H1 («Google monetiza la intención, en Search o en la IA») y probablemente bajan el margen y el múltiplo justo, porque suscripciones y Cloud tienen menos margen que Search. Se rompe si la intención se va fuera de Google (TAC y ChatGPT ÷ Google suben) o si Google Services en conjunto deja de crecer. Alphabet no publica los ingresos de Gemini por separado: la compensación se mide con Google Services y la línea de suscripciones. La prueba tiene que estar en las cifras, no en el discurso de la dirección.
+> 
+> Los resultados de cada trimestre se analizan en su revisión (pestaña Resultados) y solo se añaden al documento si cambian algo importante.
 
 ## 16. QUÉ EVIDENCIA FAVORECE A BULL Y BEAR
 

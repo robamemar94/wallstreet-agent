@@ -29,6 +29,7 @@ router = APIRouter(tags=["Watchlist"])
 NOTE_KEY = "watchlist_note"
 # «Mi precio»: un precio de compra puesto a mano, aparte de la valoración. Avisa al alcanzarlo y pide revisarlo cada 90 días
 MY_PRICE_KEY, MY_PRICE_REVIEW_DAYS = "my_buy_price", 90
+MY_PRICE_EXPIRE_DAYS = 180   # sin revisar tanto tiempo, deja «Precio objetivo» y pasa a «Universo» (no se borra)
 MY_PRICE_LOG_KEY = "my_buy_price_log"   # [{date, price}] cada vez que pones, cambias o quitas (None) tu precio: para los informes
 # Cercanía al precio de compra: caída necesaria para llegar a él (como la antigua página de Oportunidades)
 NEAR_PCT, WATCH_PCT = 15, 30
@@ -74,22 +75,36 @@ def my_price(ticker: str, d: Dict[str, Any], price: Optional[float], today: Opti
     except ValueError:
         age = None
     return {"price": buy, "set_at": set_at, "drop": drop, "hit": drop is not None and drop <= 0,
-            "age_days": age, "review_due": age is not None and age >= MY_PRICE_REVIEW_DAYS}
+            "age_days": age, "review_due": age is not None and age >= MY_PRICE_REVIEW_DAYS,
+            "expired": age is not None and age >= MY_PRICE_EXPIRE_DAYS}
+
+
+def next_results_date(ticker: str, company: str) -> Optional[Dict[str, Any]]:
+    """Próxima presentación de resultados {date, days}: la misma que la Agenda (Yahoo o la fecha buscada y guardada;
+    nunca llama a la IA). None si no hay fecha."""
+    from app.application.services import results_calendar, thesis_review_service
+    try:
+        info = thesis_review_service._earnings_info(ticker) or {}
+        nxt = results_calendar.next_results(ticker, company, info.get("next"), info.get("next_time"))
+        when = date.fromisoformat(nxt["date"][:10]) if nxt and nxt.get("date") else None
+    except Exception:
+        return None
+    if not when or when < date.today():
+        return None
+    return {"date": when.isoformat(), "days": (when - date.today()).days}
 
 
 def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAssetRepository,
                    held: Set[str], benchmark: str, weights: Optional[Dict[str, float]] = None) -> List[Dict[str, Any]]:
-    """Watchlist = añadidas a mano + Tier 1 (favoritas) + las de las listas que sigues, con la valoración base
-    de su ficha al precio de hoy. Además, las de la cartera con «Mi precio» para ampliar (solo_mine: salen solo en ese
-    filtro). Un solo histórico de precios da el precio, la variación del día, la distancia al máximo de 52 semanas y el monitor."""
+    """Watchlist = Tier 1 + Tier 2 + las de las listas que sigues + las que tienen «Mi precio» (también las de cartera,
+    para ampliar) + las añadidas a mano, con la valoración base de su ficha al precio de hoy. Un solo histórico de precios da el precio, la variación del día, la distancia al máximo de 52 semanas y el monitor."""
     from app.application.services import tier_service
     manual = {i["ticker"]: i for i in repo.list_items()}
     auto = asset_repo.get_watch_candidates()
     themes = tier_service.themes_by_ticker(asset_repo.db)
     favs = {a.ticker for a in asset_repo.db.query(DBAsset.ticker).filter(DBAsset.is_favorite.is_(True)).all()}
     muted = tier_service.muted_tickers(asset_repo.db)
-    held_mine = {t for t in held - set(manual) - set(auto) if (asset_repo.get_asset_data(t).get(MY_PRICE_KEY) or {}).get("price")}
-    tickers = sorted(set(manual) | set(auto) | held_mine)
+    tickers = sorted(set(manual) | set(auto))
     data = {t: asset_repo.get_asset_data(t) for t in tickers}
     try:
         df = pm.download_history(tickers + [benchmark]) if tickers else None
@@ -108,8 +123,9 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
         price = st["price"] if st else None
         info = auto.get(t) or {}
         tier = tier_service.tier_of(t in favs, d, t in held)
+        mine = my_price(t, d, price)
         origins = [o for o, on in (("manual", t in manual), ("tier1", tier == "1"), ("tier2", tier == "2"),
-                                   ("lista", bool(info.get("themes")))) if on]
+                                   ("lista", bool(info.get("themes"))), ("mine", bool(mine))) if on]
         val = bv.live(t, d, price)
         group, drop = proximity(val, price)
         stale = bv.staleness(val["inputs"], fetch_reported_dates(t)) if val else None
@@ -117,21 +133,29 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
         added_price = item.get("added_price")
         if added_price:
             added_price = added_price / split_service.factor_since(split_service.fetch_splits(t), item.get("added_at"))
+        nxt = next_results_date(t, d.get("company_name") or t)
         return {"ticker": t, "name": d.get("company_name") or t, "cur": get_currency_symbol(d.get("currency", "USD"), t), "dec": price_decimals(d.get("currency")),
-                "price": price, "held": t in held, "only_mine": t in held_mine, "weight": (weights or {}).get(t), "origins": origins, "tier": tier, "themes": [th["name"] for th in themes.get(t, []) if th["watch"] and not th["muted"]],
+                "price": price, "held": t in held, "weight": (weights or {}).get(t), "origins": origins, "tier": tier, "themes": [th["name"] for th in themes.get(t, []) if th["watch"] and not th["muted"]],
                 "silent": t in muted, "muted_self": bool(d.get(tier_service.MUTE_KEY)), "role": d.get("portfolio_role"), "note": d.get(NOTE_KEY) or "", "stats": st,
                 # solo si su mercado ha abierto hoy; si no, la última sesión va en el título
                 "day_pct": (st.get("change") or {}).get("1d") if st and st.get("date") == today else None,
                 "last_session": st.get("date") if st else None, "last_day_pct": (st.get("change") or {}).get("1d") if st else None,
-                "from_high_pct": st.get("from_high_pct") if st else None,
+                "from_high_pct": st.get("from_high_pct") if st else None, "next": nxt,
                 "added_at": item.get("added_at"), "added_price": added_price,
-                "val": val, "group": group, "drop_pct": drop, "stale": stale, "mine": my_price(t, d, price),
+                "val": val, "group": group, "drop_pct": drop, "stale": stale, "mine": mine,
+                # pestaña «Precio objetivo»: con tu precio y revisado hace menos de MY_PRICE_EXPIRE_DAYS
+                "mira": bool(mine and not mine["expired"]),
                 # supuestos de la valoración frente a lo real: solo se enseña si son optimistas
                 "reality_warn": vr.warning(vr.for_ticker(t, d), "PER" if val["metric"] == "eps" else "P/FCF") if val else None}
 
     with ThreadPoolExecutor(max_workers=8) as pool:   # la métrica TTM (si no está en caché) se descarga por empresa
         rows = list(pool.map(row, tickers))
-    return sorted(rows, key=lambda r: (r["drop_pct"] is None, r["drop_pct"] if r["drop_pct"] is not None else 0))
+    # primero las de «Precio objetivo», por lo que falta hasta tu precio; después «Universo», por distancia a compra
+    def order(r):
+        if r["mira"]:
+            return (0, r["mine"]["drop"] is None, r["mine"]["drop"] or 0)
+        return (1, r["drop_pct"] is None, r["drop_pct"] if r["drop_pct"] is not None else 0)
+    return sorted(rows, key=order)
 
 
 @router.get("/watchlist", response_class=HTMLResponse)
@@ -172,7 +196,7 @@ def watchlist_attention(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             out.append({"prio": 0, "type": "mi_precio", "ticker": r["ticker"], "ref": f"{m['price']:.4f}", "href": f"/ticker/{r['ticker']}",
                         "text": f"{'Ampliar: c' if r['held'] else 'C'}otiza a {es(r['price'], 2)}, bajo tu precio {what} ({es(m['price'], 2)})"})
         if m["review_due"]:
-            out.append({"prio": 2, "type": "mi_precio_revisar", "ticker": r["ticker"], "ref": m["set_at"], "href": "/watchlist?distancia=mine",
+            out.append({"prio": 2, "type": "mi_precio_revisar", "ticker": r["ticker"], "ref": m["set_at"], "href": "/watchlist#objetivo",
                         "text": f"Revisar tu precio {'para ampliar' if r['held'] else 'de compra'} ({es(m['price'], 2)}), fijado hace {m['age_days']} días"})
     for r in fresh:   # el año corregido a mano ya tiene dato real: la corrección ha dejado de aplicarse
         a = r["val"]["anchor"]
@@ -261,11 +285,15 @@ def add_to_watchlist(
     payload: WatchlistAdd,
     repo: SqlAlchemyWatchlistRepository = Depends(get_watchlist_repository),
     asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository),
+    db_session: Session = Depends(get_db),
 ):
+    """Añadir = pasarla a Tier 2 (vigilancia). Solo si aún no está en tu base de datos se apunta «a mano»."""
+    from app.application.services import tier_service
     ticker = payload.ticker.strip().upper()
     if not ticker:
         raise HTTPException(status_code=400, detail="Indica un ticker")
-    if repo.get_by_ticker(ticker):
+    asset = db_session.query(DBAsset).filter(DBAsset.ticker == ticker).first()
+    if repo.get_by_ticker(ticker) or (asset and tier_service.tier_of(asset.is_favorite, asset.data) in ("1", "2")):
         raise HTTPException(status_code=400, detail=f"{ticker} ya está en la watchlist")
     ensure_prices_cached([ticker], asset_repo)
     p = _price(ticker)
@@ -273,6 +301,9 @@ def add_to_watchlist(
         raise HTTPException(status_code=400, detail=f"No hay cotización para {ticker}: revisa el ticker (p. ej. ASML.AS, LIFCO-B.ST)")
     if (payload.note or "").strip():
         asset_repo.save_asset_data(ticker, NOTE_KEY, payload.note.strip())
+    if asset:
+        tier_service.set_tier(db_session, ticker, "2")
+        return {"status": "success", "tier": "2"}
     return {"status": "success", "item": repo.add_item(ticker, p["price"])}
 
 
@@ -309,10 +340,19 @@ def update_my_price(
 
 
 @router.delete("/api/watchlist/{ticker}")
-def remove_from_watchlist(ticker: str, repo: SqlAlchemyWatchlistRepository = Depends(get_watchlist_repository)):
-    """Quita la marca «a mano»; si es favorita sigue en la watchlist."""
-    if not repo.delete_item(ticker.upper()):
-        raise HTTPException(status_code=404, detail="No está añadida a mano en la watchlist")
+def remove_from_watchlist(ticker: str, repo: SqlAlchemyWatchlistRepository = Depends(get_watchlist_repository),
+                          db_session: Session = Depends(get_db)):
+    """Quitar = bajarla de Tier 2 a Tier 3 (sigue con agenda y resultados) y quitar la marca «a mano» si la tenía.
+    Si es Tier 1, de una lista que sigues o tiene «Mi precio», sigue en la watchlist."""
+    from app.application.services import tier_service
+    t = ticker.upper()
+    asset = db_session.query(DBAsset).filter(DBAsset.ticker == t).first()
+    tier = tier_service.tier_of(asset.is_favorite, asset.data) if asset else None
+    manual = repo.delete_item(t)
+    if tier != "2" and not manual:
+        raise HTTPException(status_code=404, detail="No es Tier 2 ni está añadida a mano")
+    if asset and tier in ("2", None):   # Tier 2 o añadida a mano sin nivel: pasa a Tier 3 (agenda y resultados)
+        tier_service.set_tier(db_session, t, "seg")
     return {"status": "success"}
 
 

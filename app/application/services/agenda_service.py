@@ -64,6 +64,14 @@ def week_done(today: datetime.date, reported: List[Dict[str, Any]],
     return sorted(items, key=lambda i: (i["date"], i["kind"] != "results", i["ticker"]))
 
 
+def calendar_week(today: datetime.date, items: List[Dict[str, Any]], weeks_ahead: int = 0) -> List[Dict[str, Any]]:
+    """Lo de upcoming_items que cae en la semana natural (lunes a domingo): la de hoy (desde hoy) o la que viene
+    (weeks_ahead=1). Para la portada, que separa «Esta semana» de «La próxima» en lugar de 7 días corridos."""
+    monday = today - datetime.timedelta(days=today.weekday()) + datetime.timedelta(weeks=weeks_ahead)
+    start, end = max(monday, today), monday + datetime.timedelta(days=6)
+    return [i for i in items if start <= i["date"] <= end]
+
+
 def group_transactions(transactions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Una línea por empresa y sentido (compra / venta): acciones en total, precio medio ponderado, cuántas operaciones
     y entre qué fechas. La más reciente primero."""

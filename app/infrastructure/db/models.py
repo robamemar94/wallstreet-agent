@@ -217,6 +217,7 @@ class DBThesisNews(Base):
     date = Column(String, nullable=True)             # fecha de la noticia
     title = Column(String, nullable=False)
     url = Column(String, nullable=True)
+    source = Column(String, nullable=True)           # medio (Reuters, Seeking Alpha…)
     step = Column(Integer, nullable=True)            # paso del cuadro de mando afectado (1..n)
     step_name = Column(String, nullable=True)
     impact = Column(String, nullable=True)           # 'positive', 'negative', 'neutral'
@@ -309,3 +310,45 @@ class DBCompanyNote(Base):
     text = Column(String, nullable=False)
     created_at = Column(String, nullable=False)
     updated_at = Column(String, nullable=True)
+
+
+class DBLesson(Base):
+    """Lección de inversión (Diario → Lecciones): una regla corta, de dónde sale y a qué empresas sirve de ejemplo."""
+    __tablename__ = "lessons"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    title = Column(String, nullable=False)                          # la regla, en una frase
+    body = Column(String, nullable=True)                            # dos o tres líneas que la explican
+    source = Column(String, nullable=False, default="mia")          # mia | historia | inversor | ia
+    source_name = Column(String, nullable=True)                     # p. ej. «Buffett»
+    origin = Column(String, nullable=False, default="error")        # error | acierto
+    status = Column(String, nullable=False, default="hipotesis")    # hipotesis (1 ejemplo) | confirmada (varios)
+    pinned = Column(Boolean, nullable=False, default=False)         # en el decálogo
+    proposed = Column(Boolean, nullable=False, default=False)       # propuesta de la IA, pendiente de que la aceptes
+    created_at = Column(String, nullable=False)
+    updated_at = Column(String, nullable=True)
+
+
+class DBDiscarded(Base):
+    """Empresa que decidiste no comprar, con el precio de ese día para ver después si acertaste (Diario → Descartadas)."""
+    __tablename__ = "discarded_companies"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    ticker = Column(String, nullable=False, index=True)
+    date = Column(String, nullable=False)                           # el día en que la descartas (AAAA-MM-DD)
+    price = Column(Float, nullable=False)                           # cierre de ese día (ajustado), en la moneda de la empresa
+    currency = Column(String, nullable=True)
+    index_price = Column(Float, nullable=True)                      # cierre del S&P 500 (SPY) ese día: el seguimiento no depende del histórico de 18 meses
+    reason = Column(String, nullable=True)
+    created_at = Column(String, nullable=False)
+
+
+class DBLessonExample(Base):
+    """Empresa que ilustra una lección, con una línea de por qué."""
+    __tablename__ = "lesson_examples"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    lesson_id = Column(Integer, ForeignKey("lessons.id", ondelete="CASCADE"), nullable=False, index=True)
+    ticker = Column(String, nullable=False, index=True)
+    note = Column(String, nullable=True)
+    created_at = Column(String, nullable=False)

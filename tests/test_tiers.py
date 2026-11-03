@@ -84,16 +84,17 @@ def test_mute_theme_and_company():
 
 
 def test_followed_outside_watchlist():
-    """Tier 2 y 3 fuera de la watchlist: entran en caídas y movimientos raros; una silenciada, no."""
+    """Tier 3 fuera de la watchlist: entra en caídas y movimientos raros; una silenciada, no. El Tier 2 ya está dentro."""
     from app.infrastructure.db.database import SessionLocal
     from app.infrastructure.db.models import DBAsset, DBCompanyList, DBPortfolioItem, DBWatchlistItem
     db = SessionLocal()
     held = {p.ticker for p in db.query(DBPortfolioItem).all() if (p.shares or 0) > 0}
     manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
     in_lists = {a.ticker for lst in db.query(DBCompanyList).all() for a in lst.assets}
-    a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists and not x.is_favorite)
-    ts.set_tier(db, a.ticker, "2")
-    assert ts.followed_outside_watchlist(db).get(a.ticker) == "2"
+    a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists and not x.is_favorite
+             and not ((x.data or {}).get("my_buy_price") or {}).get("price"))
+    ts.set_tier(db, a.ticker, "2")                                      # Tier 2: entra en la watchlist
+    assert a.ticker in ts.watch_candidates(db) and a.ticker not in ts.followed_outside_watchlist(db)
     ts.set_tier(db, a.ticker, "seg")
     assert ts.followed_outside_watchlist(db).get(a.ticker) == "seg"
     ts.set_muted(db, a.ticker, True)
@@ -114,7 +115,8 @@ def test_list_enters_watchlist_only_when_followed():
     held = {p.ticker for p in db.query(DBPortfolioItem).all() if (p.shares or 0) > 0}
     manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
     in_lists = {a.ticker for lst in db.query(DBCompanyList).all() for a in lst.assets}
-    a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists and not x.is_favorite)
+    a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists
+             and ts.tier_of(x.is_favorite, x.data) not in ("1", "2") and not ((x.data or {}).get("my_buy_price") or {}).get("price"))
     repo = SqlAlchemyAssetRepository(db)
     lst = repo.create_company_list("Lista sin seguir prueba", None)
     repo.add_ticker_to_list(lst.id, a.ticker)
@@ -124,3 +126,114 @@ def test_list_enters_watchlist_only_when_followed():
     assert r.status_code == 200 and r.json()["watch"] is True
     db.expire_all()
     assert ts.watch_candidates(db)[a.ticker]["themes"] == ["Lista sin seguir prueba"]
+
+
+def test_my_price_enters_watchlist():
+    """Poner «Mi precio» la mete en la watchlist aunque no tenga nivel; quitarlo la saca."""
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.db.models import DBAsset, DBCompanyList, DBPortfolioItem, DBWatchlistItem
+    from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+    db = SessionLocal()
+    held = {p.ticker for p in db.query(DBPortfolioItem).all() if (p.shares or 0) > 0}
+    manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
+    in_lists = {a.ticker for lst in db.query(DBCompanyList).all() for a in lst.assets}
+    a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists
+             and ts.tier_of(x.is_favorite, x.data) not in ("1", "2") and not ((x.data or {}).get("my_buy_price") or {}).get("price"))
+    repo = SqlAlchemyAssetRepository(db)
+    assert a.ticker not in ts.watch_candidates(db)
+    repo.save_asset_data(a.ticker, "my_buy_price", {"price": 1.0, "set_at": "2026-10-01"})
+    db.expire_all()
+    assert a.ticker in ts.watch_candidates(db)
+    repo.save_asset_data(a.ticker, "my_buy_price", None)
+    db.expire_all()
+    assert a.ticker not in ts.watch_candidates(db)
+
+
+def test_my_price_expiry():
+    """«Mi precio»: revisar a los 90 días y fuera del punto de mira a los 180 (sin borrarlo)."""
+    from datetime import date
+    from unittest.mock import patch
+    from app.interfaces.views.watchlist_views import my_price
+    d = {"my_buy_price": {"price": 10.0, "set_at": "2026-01-01"}}
+    with patch("app.application.services.split_service.fetch_splits", return_value=[]):   # sin internet
+        m = my_price("ZZZ", d, 12.0, today=date(2026, 3, 1))
+        assert not m["review_due"] and not m["expired"]
+        m = my_price("ZZZ", d, 12.0, today=date(2026, 4, 15))
+        assert m["review_due"] and not m["expired"]
+        m = my_price("ZZZ", d, 12.0, today=date(2026, 7, 1))
+        assert m["review_due"] and m["expired"]
+
+
+def _free_asset(db, rejected=False):
+    """Una empresa sin nivel, sin lista, sin «Mi precio», que no está en cartera ni añadida a mano (descartada o no)."""
+    from app.infrastructure.db.models import DBAsset, DBCompanyList, DBPortfolioItem, DBWatchlistItem
+    held = {p.ticker for p in db.query(DBPortfolioItem).all() if (p.shares or 0) > 0}
+    manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
+    in_lists = {a.ticker for lst in db.query(DBCompanyList).all() for a in lst.assets}
+    return next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists
+                and ts.tier_of(x.is_favorite, x.data) not in ("1", "2") and not ((x.data or {}).get("my_buy_price") or {}).get("price")
+                and ((x.data or {}).get("status") == "REJECTED") == rejected)
+
+
+def test_add_and_remove_watchlist():
+    """Añadir una empresa de la base de datos = Tier 2 (sin marca a mano); quitarla = Tier 3; quitar otra vez = 404."""
+    from unittest.mock import patch
+    from fastapi.testclient import TestClient
+    from main import app
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.db.models import DBAsset, DBWatchlistItem
+    db = SessionLocal()
+    t = _free_asset(db).ticker
+    c = TestClient(app)
+    with patch("app.interfaces.views.watchlist_views.ensure_prices_cached"), \
+         patch("app.interfaces.views.watchlist_views._price", return_value={"price": 10.0}):
+        r = c.post("/api/watchlist", json={"ticker": t})
+    assert r.status_code == 200 and r.json()["tier"] == "2"
+    db.expire_all()
+    a = db.query(DBAsset).filter(DBAsset.ticker == t).first()
+    assert ts.tier_of(a.is_favorite, a.data) == "2" and not db.query(DBWatchlistItem).filter_by(ticker=t).first()
+    assert c.delete(f"/api/watchlist/{t}").status_code == 200
+    db.expire_all()
+    a = db.query(DBAsset).filter(DBAsset.ticker == t).first()
+    assert ts.tier_of(a.is_favorite, a.data) == "seg"
+    assert c.delete(f"/api/watchlist/{t}").status_code == 404
+
+
+def test_mira_movers():
+    """«En mira»: solo «Mi precio» vigente (sin las caducadas), de la más cercana a la más lejana, con su grupo."""
+    from datetime import date, timedelta
+    from unittest.mock import patch
+    from app.interfaces.views.market_views import mira_movers
+    today = date.today()
+    data = {"A": {"my_buy_price": {"price": 9.0, "set_at": today.isoformat()}},
+            "B": {"my_buy_price": {"price": 11.0, "set_at": today.isoformat()}},
+            "C": {"my_buy_price": {"price": 9.5, "set_at": (today - timedelta(days=200)).isoformat()}},
+            "D": {}}
+
+    class Repo:
+        def get_asset_data(self, t):
+            return data[t]
+    movers = [{"name": t, "price": 10.0} for t in data]
+    with patch("app.application.services.split_service.fetch_splits", return_value=[]):
+        rows = mira_movers(movers, Repo(), held={"B"})
+    assert [r["name"] for r in rows] == ["B", "A"]
+    assert rows[0]["group"] == "zona" and rows[0]["held"] and rows[1]["group"] == "cerca"
+
+
+def test_remove_rejected_goes_back_to_rejected():
+    """Una descartada que se añade y se quita vuelve a quedarse sin nivel (sigue descartada), no pasa a Tier 3."""
+    from unittest.mock import patch
+    from fastapi.testclient import TestClient
+    from main import app
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.db.models import DBAsset
+    db = SessionLocal()
+    t = _free_asset(db, rejected=True).ticker
+    c = TestClient(app)
+    with patch("app.interfaces.views.watchlist_views.ensure_prices_cached"), \
+         patch("app.interfaces.views.watchlist_views._price", return_value={"price": 10.0}):
+        assert c.post("/api/watchlist", json={"ticker": t}).status_code == 200
+    assert c.delete(f"/api/watchlist/{t}").status_code == 200
+    db.expire_all()
+    a = db.query(DBAsset).filter(DBAsset.ticker == t).first()
+    assert ts.tier_of(a.is_favorite, a.data) is None and a.data.get("status") == "REJECTED"

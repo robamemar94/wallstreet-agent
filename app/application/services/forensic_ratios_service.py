@@ -280,6 +280,28 @@ def _nopat(f: _Fin, i: int) -> Optional[float]:
     return None if ebit is None else ebit * (1 - min(max(tax if tax is not None else 0.25, 0.0), 0.5))
 
 
+ACQUIRER_GOODWILL = 0.30   # fondo de comercio + intangibles por encima del 30% del capital: ROIC tangible
+
+
+def roic_history(struct: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """{ejercicio: ROIC} de los ejercicios completos. En las compradoras (fondo de comercio e intangibles > 30% del
+    capital invertido) va el ROIC tangible: el del capital con fondo de comercio las hunde aunque el negocio sea bueno.
+    Con capital tangible casi nulo, se divide por el 10 % del total (un ROIC muy alto, que el que lo usa limita)."""
+    if not struct or not struct.get("years"):
+        return {}
+    f = _Fin(struct)
+    out = {}
+    for i in _full_idx(f):
+        ic, nopat = _invested(f, i), _nopat(f, i)
+        if not ic or ic <= 0 or nopat is None:
+            continue
+        tangible = _invested(f, i, True)
+        if tangible is not None and (ic - tangible) > ACQUIRER_GOODWILL * ic:
+            ic = max(tangible, 0.1 * ic)
+        out[str(f.years[i])] = nopat / ic
+    return out
+
+
 MIN_REINVESTMENT = 0.10   # ROIIC solo si el capital invertido creció al menos un 10%: con menos, el cociente es ruido
 
 

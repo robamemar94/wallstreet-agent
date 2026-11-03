@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+from functools import lru_cache
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,26 @@ def ensure_logo(ticker: str) -> Optional[str]:
     with open(path, "wb") as f:
         f.write(data)
     return path
+
+
+@lru_cache(maxsize=256)
+def _is_light(path: str, mtime: float) -> bool:
+    from PIL import Image
+    try:
+        px = list(Image.open(path).convert("RGBA").getdata())
+    except Exception:
+        return False
+    solid = [p for p in px if p[3] > 128]
+    if not solid or sum(1 for p in px if p[3] < 30) / len(px) < 0.3:   # sin transparencia: ya trae su propio fondo
+        return False
+    return sum(0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] for p in solid) / len(solid) > 200
+
+
+def is_light(ticker: str) -> bool:
+    """¿Es un logo claro sobre fondo transparente (p. ej. el de Uber, en blanco)? Sobre un fondo blanco no se vería:
+    hay que ponerle uno oscuro."""
+    path = logo_path(ticker)
+    return os.path.exists(path) and _is_light(path, os.path.getmtime(path))
 
 
 def save_upload(ticker: str, content: bytes) -> str:

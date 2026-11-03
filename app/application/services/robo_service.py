@@ -433,6 +433,77 @@ def compare(rows: List[Dict[str, Any]], annual: Optional[Dict[str, Any]] = None,
     return {"months": months, "robo": robo, "index": index, "port": port}
 
 
+_index_daily_cache: Dict[str, Any] = {"at": 0.0, "closes": None}
+
+
+def _index_daily(since: datetime.date):
+    """Cierre diario del MSCI World en euros desde `since` (pandas.Series). Sin internet: None."""
+    c = _index_daily_cache["closes"]
+    if c is not None and time.time() - _index_daily_cache["at"] < INDEX_TTL and len(c) and c.index[0].date() <= since:
+        return c
+    try:
+        import yfinance as yf
+        h = yf.Ticker(INDEX_PROXY).history(start=(since - datetime.timedelta(days=10)).isoformat())["Close"].dropna()
+        h.index = h.index.tz_localize(None).normalize()
+    except Exception:
+        return None
+    _index_daily_cache.update(at=time.time(), closes=h)
+    return h
+
+
+def daily(data: Dict[str, Any], rows: List[Dict[str, Any]], today: Optional[datetime.date] = None, days: int = 95,
+          perf_dates: Optional[List[str]] = None, perf_uv: Optional[List[float]] = None) -> Dict[str, Any]:
+    """Los últimos `days` días, sesión a sesión (para 1S · 1M · 3M): valor y aportado, estimados desde el fin de mes
+    anterior (el de la serie mensual, o una foto posterior) con los liquidativos; y en % el robo (la cesta, sin
+    aportaciones), el MSCI World en euros y la cartera de acciones."""
+    today = today or datetime.date.today()
+    start = today - datetime.timedelta(days=days)
+    funds = [f for f in data["funds"] if f.get("weight")]
+    navs = _nav_series(funds, start - datetime.timedelta(days=40)) if funds else {}
+    if not funds or not all(navs.get(f["yahoo"]) is not None for f in funds):
+        return {"dates": []}
+    # cada fin de mes de la serie hace de foto, salvo que haya una real más reciente
+    snaps = sorted([{"date": _month_end(r["month"]).isoformat(), "value": r["value"], "invested": r["invested"]}
+                    for r in rows if _month_end(r["month"]) < today] + data["snapshots"], key=lambda s: s["date"])
+    contribs = all_contributions(data, today)
+    dates = sorted({d.date() for f in funds for d in navs[f["yahoo"]].index if start <= d.date() <= today})
+    cash_w = max(0.0, 1.0 - sum(f["weight"] for f in funds))
+
+    def growth(frm: datetime.date, to: datetime.date) -> Optional[float]:
+        """Lo que ha hecho la cesta entre dos días (1 = nada), como en `estimate`."""
+        g = cash_w
+        for f in funds:
+            a, b = _nav_on(navs[f["yahoo"]], frm), _nav_on(navs[f["yahoo"]], to)
+            if not a or not b:
+                return None
+            g += f["weight"] * b / a
+        return g
+
+    idx = _index_daily(dates[0]) if dates else None
+    out: Dict[str, Any] = {"dates": [], "value": [], "invested": [], "robo": [], "index": [], "port": []}
+    for d in dates:
+        prev = [s for s in snaps if s["date"] <= d.isoformat()]
+        if not prev:
+            continue
+        snap, g = prev[-1], growth(dates[0], d)
+        g0 = growth(datetime.date.fromisoformat(snap["date"]), d)
+        if g is None or g0 is None:
+            continue
+        adds = [c for c in contribs if snap["date"] < c["date"] <= d.isoformat()]
+        value = snap["value"] * g0
+        for c in adds:
+            value += c["amount"] * (growth(datetime.date.fromisoformat(c["date"]), d) or 1.0)
+        out["dates"].append(d.isoformat())
+        out["value"].append(round(value, 2))
+        out["invested"].append(round(snap["invested"] + sum(c["amount"] for c in adds), 2))
+        out["robo"].append(round(100 * g, 4))
+        iv = _nav_on(idx, d) if idx is not None else None
+        out["index"].append(round(iv, 4) if iv else None)
+        pv = [v for pd_, v in zip(perf_dates or [], perf_uv or []) if pd_ <= d.isoformat() and v is not None]
+        out["port"].append(pv[-1] if pv else None)
+    return out
+
+
 def fund_details(data: Dict[str, Any], value: float, today: Optional[datetime.date] = None) -> Dict[str, Any]:
     """Cada fondo: peso, valor aproximado en €, variación del liquidativo (1M, 3M, YTD, 1A) y su curva de un año
     (semanal); y la exposición de la cesta por zonas."""

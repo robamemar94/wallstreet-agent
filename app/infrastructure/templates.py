@@ -1,3 +1,4 @@
+import re
 from fastapi.templating import Jinja2Templates
 
 templates = Jinja2Templates(directory="templates")
@@ -32,6 +33,34 @@ templates.env.globals["format_euro"] = format_euro
 templates.env.globals["num"] = num
 templates.env.globals["clean_ticker"] = clean_ticker
 
+_LEGAL_SUFFIX = re.compile(
+    r"[\s,]+(?:inc|incorporated|corp|corporation|co|company|limited|ltd|llc|plc|sa|s\.?\s*a|ag|n\.?\s*v|nv|s\.?\s*e|se|ab|as|a/s|asa|"
+    r"oyj|s\.?\s*p\.?\s*a|gmbh|kgaa|aktiengesellschaft|s\.?\s*a\.?\s*b\.?\s*de\s*c\.?\s*v|\(publ\.?\)|"
+    r"holdings?|soci[eé]t[eé]\s.+)\.?$", re.I)
+
+# Excepciones de la Actividad del día, por ticker, para nombres que aun sin forma jurídica siguen largos (vacío: bastan las reglas)
+NOMBRES_CORTOS: dict[str, str] = {}
+
+
+def short_name(name: str, ticker: str = "") -> str:
+    """Nombre de empresa para la Actividad del día: el de `NOMBRES_CORTOS` si el ticker está, y si no, el suyo sin el «The»
+    inicial ni la forma jurídica del final («Mader Group Limited» → «Mader Group»)."""
+    if ticker in NOMBRES_CORTOS:
+        return NOMBRES_CORTOS[ticker]
+    if not name or not isinstance(name, str):
+        return name
+    out = name.strip()
+    if out[:4].lower() == "the " and len(out) > 4:
+        out = out[4:]
+    while True:
+        cut = re.sub(r"(?:[\s,&]+|\s+and)$", "", _LEGAL_SUFFIX.sub("", out), flags=re.I)   # y lo que queda colgando («AG & Co. KGaA» → «AG &»; «Eli Lilly and Company» → «Eli Lilly and»)
+        if cut == out or not cut:
+            return out
+        out = cut
+
+
+templates.env.globals["short_name"] = short_name
+
 
 def session_label(last_date) -> str:
     """Nombre corto de la última sesión de un mercado que aún no ha abierto hoy («ayer», «vie», «10/10»)."""
@@ -50,6 +79,21 @@ def session_label(last_date) -> str:
 templates.env.globals["session_label"] = session_label
 
 
+def fecha_es(d) -> str:
+    """'2026-10-23…' → '23/10/26' (vacío si no hay fecha)."""
+    d = str(d or "")
+    return f"{d[8:10]}/{d[5:7]}/{d[2:4]}" if len(d) >= 10 and d[4] == "-" else d
+
+
+def hoy_iso() -> str:
+    import datetime
+    return datetime.date.today().isoformat()
+
+
+templates.env.filters["fecha"] = fecha_es
+templates.env.globals["hoy_iso"] = hoy_iso
+
+
 def ext_quote(ticker):
     """Pre-market / post-market de un valor de EE. UU. que aún no ha abierto hoy (o None): para stale_pill(ext=…)."""
     from app.interfaces.views.market_views import ext_quote as quote
@@ -57,28 +101,22 @@ def ext_quote(ticker):
 
 
 templates.env.globals["ext_quote"] = ext_quote
-EXT_BIG_PCT = 1.5
-templates.env.globals["EXT_BIG_PCT"] = EXT_BIG_PCT   # pre/post-market: desde ±1,5 % se enseña el valor, destacado (si no, solo el icono); en Actividad del día, también decide qué valores con pre-market se ven sin abrir su mercado
+EXT_BIG_PCT = 1.0
+templates.env.globals["EXT_BIG_PCT"] = EXT_BIG_PCT
+EXT_MIN_PCT, EXT_STRONG_PCT = 1.0, 3.0   # pre/post-market en las tablas: sale desde ±1 %; en gris y, desde ±3 %, en color y negrita
+templates.env.globals["EXT_MIN_PCT"] = EXT_MIN_PCT
+templates.env.globals["EXT_STRONG_PCT"] = EXT_STRONG_PCT
 
 
-def ext_lead(m) -> bool:
-    """Actividad del día: aún no ha abierto y su pre-market es grande → ese precio es la cifra principal de la fila.
-    El post-market no: corrige una sesión ya cerrada, que sigue siendo la cifra principal."""
-    ext = m.get("ext") or {}
-    return bool(m.get("not_open") and ext.get("kind") == "pre" and ext.get("pct") and ext.get("price")
-                and abs(ext["pct"]) >= EXT_BIG_PCT)
+def ext_col(ticker):
+    """El pre/post-market de la columna «Pre/Post» de las tablas (ext_live desde ±EXT_MIN_PCT), o None. Uno u otro según la
+    hora: el pre-market hasta que abre, el post-market desde el cierre hasta el pre-market siguiente (también el de hoy)."""
+    from app.interfaces.views.market_views import ext_live
+    e = ext_live(ticker)
+    return e if e and e.get("pct") and abs(e["pct"]) >= EXT_MIN_PCT else None
 
 
-def mover_values(m) -> dict:
-    """La cifra principal de una fila de la Actividad del día: el pre/post-market (ext_lead) o su sesión."""
-    if ext_lead(m):
-        ext = m["ext"]
-        return {"price": ext["price"], "chg": ext["price"] - m["price"], "pct": ext["pct"]}
-    return {"price": m.get("price"), "chg": m.get("change_abs") or 0, "pct": m.get("pct") or 0}
-
-
-templates.env.globals["ext_lead"] = ext_lead
-templates.env.globals["mover_values"] = mover_values
+templates.env.globals["ext_col"] = ext_col
 
 
 def _zone_cuts():
@@ -140,3 +178,4 @@ def _ready_to_accept_count():
 
 # empresas analizadas sin aceptar ni nivel: el número de «BBDD» en el menú
 templates.env.globals["ready_to_accept_count"] = _ready_to_accept_count
+templates.env.filters["clean_ticker"] = clean_ticker

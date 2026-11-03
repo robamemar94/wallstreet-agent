@@ -1,5 +1,5 @@
-{# Agenda de la portada (la pide index.html a /portada/agenda) como plan, en dos pestañas sin scroll: «Esta semana»,
-   día a día, y «30 días», por fecha; en cada una, tu cartera (resultados y dividendos) separada de lo que sigues
+{# Agenda de la portada (la pide index.html a /portada/agenda) como plan, en tres pestañas sin scroll: «Esta semana»
+   (de hoy al domingo) y «La próxima» (de lunes a domingo), día a día, y «30 días», por semanas; en cada una, tu cartera (resultados y dividendos) separada de lo que sigues
    (resultados). En la semana, cada día es una línea (recortada si no cabe; entera al pasar el ratón); en 30 días, una línea
    por semana con «+N más» (al pasar el ratón, todas). En «Esta semana», lo ya pasado desde el lunes va resumido y apagado
    junto al título de cada bloque (done_line). #}
@@ -46,15 +46,17 @@
 {% endmacro %}
 <div class="card h-100" id="agendaPlan">
     <div class="card-header bg-transparent fw-bold d-flex align-items-center gap-2">
-        <span><i class="bi bi-calendar-week me-1"></i>Agenda</span>
+        <span class="text-nowrap"><i class="bi bi-calendar-week me-1"></i>Agenda</span>
         {% if dates_pending %}<button type="button" class="btn btn-sm btn-outline-secondary ap-find" data-ap-find
             title="{{ dates_pending|length }} sin fecha cerca ({{ dates_pending|join(', ') }}). Una sola consulta a la IA"><i class="bi bi-search me-1"></i>{{ dates_pending|length }} fechas</button>{% endif %}
         <div class="btn-group btn-group-sm ms-auto ap-tabs" role="group" aria-label="Periodo">
             <button type="button" class="btn btn-outline-secondary active" data-ap="semana">Esta semana</button>
+            {% set n = (agenda.proxima.upcoming + other.proxima.upcoming)|length %}<button type="button" class="btn btn-outline-secondary" data-ap="proxima" title="Semana que viene, de lunes a domingo{{ ' · ' ~ n ~ ' presentan resultados' if n }}">Próxima</button>
             <button type="button" class="btn btn-outline-secondary" data-ap="mes">30 días</button>
         </div>
     </div>
-    <div class="card-body small ap-body" data-ap-pane="semana">{{ plan(agenda.semana, other.semana, 'esta semana') }}</div>
+    <div class="card-body small ap-body" data-ap-pane="semana">{{ plan(agenda.esta, other.esta, 'esta semana') }}</div>
+    <div class="card-body small ap-body d-none" data-ap-pane="proxima">{{ plan(agenda.proxima, other.proxima, 'la semana que viene') }}</div>
     <div class="card-body small ap-body d-none" data-ap-pane="mes">
         <div class="ap-sub"><i class="bi bi-briefcase me-1"></i>Tu cartera</div>
         {{ by_week(weeks_mine, 'Nada de tu cartera en 30 días.') }}

@@ -40,6 +40,8 @@
 - **Últimos resultados analizados:** Q2 FY2027, trimestre terminado el 26/07/2026
 - **Cotización de referencia utilizada:** ~225 USD
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Esta tabla queda sustituida por el cuadro de mando de 9 KPIs de 13.6 (Actualización 29/10/2026).
+
 ## 0. Resumen ejecutivo
 
 NVIDIA está evolucionando desde un líder de GPUs para AI hacia una plataforma completa de infraestructura de computación AI: GPU, CPU, networking, interconexión, sistemas y software. La tesis no depende simplemente de que la AI crezca, sino de que NVIDIA conserve una posición económicamente dominante dentro de la infraestructura AI y capture una parte elevada del valor creado.
@@ -67,6 +69,16 @@ TAM y runway dependen de la expansión estructural de la computación AI, infere
 La estrategia Rubin amplía el alcance de NVIDIA desde el acelerador hacia una arquitectura completa: Rubin GPU, Vera CPU, NVLink, ConnectX, BlueField, Spectrum, Groq 3 LPX, sistemas y software.
 
 La tesis económica es que NVIDIA puede aumentar su wallet share: pasar de vender principalmente aceleradores a capturar una mayor proporción del gasto total de una AI factory.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración) y cómo se siguen:
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Robótica y automoción | Línea «Automotive & Robotics» del comunicado |
+> | CPU Vera independiente | Comentarios de la dirección y guía |
+> | Software (AI Enterprise, DGX Cloud) | Comentarios de la dirección |
+> | IA soberana | Peso en Data Center según la call |
+> | Inferencia especializada y AI-RAN | Radar |
 
 ## 2. Moat, competencia y disrupción
 
@@ -197,6 +209,21 @@ Principio de seguimiento: management aporta información, pero los KPIs y la evi
 | Pérdida tecnológica | Thesis breaker | Dos generaciones con desventaja económica sostenida |
 | FCF/share se estanca | Thesis breaker | Estancamiento estructural pese a crecimiento del mercado |
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | **ASICs propios** (TPU vendida a terceros, Trainium, MTIA, chips de OpenAI/Anthropic) | Media | Alto | Brecha Data Center − capex < −10 pp; anuncios de grandes despliegues | KPI *Brecha* (kill switch); radar |
+> | **Gira el capex de IA** (los clientes no ven retorno) | Media | Muy alto | Capex de hyperscalers <15% o guías del año siguiente a la baja | KPI *Capex de hyperscalers*; resultados de los hyperscalers |
+> | **Financiación circular**: garantías a NeoClouds, participaciones y compromisos con clientes | Media | Medio-alto | Garantías o participaciones crecen más que el FCF | 10-Q; pregunta maestra |
+> | **Memoria y suministro** (coste de HBM, cuellos de TSMC/CoWoS) | Alta | Medio | Margen bruto <71% | KPI *Margen bruto* |
+> | **AMD** | Media | Medio | Contratos grandes de MI450 o sucesores | Radar; pregunta maestra |
+> | **Concentración de clientes** | Media | Alto | Clientes >10% suman más del 55% | KPI *Peso de los clientes >10%* |
+> | **Inventario y giro del ciclo** | Media | Alto | Días de inventario >160 o subiendo dos trimestres | KPI *Días de inventario* |
+> | **China y control de exportaciones** | Media | Bajo-medio (fuera de la guía) | Nuevas reglas o licencias | Radar |
+> | **Taiwán/TSMC** | Baja | Extremo | Tensión geopolítica | Radar |
+> | **Portabilidad de CUDA** (Triton, JAX) | Baja | Alto | Adopción de alternativas por los grandes clientes | Pregunta maestra |
+
 ## 9. Valoración
 
 Base utilizada: H1 FY27 FCF de ~$69,9B, anualizado ≈ $139,8B. Con ~24,34B acciones, FCF/share anualizado ≈ $5,74. A ~$225 por acción, el múltiplo sobre FCF anualizado es ≈39x.
@@ -208,6 +235,26 @@ Base utilizada: H1 FY27 FCF de ~$69,9B, anualizado ≈ $139,8B. Con ~24,34B acci
 | Bull | 20% | 35x | ~$1.245 | ~18,7% |
 
 Estos escenarios no son previsiones. Sirven para estudiar la sensibilidad del retorno de la acción a crecimiento de FCF/share y múltiplo terminal. La valoración debe actualizarse con cada trimestre.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenarios con probabilidad (se añade un bajista severo) y valoración por múltiplos.
+> 
+> | Escenario | Prob. | FCF/share CAGR | Múltiplo terminal | Precio 2036 |
+> |---|---|---|---|---|
+> | Bajista severo (el capex de IA gira, los ASICs ganan, margen bruto <65%) | 10% | 3% | 15x | $116 |
+> | Bear | 25% | 8% | 22x | $273 |
+> | Base | 45% | 15% | 30x | $697 |
+> | Bull | 20% | 20% | 35x | $1.245 |
+> 
+> **Cuándo está barata o cara** (PER sobre el BPA de los próximos 12 meses):
+> 
+> | Zona | PER | Lectura |
+> |---|---|---|
+> | Barata | <18x | Descuenta un giro del ciclo |
+> | Razonable | 18–26x | Se paga un crecimiento que se normaliza hacia el caso Base |
+> | Cara | 26–34x | Exige el Base sin giro del ciclo |
+> | Muy cara | >34x | Exige el Bull |
+> 
+> **Salvedad:** si los KPIs adelantados (capex de hyperscalers, inventario, brecha) están en rojo, un PER bajo indica beneficio de pico de ciclo, no una acción barata; contrastar con precio/FCF de 12 meses. A 29/10/2026, con el consenso de BPA de FY2027 y FY2028, cotiza en torno a **15x: zona barata**, porque el mercado descuenta un pico de ciclo (≈41x el FCF de 12 meses).
 
 ## 10. Dashboard NVIDIA
 
@@ -224,6 +271,8 @@ Estos escenarios no son previsiones. Sirven para estudiar la sensibilidad del re
 | SBC / FCF + share count | Dilución |
 | Hyperscaler capex / AI ROI | Demanda futura |
 | CUDA switching cost | Durabilidad del moat |
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El cuadro de mando vigente es el de 13.6 (Actualización 29/10/2026): 9 KPIs publicados o calculables, 3 adelantados y 3 kill switches.
 
 ## 11. Estado de la tesis
 
@@ -311,6 +360,8 @@ El cuadro de mando es parte integral de la tesis. No es una colección de métri
 
 No añadiremos KPIs por disponibilidad de datos ni eliminaremos KPIs porque sean incómodos. El conjunto cambia solo si cambia la tesis, aparece una nueva variable económicamente material o una métrica deja de aportar capacidad real para entender, demostrar, refutar, valorar o monitorizar.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Solo entran en el cuadro de mando métricas que NVIDIA publica o que se calculan con sus cuentas, con cifra cada trimestre. La cuota de aceleradores y de ASICs (fuentes sectoriales de baja confianza) y el coste por token (sin dato fiable) pasan a las preguntas maestras (14) y a la matriz de riesgos (8): sirven de contexto, no de semáforo.
+
 ### 13.6 Umbrales operativos del dashboard
 
 El objetivo no es fijar objetivos arbitrarios. Cada KPI debe tener, cuando sea económicamente defendible, un rango verde, un rango amarillo y un nivel rojo. Los umbrales se revisarán solo cuando cambie la economía del negocio, la estructura competitiva o la tesis.
@@ -328,9 +379,33 @@ El objetivo no es fijar objetivos arbitrarios. Cada KPI debe tener, cuando sea e
 | SBC / FCF | Actualizar | <15–20% | 20–30% | >30% sostenido | H7 |
 | Hyperscaler capex growth | Actualizar | >15% | 5–15% | <5% + demanda debilitándose | H1 |
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 9 KPIs, 3 de ellos adelantados. Sustituye a las tablas anteriores.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Crecimiento de Data Center | Demanda estructural (H1) | >25% / <10% | Resultado |
+> | Capex de hyperscalers | Demanda futura | >15% / <5% | Adelantado |
+> | Brecha Data Center − capex de hyperscalers | ¿El gasto llega a NVIDIA o a ASICs? (H4) | ≥0 / < −20 pp | **Kill switch** · adelantado |
+> | Días de inventario | Giro del ciclo | <120 / >160 días | Adelantado |
+> | Peso de los clientes >10% | Concentración | <40% / >55% | Adelantado |
+> | Margen bruto | Poder de precio (H2/H4/H6) | ≥72% / <65% | **Kill switch** |
+> | Networking | Wallet share (H5) | >20% / <10% | Resultado |
+> | FCF por acción YoY (12 meses) | Llega al accionista (H7) | ≥15% / <0% | **Kill switch** |
+> | Dilución | Acciones (H7) | ≤0% / >2% | Resultado |
+> 
+> Los umbrales de inventario y concentración son provisionales: se calibran con el 10-Q de Q2 FY27 en la próxima revisión. SBC/FCF se sigue calculando solo, sin puntuar.
+
 ### 13.7 Regla de interpretación
 
 Un KPI rojo no rompe automáticamente la tesis. Primero se comprueba la cadena KPI → mecanismo económico → hipótesis → impacto en FCF/share → valoración. Un rojo aislado puede ser un headwind; varios KPIs relacionados en rojo y una confirmación del mecanismo pueden llevar el estado a Weakening o Broken.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles (sustituyen al FCF/share CAGR, inflado por la base de FY23, y al coste por token, sin dato):
+> 
+> 1. **Margen bruto GAAP <65%** dos trimestres seguidos, sin contar cargos puntuales de inventario.
+> 2. **Brecha Data Center − capex de hyperscalers < −20 pp** tres trimestres seguidos con el capex aún por encima del +10%: los clientes gastan, pero no en NVIDIA.
+> 3. **FCF por acción de 12 meses por debajo de un año antes** cuatro trimestres seguidos.
+> 
+> Uno en rojo pasa la tesis a WATCH; dos, a WEAKENING.
 
 ## 14. Preguntas maestras para la próxima actualización
 
@@ -353,3 +428,17 @@ Un KPI rojo no rompe automáticamente la tesis. Primero se comprueba la cadena K
 ¿Qué evidencia nueva favorece la narrativa principal y cuál favorece la contra-narrativa?
 
 **Nota metodológica:** Los datos de resultados y valoración incluidos aquí corresponden al análisis realizado para esta tesis. Las cifras de valoración son escenarios y no predicciones. En cada actualización deberán sustituirse por los datos más recientes y contrastarse con fuentes primarias.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Cuándo | Qué | Qué mirar |
+> |---|---|---|
+> | ~17/11/2026 | Resultados Q3 FY27 | Peso de Rubin, margen bruto frente a la guía, guía del Q4 |
+> | Principios de enero 2027 | CES | Robótica, PC con IA |
+> | Finales de enero 2027 | Guías de capex 2027 de los hyperscalers | KPI capex y brecha |
+> | Finales de febrero 2027 | Resultados Q4 FY27 | Margen bruto en el suelo de la guía; perspectivas de FY28 |
+> | Mediados de marzo 2027 | GTC | Hoja de ruta (Rubin Ultra, Feynman) |
+> | ~Abril 2027 | Ronda de MLPerf | Coste por token frente a TPU/Trainium |
+> | Finales de mayo 2027 | Resultados Q1 FY28 | Inventario y concentración |
+> | Junio 2027 | Computex | Sistemas y socios |
+

@@ -4,44 +4,83 @@
     {% set ov = overview or {} %}
     {% macro sgn(v, d=2) %}{{ '+' if v and v > 0 }}{{ num(v, d) }}{% endmacro %}
     {% macro cls(v) %}{{ 'text-success' if v and v > 0 else ('text-danger' if v and v < 0 else 'text-muted') }}{% endmacro %}
-    <a href="/mercado#centro" class="res-attention text-decoration-none">
-      <i class="bi bi-bell me-1"></i><b class="text-nowrap">Requiere atención</b><span class="res-att-items" title="{{ (ov.cuts|length ~ ' recortes de previsiones: ' ~ ov.cuts|join(', ') ~ '. ') if ov.cuts }}{{ (ov.theses|length ~ ' tesis no intactas: ' ~ ov.theses|map(attribute='ticker')|join(', ') ~ '. ') if ov.theses }}{{ (ov.drops|length ~ ' caen más de un 30 % desde su máximo: ' ~ ov.drops|map(attribute='ticker')|join(', ') ~ '.') if ov.drops }}">
-      {% if ov.cuts %}<span class="ms-3"><span class="text-danger fw-bold">{{ ov.cuts|length }}</span> recorte{{ 's' if ov.cuts|length > 1 }} de previsiones ({% for t in ov.cuts %}{{ clean_ticker(t) }}{{ ', ' if not loop.last }}{% endfor %})</span>{% endif %}
-      {% for verdict, items in ov.theses|groupby('verdict') %}<span class="ms-3"><span class="{{ 'text-danger' if verdict in ('ROTA', 'DEBILITADA') else 'text-warning' }} fw-bold">{{ items|length }}</span> tesis {{ {'ROTA': 'rota', 'DEBILITADA': 'debilitada', 'VIGILANCIA': 'en vigilancia'}[verdict] }}{{ 's' if items|length > 1 and verdict != 'VIGILANCIA' }} ({% for t in items %}{{ clean_ticker(t.ticker) }}{{ ', ' if not loop.last }}{% endfor %})</span>{% endfor %}
-      {% if ov.drops %}<span class="ms-3"><span class="text-danger fw-bold">{{ ov.drops|length }}</span> cae{{ 'n' if ov.drops|length > 1 }} más de un {{ 30 }} % desde su máximo ({% for d in ov.drops %}{{ clean_ticker(d.ticker) }} {{ num(d.pct, 0) }} %{{ ', ' if not loop.last }}{% endfor %})</span>{% endif %}
-      {% if not ov.cuts and not ov.theses and not ov.drops %}<span class="ms-3 text-muted">Nada de tus posiciones</span>{% endif %}</span>
-      <span class="ms-auto small text-nowrap ps-3">Centro de mando →</span>
-    </a>
+    {% macro go(group, label) %}<a href="#{{ group }}" class="ms-auto text-decoration-none" onclick="event.preventDefault(); document.querySelector('[data-pf-group={{ group }}]').click();">{{ label }} →</a>{% endmacro %}
+    {# Franja superior: avisos (campana) y lo que viene (calendario). Cada chip abre su propio detalle. #}
+    {% macro chip(tone, text, items, pop_title, peek) %}<span class="res-chip-wrap"><button type="button" class="res-chip" data-res-pop><b class="{{ tone }}">{{ text[0] }}</b> {{ text[1] }} <span class="res-peek" data-all="{{ peek|join(',') }}">{{ peek|join(', ') }}</span></button>
+      <div class="res-pop"><div class="res-pop-h">{{ pop_title }}</div>{{ caller() }}</div></span>{% endmacro %}
+    {% set vlabel = {'ROTA': 'tesis rota', 'DEBILITADA': 'tesis debilitada', 'VIGILANCIA': 'tesis en vigilancia'} %}
+    <div class="res-top">
+      <span class="res-top-g"><i class="bi bi-calendar-event me-1 text-muted" title="Próximos 30 días"></i>
+        {% if ov.results %}{% call chip('text-warning', [ov.results|length, 'resultado' ~ ('s' if ov.results|length > 1)], ov.results, 'Resultados · próximos 30 días', ov.results|map(attribute='ticker')|map('clean_ticker')|list) %}
+          {% for r in ov.results %}<a class="res-pop-r" href="/portfolio/ticker/{{ r.ticker }}"><b>{{ clean_ticker(r.ticker) }}</b><span class="text-muted">{{ r.date[8:10] }}/{{ r.date[5:7] }}{{ ' · hoy' if r.days == 0 else (' · mañana' if r.days == 1 else ' · en ' ~ r.days ~ ' días') }}</span></a>{% endfor %}{% endcall %}{% endif %}
+        {% if ov.payments %}{% call chip('text-success', [ov.payments|length, 'cobro' ~ ('s' if ov.payments|length > 1)], ov.payments, 'Cobros · próximos 30 días', ov.payments|map(attribute='ticker')|map('clean_ticker')|list) %}
+          {% for e in ov.payments %}<a class="res-pop-r" href="/portfolio/ticker/{{ e.ticker }}"><b>{{ clean_ticker(e.ticker) }}</b><span class="text-muted">≈{{ num(e.gross_eur, 0) }} € · {{ e.date.strftime('%d/%m') }}{{ ' (est.)' if e.estimated }}</span></a>{% endfor %}{% endcall %}{% endif %}
+        {% if not ov.results and not ov.payments %}<span class="text-muted small">Nada en 30 días</span>{% endif %}
+      </span>
+      <span class="res-top-g"><i class="bi bi-bell me-1 {{ 'text-warning' if ov.cuts or ov.theses or ov.drops else 'text-muted' }}" title="Avisos de tus posiciones"></i>
+        {% if ov.cuts %}{% call chip('text-danger', [ov.cuts|length, 'recorte' ~ ('s' if ov.cuts|length > 1) ~ ' de previsiones'], ov.cuts, 'Recortes de previsiones', ov.cuts|map('clean_ticker')|list) %}
+          {% for t in ov.cuts %}<a class="res-pop-r" href="/ticker/{{ t }}#directivos"><b>{{ clean_ticker(t) }}</b><span class="text-muted">BPA a 90 días</span></a>{% endfor %}{% endcall %}{% endif %}
+        {% for verdict, items in ov.theses|groupby('verdict') %}{% call chip('text-danger' if verdict in ('ROTA', 'DEBILITADA') else 'text-warning', [items|length, vlabel[verdict] ~ ('s' if items|length > 1 and verdict != 'VIGILANCIA')], items, 'Tesis', []) %}
+          {% for t in items %}<a class="res-pop-r" href="/tesis/{{ t.id }}"><b>{{ clean_ticker(t.ticker) }}</b><span class="text-muted">{{ vlabel[verdict] }}</span></a>{% endfor %}{% endcall %}{% endfor %}
+        {% if ov.drops %}{% call chip('text-danger', [ov.drops|length, 'cae' ~ ('n' if ov.drops|length > 1) ~ ' más de un 30 %'], ov.drops, 'Caída desde el máximo de 52 semanas', ov.drops|map(attribute='ticker')|map('clean_ticker')|list) %}
+          {% for d in ov.drops %}<a class="res-pop-r" href="/portfolio/ticker/{{ d.ticker }}"><b>{{ clean_ticker(d.ticker) }}</b><span class="num-font text-danger">{{ num(d.pct, 0) }} %</span></a>{% endfor %}{% endcall %}{% endif %}
+        {% if not ov.cuts and not ov.theses and not ov.drops %}<span class="text-muted small">Sin avisos</span>{% endif %}
+      </span>
+    </div>
     <div class="res-grid">
       {% set cash = ov.cash or {} %}{% set ss = ov.since_start or {} %}
       {% set vs = (ss.pct - ss.bench) if ss.pct is not none and ss.bench is not none else none %}
       <div class="res-kpis">
         <div class="res-kpi res-kpi-main" title="Invertido {{ num(total_invested, 0) }} € · rentabilidad latente {{ sgn(total_return_abs, 0) }} € ({{ sgn(total_return_pct) }} %)">
-          <span class="res-kpi-l">Valor de la cartera</span>
+          <span class="res-kpi-l d-flex">Valor de la cartera{{ go('pos', 'Posiciones') }}</span>
           <span class="res-kpi-row"><b class="res-kpi-v num-font">{{ num(total_current_value, 0) }} €</b>
             <span class="res-kpi-s num-font {{ cls(total_daily_abs) }}" title="Hoy, desde el cierre anterior">hoy {{ sgn(total_daily_abs, 0) }} € ({{ sgn(total_daily_pct) }} %)</span></span>
         </div>
         <div class="res-kpi" title="Todo lo ganado desde el principio: latente + realizado + dividendos − comisiones&#10;Acciones en su moneda {{ sgn(global_total_price_pnl, 0) }} € · divisa {{ sgn(global_total_fx_pnl, 0) }} € · dividendos +{{ num(global_total_dividends, 0) }} €&#10;Realizado (ventas cerradas y dividendos) {{ sgn(total_realized_pnl, 0) }} €">
-          <span class="res-kpi-l">Ganancia neta total</span>
+          <span class="res-kpi-l d-flex">Ganancia neta total{{ go('ops', 'Operaciones') }}</span>
           <span class="res-kpi-row"><b class="res-kpi-v num-font {{ cls(global_total_profits) }}">{{ sgn(global_total_profits, 0) }} €</b>
             <span class="res-kpi-s num-font {{ cls(global_total_profits) }}">{{ sgn(100 * global_total_profits / total_invested if total_invested else 0) }} % <span class="text-muted">s/ {{ num(total_invested, 0) }} €</span></span></span>
         </div>
         <div class="res-kpi" title="Cobrados en los últimos 12 meses (netos, en euros) y previstos para los próximos 12 meses (brutos). Cobrados desde el principio: {{ num(global_total_dividends, 0) }} €">
-          <span class="res-kpi-l">Dividendos · 12 m</span>
+          <span class="res-kpi-l d-flex">Dividendos · 12 m{{ go('div', 'Dividendos') }}</span>
           <span class="res-kpi-row"><b class="res-kpi-v num-font">{{ num(dividends_12m, 0) }} €</b>
             <span class="res-kpi-s num-font text-muted">cobrados · previstos <b class="text-body">{{ num((div_forecast or {}).get('total_gross') or 0, 0) }} €</b></span></span>
         </div>
         {# posición global: acciones + roboadvisor (lo suma js/roboadvisor) + liquidez; aparte de las cifras de la cartera #}
         {% set base = total_current_value + (cash.balance if cash.configured else 0) %}
         <div class="res-kpi" title="Acciones + roboadvisor + liquidez del bróker (aparte: no suman al valor ni a la rentabilidad de la cartera)">
-          <span class="res-kpi-l">Patrimonio</span>
+          <span class="res-kpi-l d-flex">Patrimonio<a href="/roboadvisor" class="ms-auto text-decoration-none">Roboadvisor →</a></span>
           <span class="res-kpi-row"><b class="res-kpi-v num-font" id="resPatrimony" data-base="{{ base }}">{{ num(base, 0) }} €</b>
             <span class="res-kpi-s num-font text-muted"><span data-robo-chip></span>{% if cash.configured %}liquidez <a href="#liquidez" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#cashModal" title="Pulsa para apuntar una aportación" data-cash-balance>{{ num(cash.balance, 0) }} €</a>{% else %}<a href="#liquidez" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#cashModal">apuntar liquidez</a>{% endif %}</span></span>
         </div>
       </div>
       <div class="res-stack">
+      <div class="res-card res-quality">
+        {# medias ponderadas por peso, las mismas (y los mismos umbrales de color) que la pestaña Fundamentales #}
+        {% macro hi(v, good, bad) %}{{ 'text-success' if v is not none and v >= good else ('text-danger' if v is not none and v < bad else '') }}{% endmacro %}
+        {% macro lo(v, good, bad) %}{{ 'text-success' if v is not none and v <= good else ('text-danger' if v is not none and v > bad else '') }}{% endmacro %}
+        {% macro q(label, value, tone='', tip='') %}<div class="res-row" title="{{ tip }}"><span class="text-muted">{{ label }}</span><b class="num-font {{ tone }}">{{ value }}</b></div>{% endmacro %}
+        <div class="res-h d-flex"><span><i class="bi bi-cpu me-1"></i>Fundamentales <i class="bi bi-info-circle small" title="Calidad y precio de la cartera: medias ponderadas por peso. Verde bueno · rojo flojo (mismos umbrales que Fundamentales)"></i></span>
+          {{ go('fund', 'Desglose por empresa') }}</div>
+        <div class="res-cols">
+          <div>
+            {{ q('ROIC', num(port_roic, 1) ~ ' %', hi(port_roic, 15, 8), 'Rentabilidad sobre el capital invertido (últimos 12 meses)') }}
+            {{ q('Margen bruto', num(port_gross_margin, 1) ~ ' %', hi(port_gross_margin, 50, 25), 'Margen bruto (últimos 12 meses)') }}
+            {{ q('Margen operativo', num(port_operating_margin, 1) ~ ' %', hi(port_operating_margin, 20, 10), 'Margen operativo (últimos 12 meses)') }}
+            {{ q('Crecimiento', num(port_growth, 1) ~ ' %', hi(port_growth, 12, 5), 'Crecimiento esperado de las ventas en los próximos 12 meses (analistas)') }}
+            {{ q('Deuda / EBITDA', num(port_net_debt_ebitda, 2) ~ 'x', lo(port_net_debt_ebitda, 1, 3), 'Deuda neta / EBITDA: años de beneficio operativo para pagar la deuda (negativo: más caja que deuda)') }}
+          </div>
+          <div>
+            {{ q('PER forward', num(port_forward_pe, 1) ~ 'x', lo(port_forward_pe, 20, 35), 'PER con el beneficio de los próximos 12 meses') }}
+            {{ q('PER (12 m)', num(port_trailing_pe, 1) ~ 'x', '', 'PER con el beneficio de los últimos 12 meses') }}
+            {{ q('PEG', num(port_peg, 2), lo(port_peg, 1.5, 2.5), 'PER / crecimiento del beneficio: por debajo de 1, barato para lo que crece') }}
+            {{ q('Rentab. FCF', num(port_fcf_yield, 2) ~ ' %', hi(port_fcf_yield, 4, 2), 'Flujo de caja libre / capitalización') }}
+            {{ q('Rentab. dividendo', num(port_yield, 2) ~ ' %', '', 'Dividendo de los próximos 12 meses / precio') }}
+          </div>
+        </div>
+      </div>
       <div class="res-card">
-        <div class="res-h"><i class="bi bi-arrow-down-up me-1"></i>Qué ha movido el último mes</div>
+        <div class="res-h d-flex"><span><i class="bi bi-arrow-down-up me-1"></i>Qué ha movido el último mes</span>{{ go('pos', 'Posiciones') }}</div>
         {% set mx = namespace(v=1) %}{% for t, v in ov.up + ov.down %}{% if v|abs > mx.v %}{% set mx.v = v|abs %}{% endif %}{% endfor %}
         <div class="res-cols res-moves">
           <div>{% for t, v in ov.up %}<div class="res-mv"><a href="/portfolio/ticker/{{ t }}" class="fw-bold text-decoration-none text-truncate">{{ clean_ticker(t) }}</a><span class="res-mv-bar"><span class="res-mv-fill up" style="width: {{ 100 * v / mx.v }}%"></span></span><span class="num-font text-success">{{ sgn(v, 0) }} €</span></div>{% endfor %}</div>
@@ -49,23 +88,14 @@
         </div>
         {% if not ov.up and not ov.down %}<div class="text-muted small">Sin datos del mes.</div>{% endif %}
         {% set rw, rm = (ov.reports or {}).get('W'), (ov.reports or {}).get('M') %}
-        {% if rw or rm %}<a href="#informes" class="res-row text-decoration-none mt-1 pt-1 border-top border-light-subtle small" style="color: inherit;" title="Informes semanal y mensual (en pp, frente al {{ perf_ref_bench }} en el mismo periodo)" onclick="event.preventDefault(); document.querySelector('[data-pf-group=rep]').click();">
+        {% if rw or rm %}<a href="/informes" class="res-row text-decoration-none mt-1 pt-1 border-top border-light-subtle small" style="color: inherit;" title="Informes semanal y mensual (en pp, frente al {{ perf_ref_bench }} en el mismo periodo)">
           <span><i class="bi bi-file-earmark-bar-graph me-1 text-muted"></i>{% if rw %}Semana <b class="num-font {{ cls(rw.pct) }}">{{ sgn(rw.pct) ~ ' %' if rw.pct is not none else '–' }}</b>{% endif %}{% if rw and rm %} · {% endif %}{% if rm %}Mes <b class="num-font {{ cls(rm.pct) }}">{{ sgn(rm.pct) ~ ' %' if rm.pct is not none else '–' }}</b>{% endif %}</span><span class="text-primary">Informes →</span></a>{% endif %}
       </div>
-      <div class="res-card">
-        <div class="res-h"><i class="bi bi-calendar-event me-1"></i>Próximos 30 días</div>
-        {% if ov.results %}<div class="res-line" title="{% for r in ov.results %}{{ clean_ticker(r.ticker) }} {{ r.date[8:10] }}/{{ r.date[5:7] }}&#10;{% endfor %}"><i class="bi bi-clipboard-data text-warning me-1"></i><b>Resultados</b>
-          {% for r in ov.results[:3] %}{{ clean_ticker(r.ticker) }} <span class="text-muted">{{ r.date[8:10] }}/{{ r.date[5:7] }}</span>{{ ' · ' if not loop.last }}{% endfor %}{% if ov.results|length > 3 %} <span class="text-muted">+{{ ov.results|length - 3 }}</span>{% endif %}</div>{% endif %}
-        {% if ov.payments %}<div class="res-line" title="{% for e in ov.payments %}{{ clean_ticker(e.ticker) }} {{ 'paga' if not e.estimated else 'pagaría' }} ≈{{ num(e.gross_eur, 0) }} € el {{ e.date.strftime('%d/%m') }}&#10;{% endfor %}"><i class="bi bi-cash-coin text-success me-1"></i><b>Cobros</b>
-          {% for e in ov.payments[:2] %}{{ clean_ticker(e.ticker) }} <span class="text-muted">≈{{ num(e.gross_eur, 0) }} € · {{ e.date.strftime('%d/%m') }}{{ ' (est.)' if e.estimated }}</span>{{ ' · ' if not loop.last }}{% endfor %}{% if ov.payments|length > 2 %} <span class="text-muted">+{{ ov.payments|length - 2 }}</span>{% endif %}</div>{% endif %}
-        {% if not ov.results and not ov.payments %}<div class="text-muted small">Nada en los próximos 30 días.</div>{% endif %}
-      </div>
       <div class="res-card res-risk">
-        <div class="res-h"><i class="bi bi-shield-exclamation me-1"></i>Riesgo</div>
+        <div class="res-h d-flex"><span><i class="bi bi-shield-exclamation me-1"></i>Riesgo</span>{{ go('perf', 'Rendimiento') }}</div>
         {% set rk = ov.risk or {} %}
         <div class="res-cols">
           <div>
-            <div class="res-sub">Concentración</div>
             {% if distribution %}{% set cz = distribution.concentration %}
             {% set top = ov.top5 or [] %}
             {% for n in (3, 5) %}<div class="res-row"><span class="text-muted">Las {{ n }} mayores <i class="bi bi-info-circle small" title="{% for t, w in top[:n] %}{{ clean_ticker(t) }} {{ num(w, 1) }} %{{ ' · ' if not loop.last }}{% endfor %}"></i></span>
@@ -75,8 +105,7 @@
             {% if ov.sector %}<div class="res-row" title="Sector principal: {{ ov.sector.label }}"><span class="text-muted text-truncate me-1">{{ ov.sector.label }}</span><b>{{ num(ov.sector.pct, 1) }} %</b></div>{% endif %}
             {% endif %}
           </div>
-          <div>
-            <div class="res-sub" title="Desde el inicio del Rendimiento, frente al {{ perf_ref_bench }} en euros">Comportamiento</div>
+          <div title="Desde el inicio del Rendimiento, frente al {{ perf_ref_bench }} en euros">
             {% if rk %}
             <div class="res-row" title="Volatilidad anualizada de los rendimientos diarios · {{ perf_ref_bench }} {{ num(rk.bench_vol, 1) if rk.bench_vol is not none else '–' }} %"><span class="text-muted">Volatilidad</span><b>{{ num(rk.vol, 1) }} %</b></div>
             {% if rk.beta is not none %}<div class="res-row" title="Cuánto se mueve la cartera por cada 1 % del {{ perf_ref_bench }}, medida con tu cartera (la de Fundamentales es la media de las empresas según Yahoo)"><span class="text-muted">Beta</span><b>{{ num(rk.beta, 2) }}</b></div>{% endif %}
@@ -107,26 +136,16 @@
         </div>
         <div id="resChart" class="flex-grow-1" style="min-width: 0;"></div>
       </div>
-      <div class="res-card res-quality">
-        {# medias ponderadas por peso, las mismas (y los mismos umbrales de color) que la pestaña Fundamentales #}
-        {% macro hi(v, good, bad) %}{{ 'text-success' if v is not none and v >= good else ('text-danger' if v is not none and v < bad else '') }}{% endmacro %}
-        {% macro lo(v, good, bad) %}{{ 'text-success' if v is not none and v <= good else ('text-danger' if v is not none and v > bad else '') }}{% endmacro %}
-        {% macro tile(label, value, tone='', tip='') %}<div class="res-tile" title="{{ tip }}"><b class="num-font res-tile-v {{ tone }}">{{ value }}</b><span class="res-tile-l">{{ label }}</span></div>{% endmacro %}
-        <div class="res-h d-flex"><span><i class="bi bi-cpu me-1"></i>Calidad y precio <i class="bi bi-info-circle small" title="Medias ponderadas por peso. Verde bueno · rojo flojo (mismos umbrales que Fundamentales)"></i></span>
-          <a href="#fundamentales" class="ms-auto text-decoration-none" onclick="event.preventDefault(); document.querySelector('[data-pf-group=fund]').click();">Desglose por empresa →</a></div>
-        <div class="res-tiles">
-          {{ tile('ROIC', num(port_roic, 1) ~ ' %', hi(port_roic, 15, 8), 'Rentabilidad sobre el capital invertido (últimos 12 meses)') }}
-          {{ tile('Margen bruto', num(port_gross_margin, 1) ~ ' %', hi(port_gross_margin, 50, 25), 'Margen bruto (últimos 12 meses)') }}
-          {{ tile('Margen operativo', num(port_operating_margin, 1) ~ ' %', hi(port_operating_margin, 20, 10), 'Margen operativo (últimos 12 meses)') }}
-          {{ tile('Crecimiento (12 m)', num(port_growth, 1) ~ ' %', hi(port_growth, 12, 5), 'Crecimiento esperado de las ventas en los próximos 12 meses (analistas)') }}
-          {{ tile('Deuda neta / EBITDA', num(port_net_debt_ebitda, 2) ~ 'x', lo(port_net_debt_ebitda, 1, 3), 'Años de beneficio operativo para pagar la deuda (negativo: más caja que deuda)') }}
-          {{ tile('PER forward', num(port_forward_pe, 1) ~ 'x', lo(port_forward_pe, 20, 35), 'PER con el beneficio de los próximos 12 meses') }}
-          {{ tile('PER (12 m)', num(port_trailing_pe, 1) ~ 'x', '', 'PER con el beneficio de los últimos 12 meses') }}
-          {{ tile('PEG', num(port_peg, 2), lo(port_peg, 1.5, 2.5), 'PER / crecimiento del beneficio: por debajo de 1, barato para lo que crece') }}
-          {{ tile('Rentab. FCF', num(port_fcf_yield, 2) ~ ' %', hi(port_fcf_yield, 4, 2), 'Flujo de caja libre / capitalización') }}
-          {{ tile('Rentab. dividendo', num(port_yield, 2) ~ ' %', '', 'Dividendo de los próximos 12 meses / precio') }}
-        </div>
+      </div>
+      {% if distribution %}
+      <div class="res-stack res-dist">
+      <div class="res-card">
+        <div class="res-h d-flex"><span><i class="bi bi-pie-chart-fill me-1"></i>Reparto</span>
+          <a href="#distribucion" class="ms-auto text-decoration-none" onclick="event.preventDefault(); document.querySelector('[data-pf-group=dist]').click();">Distribución →</a></div>
+        <div class="dist-donut-wrap res-donut"><div id="resDonut"></div><div class="dist-logos" id="resDonutLogos"></div></div>
+        <div id="resDonutLegend" class="res-donut-legend"></div>
       </div>
       </div>
+      {% endif %}
     </div>
   </div>

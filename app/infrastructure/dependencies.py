@@ -23,6 +23,7 @@ def _default_quality_rules() -> list:
 
 DEFAULT_SETTINGS = {
     "ui": {"items_per_page": 10, "dark_mode": False},
+    "lessons": {"averaging_buys": 3, "recent_days": 45},   # umbrales de los avisos de las lecciones
     "valuation": {"ganga": 0.60, "barata": 0.85, "justo_max": 1.15, "cara_max": 1.40},
     "labels": {
         "ganga": "Ganga",

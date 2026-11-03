@@ -31,6 +31,12 @@
                         <span>Avisos</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if _path.startswith('/diario') %} active{% endif %}" href="/diario" title="Diario: tus notas de cada empresa y el porqué de tus operaciones">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Diario</span>
+                    </a>
+                </li>
                 <li class="nav-group-title" aria-hidden="true">Cartera</li>
                 <li class="nav-item">
                     <a class="nav-link {% if _path.startswith('/portfolio') or _path.startswith('/ticker') %} active{% endif %}" href="/portfolio" title="Cartera: posiciones, rendimiento y dividendos">
@@ -39,21 +45,15 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link {% if _path.startswith('/informes') %} active{% endif %}" href="/informes" title="Informes: semanal, mensual, trimestral y anual de tu cartera">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                        <span>Informes</span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link {% if _path.startswith('/roboadvisor') %} active{% endif %}" href="/roboadvisor" title="Roboadvisor de MyInvestor: valor, aportaciones y rentabilidad">
                         <i class="bi bi-robot"></i>
                         <span>Robo</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {% if _path.startswith('/ideal-portfolio') %} active{% endif %}" href="/ideal-portfolio" title="Portfolio ideal: reparto por roles (Core, Growth, Quality, Optionality)">
-                        <i class="bi bi-award"></i>
-                        <span>Ideal</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {% if _path.startswith('/diario') %} active{% endif %}" href="/diario" title="Diario: tus notas de cada empresa y el porqué de tus operaciones">
-                        <i class="bi bi-journal-text"></i>
-                        <span>Diario</span>
                     </a>
                 </li>
                 <li class="nav-group-title" aria-hidden="true">Análisis</li>
@@ -71,6 +71,12 @@
                     <a class="nav-link {% if _path.startswith('/lists') %} active{% endif %}" href="/lists" title="Listas: grupos de empresas parecidas; tú eliges cuáles sigues en la watchlist">
                         <i class="bi bi-collection"></i>
                         <span>Listas</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if _path.startswith('/ideal-portfolio') %} active{% endif %}" href="/ideal-portfolio" title="Portfolio ideal: reparto por roles (Core, Growth, Quality, Optionality)">
+                        <i class="bi bi-award"></i>
+                        <span>Ideal</span>
                     </a>
                 </li>
             </ul>

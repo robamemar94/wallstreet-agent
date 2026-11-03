@@ -4,9 +4,8 @@
 
 > **Estado:** INTACT 🟢/🟡  
 > **Tipo de empresa:** compounder de infraestructura logística / software vertical  
-> **Precio de referencia utilizado:** ~US$80–81  
-> **Valor razonable central:** ~US$90–95  
-> **CAGR esperado razonable:** ~8–11% a largo plazo, dependiendo principalmente del crecimiento del FCF por acción y del múltiplo terminal  
+> **Revisión:** 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis»). La tesis no fija precios: valoración por múltiplos (11).  
+> **Rentabilidad esperada:** ~6–7% anual a 10 años con la valoración de octubre de 2026 (ver 11)  
 > **Conclusión:** negocio de muy alta calidad; moat convincente pero no completamente cuantificado; crecimiento orgánico todavía compatible con la tesis; M&A es la principal variable que debemos vigilar.
 
 ---
@@ -229,6 +228,8 @@ Ventaja:
 Riesgo:
 - bundling y capacidad de vender múltiples soluciones desde una plataforma ya instalada.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Comparación medible con pares: KPI *Orgánico frente a pares* = orgánico de servicios de Descartes − mediana del crecimiento de Manhattan Associates (+11% en el 3T 2026, cloud +28%), SPS Commerce (~+6%) y CargoWise de WiseTech (orgánico ~7–9% en FY26; WiseTech compró e2open en 2025). Hoy ≈ +1 pp (aprox.). Verde ≥0 pp, rojo <−3 pp dos trimestres.
+
 ### Especialistas
 
 Amenaza por producto:
@@ -246,6 +247,8 @@ La conclusión es importante:
 > **DSGX no necesita ganar todos los productos. Necesita que el conjunto de la arquitectura sea más valioso que la suma de productos aislados.**
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El especialista nuevo es el **agente de IA**: startups que automatizan el trabajo de brokers, forwarders y agentes de aduanas (correo, documentos, citas, seguimiento, presentación de declaraciones). En 2026 levantan rondas pequeñas (Nexcade $6M, Cargofy $11M, Overroute $5,5M, Freight Hero, Axe €1,5M); Amari AI en aduanas, HappyRobot y Cartage en comunicación. La pregunta es si usan la GLN (más transacciones para Descartes) o la sustituyen. Se mide en el disruptor: rondas ≥$50M en 12 meses (≤2 verde, ≥5 rojo).
 
 # 3. Crecimiento, reinversión y capital allocation
 
@@ -296,6 +299,8 @@ La tesis necesita crecimiento orgánico suficiente.
 **Estado actual: 🟢/🟡**
 
 La evidencia H1 FY27 sigue siendo buena, pero la compañía no ofrece una descomposición orgánica completa con la granularidad que nos gustaría.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** El orgánico es el KPI central: «just north of 9%» en el 1T y el 2T FY27, igual en los dos trimestres pese a un transporte algo mejor (la dirección dice que no es divisa). En el 2T la compañía no dio su habitual *baseline calibration* del trimestre siguiente: se vigila. Para separar ciclo de estructura entra el KPI de importaciones de contenedores de EE. UU. (Descartes Global Shipping Report): septiembre de 2026 +10,3% interanual, acumulado del año +0,8%.
 
 ## 3.3 Cross-sell
 
@@ -348,6 +353,8 @@ No debemos asumir que una adquisición crea valor simplemente porque:
 Necesitamos ver:
 
 **precio → crecimiento → margen → FCF → integración → cross-sell → ROIC.**
+
+> **Actualización 29/10/2026 · revisión de la tesis.** H5 pasa a medirse con dos KPIs anuales: **múltiplo pagado** (contraprestaciones máximas con earn-outs / ventas adquiridas del ejercicio; ≤4x verde, >6x rojo) y **ROIC incremental a 3 años** (ΔNOPAT / Δcapital invertido con fondo de comercio; ≥10% verde, <8% rojo). TAI y Extensiv (~$220M en total) cerraron en agosto de 2026; caja tras las compras ~$377M antes de pagarlas y línea de crédito sin usar de $350M.
 
 ## 3.5 Recompras
 
@@ -415,11 +422,13 @@ Estimación económica aproximada:
 - acciones: ~85.5M;
 - economic FCF/share: ~$3.38.
 
-A ~$80–81:
+Con la valoración de la tesis original (6/10/2026):
 
 > economic FCF yield ≈ 4.2%.
 
 Esto implica que el mercado ya está reconociendo una empresa de mucha calidad.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Definición única: **(FCF TTM − SBC TTM) / acciones diluidas**, igual que en Uber y Booking. A julio de 2026: FCF $298,6M − SBC $26,8M = $271,8M / ~87,1M acciones ≈ **$3,12**. La SBC crece mucho más rápido que el negocio ($7,8M en el 2T FY27 frente a $4,5M un año antes): por eso se resta.
 
 ## 4.4 Balance
 
@@ -631,6 +640,8 @@ Es la principal hipótesis todavía no demostrada.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Se mide con el múltiplo pagado y el ROIC incremental a 3 años (ver 3.4). Kill switch KS2: ROIC incremental <8% dos cierres anuales seguidos con orgánico <8%.
+
 ## H6 — SBC permanece controlado
 
 Monitorizar:
@@ -675,6 +686,8 @@ Buscar:
 **Estado:** 🟡.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Dos lados. A favor: los agentes ya mueven MacroPoint (+26% de cargas con seguimiento frente al 1T, aunque las iniciadas por agentes son todavía un porcentaje pequeño) y la complejidad arancelaria empuja Global Trade Intelligence. En contra: startups de agentes de IA que hacen el trabajo de brokers, forwarders y aduanas sin necesitar el software de Descartes. Se mide en el disruptor (rondas ≥$50M) y frente a pares; KS5 si las dos cosas empeoran a la vez.
 
 # 8. Preguntas maestras de revisión
 
@@ -825,6 +838,19 @@ Estas son **incertidumbres**, no automáticamente riesgos.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | Agentes de IA convierten en commodity el TMS, la documentación y la presentación aduanera | Media | Alto | ≥5 rondas ≥$50M en 12 meses; orgánico >3 pp por debajo de los pares | KPI de disrupción y de pares; KS5 |
+> | El M&A tapa un orgánico más débil o se paga caro | Media | Alto | Múltiplo pagado >6x ventas; ROIC incremental <8% con orgánico <8% | KPIs de M&A; KS2 |
+> | Ciclo del transporte y del comercio (aranceles, guerra comercial) | Media | Medio | Importaciones de EE. UU. (3 meses) <−5%; volúmenes de carretera y aire planos | KPI de importaciones; call |
+> | La ola arancelaria y aduanera se normaliza (efecto pico en Global Trade Intelligence y aduanas) | Media | Medio | La dirección deja de citar aduanas/GTI como motor; orgánico <8% | Call; orgánico |
+> | CargoWise (WiseTech + e2open), Manhattan o SAP integran lo mismo en su suite | Media | Medio | Pérdida de concursos citada en la call; orgánico por debajo de los pares | KPI de pares; preguntas maestras |
+> | La SBC diluye el FCF por acción | Media | Bajo | SBC creciendo >2x los ingresos; (FCF − SBC)/acción <5% | KPI de FCF/acción |
+> | Compresión del múltiplo | Media | Alto en bolsa | Orgánico <8% con múltiplo >24x EV/EBITDA | Bandas de valoración |
+> | Integración de TAI y Extensiv | Baja | Medio | Margen EBITDA TTM <45% sin explicación | KPI de margen |
+
 # 10. Thesis breakers
 
 No consideramos thesis breaker un trimestre malo.
@@ -849,6 +875,18 @@ Debemos analizar:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles, comprobados con los datos de hoy (ninguno activo):
+> 
+> | KS | Regla | Hoy |
+> |---|---|---|
+> | KS1 · Orgánico | Orgánico de servicios <6% dos trimestres seguidos, salvo que las importaciones de EE. UU. (3 meses) caigan >5% | ~9%: no |
+> | KS2 · M&A | ROIC incremental a 3 años <8% dos cierres anuales seguidos con orgánico <8% | Sin calcular; orgánico ~9%: no |
+> | KS3 · Margen | EBITDA ajustado TTM <43% dos trimestres seguidos sin una compra que lo explique | ~46%: no |
+> | KS4 · FCF/acción | (FCF − SBC) por acción TTM crece <5% dos cierres anuales seguidos | FCF TTM $298,6M frente a ~$260M en FY26: no |
+> | KS5 · Disrupción | ≥5 rondas ≥$50M de agentes IA logísticos en 12 meses y orgánico frente a pares <−3 pp dos trimestres | 0–2 rondas, +1 pp: no |
+> 
+> KS1 o KS2 → DEBILITADA; KS1 + KS4, o KS5 junto a KS1 → ROTA. Los breakers 2, 3, 8 y 9 (clientes, cuota, switching costs, IA) se leen a través de KS1 y KS5.
+
 # 11. Valoración
 
 ## Punto de partida
@@ -857,21 +895,17 @@ Economic FCF/share aproximado:
 
 **~$3.38**
 
-Precio:
-
-**~$80–81**
-
 La valoración exige crecimiento, pero no exige un escenario perfecto.
 
 ### Escenarios orientativos
 
-| Escenario | FCF/share CAGR | Terminal P/FCF | CAGR precio 5 años | CAGR precio 10 años |
-|---|---:|---:|---:|---:|
-| Bear | 6% | 22x | ~4% | ~5% |
-| Prudente | 8% | 24x | ~8% | ~8% |
-| Base | 9% | 26x | ~11% | ~10% |
-| Bull razonable | 10% | 28x | ~14% | ~12% |
-| Bull | 12% | 30x | ~17% | ~15% |
+| Escenario | FCF/share CAGR | Terminal P/FCF |
+|---|---:|---:|
+| Bear | 6% | 22x |
+| Prudente | 8% | 24x |
+| Base | 9% | 26x |
+| Bull razonable | 10% | 28x |
+| Bull | 12% | 30x |
 
 La variable crítica no es solamente el múltiplo.
 
@@ -881,16 +915,31 @@ Es:
 
 ## Zonas de valoración
 
-| Precio | Lectura |
-|---|---|
-| >$95 | exigente |
-| $80–95 | razonable / calidad a precio razonable |
-| $70–75 | atractivo |
-| <$70 | oportunidad fuerte si la tesis sigue intacta |
-
 No necesitamos multiple expansion para que el escenario base funcione.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** La tesis no fija precios: se quitan el precio de referencia, las zonas en dólares y los CAGR de precio. Valoración por múltiplos:
+> 
+> | Zona | EV/EBITDA ajustado TTM | P/(FCF − SBC) TTM |
+> |---|---|---|
+> | Barata | <18x | <24x |
+> | Razonable | 18–24x | 24–30x |
+> | Cara | 24–30x | 30–38x |
+> | Muy cara | >30x | >38x |
+> 
+> Referencias (aprox.): EV/EBITDA ~37x en 2021 y ~29x en 2025; mínimo de 52 semanas en torno a ~15x. Pares: SPS Commerce ~16x, WiseTech ~28x, Manhattan y Kinaxis más caras. **Hoy (29/10/2026): ~21x EV/EBITDA ajustado y ~29x P/(FCF − SBC): razonable, en la parte alta del P/FCF.** La acción ha subido desde la tesis original.
+> 
+> Escenarios a 10 años (múltiplo terminal P/(FCF − SBC); hoy ~29x; sin dividendo):
+> 
+> | Escenario | Prob. | CAGR (FCF − SBC)/acción | Múltiplo terminal | Rentabilidad anual aprox. |
+> |---|---|---|---|---|
+> | Bajista severo | 10% | 3% | 16x | ~−3% |
+> | Bear | 25% | 6% | 21x | ~3% |
+> | Base | 45% | 9% | 26x | ~8% |
+> | Bull | 20% | 12% | 30x | ~12% |
+> 
+> **Rentabilidad esperada ponderada: ~6–7% anual.** El caso base ya no deja margen: exige mantener el orgánico al 8–9% y aun así comprime algo el múltiplo.
 
 # 12. Catalizadores y opcionalidad
 
@@ -902,6 +951,19 @@ No necesitamos multiple expansion para que el escenario base funcione.
 - operating leverage;
 - M&A razonable;
 - FCF/share creciente.
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Fecha | Catalizador |
+> |---|---|
+> | Primera semana de cada mes | Descartes Global Shipping Report (importaciones de EE. UU.) |
+> | ~2/12/2026 | Resultados del 3T FY27: orgánico, primer trimestre con TAI y Extensiv, ¿vuelve la baseline calibration? |
+> | Finales de enero de 2027 | Resultados del 4T 2026 de Manhattan Associates (pares) |
+> | Febrero de 2027 | Resultados semestrales de WiseTech (CargoWise orgánico) y del 4T de SPS Commerce |
+> | Principios de marzo de 2027 | 4T y FY27 de Descartes |
+> | Abril de 2027 | Informe anual / 40-F: primer cálculo del ROIC incremental y del múltiplo pagado en FY27 |
+> | ~Junio y septiembre de 2027 | 1T y 2T FY28 |
+> | 2026–2027 | Revisión del T-MEC/USMCA y cambios arancelarios: riesgo de volumen y oportunidad para aduanas |
 
 ## Opcionalidad
 
@@ -931,6 +993,16 @@ La presencia internacional puede seguir ampliando el ecosistema.
 Nada de esto debe incorporarse plenamente al caso base hasta que exista evidencia económica.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en el caso base) y cómo se siguen:
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Agentes de IA propios sobre la GLN (MacroPoint: cargas iniciadas por agentes) monetizados aparte | Comentarios de la call; orgánico |
+> | Complejidad arancelaria y de controles de exportación como motor estructural de Global Trade Intelligence y aduanas | Call; orgánico frente a pares |
+> | Venta cruzada de TAI (brokers) y Extensiv (3PL y e-commerce) a la base instalada | ROIC incremental; múltiplo pagado |
+> | Compra mayor con la línea de crédito de $350M sin usar | Múltiplo pagado; deuda |
+> | Monetizar los datos de comercio (Datamyne) | Call |
 
 # 13. Sistema de actualización
 
@@ -1005,6 +1077,21 @@ Si una condición necesaria deja de cumplirse estructuralmente:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 8 KPIs, 3 de ellos con dato externo.
+> 
+> | KPI | Verde / rojo | Tipo |
+> |---|---|---|
+> | Orgánico de servicios | ≥8% / <6% | Central; kill switch (KS1) |
+> | Importaciones de contenedores de EE. UU. (3 meses) | ≥0% / <−5% | Adelantado; separa ciclo de estructura |
+> | Orgánico frente a pares (Manhattan, SPS, CargoWise) | ≥0 pp / <−3 pp | Frente a competidores |
+> | Rondas ≥$50M de agentes IA logísticos (12 meses) | ≤2 / ≥5 | Disrupción, medida en el disruptor (KS5) |
+> | Margen EBITDA ajustado TTM | ≥45% / <43% | Kill switch (KS3) |
+> | (FCF − SBC) por acción TTM YoY | ≥9% / <5% | Kill switch (KS4) |
+> | Múltiplo pagado en M&A (EV/ventas del año) | ≤4x / >6x | H5 |
+> | ROIC incremental a 3 años | ≥10% / <8% | H5; kill switch (KS2) |
+> 
+> Salen services % (siempre ~93–94%: no informa), margen bruto (siempre >75%), CFO cualitativo y acciones en circulación (los recoge el FCF por acción después de SBC). Cross-sell, retención y pricing siguen sin cifra publicada: van a las preguntas maestras.
+
 # 15. Veredicto final
 
 ## Calidad del negocio
@@ -1057,7 +1144,7 @@ El escenario razonable es:
 
 > **DSGX mantiene un crecimiento orgánico de alta cifra simple, sigue ampliando la utilidad de GLN, convierte crecimiento en FCF/share y utiliza M&A de manera disciplinada.**
 
-Si eso ocurre, comprar alrededor de $80 puede producir un retorno razonable de largo plazo sin necesitar expansión de múltiplos.
+Si eso ocurre, a un múltiplo razonable la acción puede dar un retorno razonable de largo plazo sin necesitar expansión de múltiplos.
 
 La gran pregunta que debemos responder durante los próximos años no es:
 
@@ -1113,3 +1200,16 @@ Enlaces (de la tesis anterior, 24/09/2026):
 - [Descartes - Drivin acquisition](https://www.descartes.com/resources/news/descartes-adquiere-drivin-0)
 - [Descartes - Investor FAQ / acquisitions](https://www.descartes.com/about/investor-resources/investor-faqs)
 - [Precio historico DSGX](https://stockanalysis.com/stocks/dsgx/history/)
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Preguntas maestras vigentes:
+> 
+> 1. ¿El orgánico de servicios (~9%) se mantiene con un transporte plano? ¿Qué parte viene de precio, de clientes nuevos y de módulos nuevos?
+> 2. ¿La complejidad arancelaria y aduanera sigue empujando Global Trade Intelligence y aduanas, o fue un pico?
+> 3. TAI y Extensiv: ¿a qué múltiplo se compraron, qué crecen y qué margen tienen dos años después? ¿Hay venta cruzada medible?
+> 4. ¿Los agentes de IA de terceros se apoyan en la GLN o la sustituyen?
+> 5. ¿Cuánto pesan ya las cargas iniciadas por agentes en MacroPoint y se monetizan aparte?
+> 6. ¿Pierde Descartes clientes o concursos frente a CargoWise, Manhattan, SAP u Oracle? ¿Presión en precios?
+> 7. ¿La SBC sigue creciendo muy por encima de los ingresos y a qué precio recompra?
+> 8. ¿Por qué no dio la baseline calibration en el 2T FY27 y la vuelve a dar?
+> 9. ¿Qué evidencia nueva favorece al caso alcista y cuál al bajista?
+

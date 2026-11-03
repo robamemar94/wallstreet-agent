@@ -190,7 +190,8 @@ def themes_by_ticker(db) -> Dict[str, List[Dict[str, Any]]]:
 
 
 def followed_outside_watchlist(db) -> Dict[str, str]:
-    """Tier 2 y Tier 3 que no entran en la watchlist (ni Tier 1 ni de una lista que sigues), sin silenciar: {ticker: '2'|'seg'}.
+    """Tier 3 (y Tier 2, por si acaso) que no entran en la watchlist (ni nivel, ni lista que sigues, ni «Mi precio»), sin
+    silenciar: {ticker: '2'|'seg'}.
     No salen en la tabla de la watchlist, pero avisan igual (el Tier 3, de caídas solo desde un 20 %)."""
     cands = watch_candidates(db)
     muted = muted_tickers(db)
@@ -203,14 +204,14 @@ def followed_outside_watchlist(db) -> Dict[str, str]:
 
 
 def watch_candidates(db) -> Dict[str, Dict[str, Any]]:
-    """Empresas que entran solas en la watchlist: Tier 1 y las de las listas que sigues en ella (y sin silenciar).
-    {ticker: {tier, themes}}."""
+    """Empresas que entran solas en la watchlist: Tier 1, Tier 2, las de las listas que sigues en ella y las que tienen
+    «Mi precio» (lo estás vigilando de cerca). {ticker: {tier, themes}}."""
     by_theme = themes_by_ticker(db)
     out: Dict[str, Dict[str, Any]] = {}
     for a in db.query(DBAsset).all():
         tier = tier_of(a.is_favorite, a.data)
         themes = [th["name"] for th in by_theme.get(a.ticker, []) if th["watch"] and not th["muted"]]
-        if tier == "1" or themes:
+        if tier in ("1", "2") or themes or ((a.data or {}).get("my_buy_price") or {}).get("price"):
             out[a.ticker] = {"tier": tier, "themes": themes}
     return out
 

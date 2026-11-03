@@ -48,7 +48,7 @@ def test_report_notices_only_for_new_reports(monkeypatch):
     monkeypatch.setattr(rs, "list_reports", lambda db: reports)
     out = rs.notices(None, now)
     assert [n["key"] for n in out] == ["informes|att|report|W2026-10-05|"]
-    assert "+2,3 %" in out[0]["text"] and out[0]["href"] == "/portfolio#informes-W2026-10-05"
+    assert "+2,3 %" in out[0]["text"] and out[0]["href"] == "/informes?key=W2026-10-05"
 
 
 def test_ai_prompts_by_kind():
@@ -136,3 +136,15 @@ def test_gains_and_inaction():
     assert ina["pct"] == pytest.approx(100)                                      # sin vender: las 10 acciones doblan
     assert rs.sectors({"AAA": 50.0, "BBB": -10.0}, {"AAA": {"sector": "Technology"}})[0] == {
         "sector": "Tecnología", "pnl_eur": 50.0, "tickers": [{"ticker": "AAA", "pnl_eur": 50.0}]}
+
+
+def test_weekly_and_monthly_get_curve_and_spark(monkeypatch):
+    nav = {"dates": ["2026-10-16", "2026-10-19", "2026-10-20"], "port": [1.0, 1.02, 1.01], "bench": [10.0, 10.1, 10.3],
+           "value": [50000.4, 51000.6, 50500.0]}
+    assert rs.spark(nav) == [50000, 51001, 50500]
+    assert rs.spark({**nav, "value": None}) is None and rs.spark(None) is None
+    monkeypatch.setattr(rs, "nav_window", lambda *a, **k: nav)
+    out = rs.period_curves(None, None, datetime.date(2026, 10, 19), datetime.date(2026, 10, 23), "W2026-10-19")
+    assert out["curve"]["port"] == [100.0, 102.0, 101.0] and out["curve"]["bench"][0] == 100.0 and out["spark"] == [50000, 51001, 50500]
+    monkeypatch.setattr(rs, "nav_window", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sin serie")))
+    assert rs.period_curves(None, None, datetime.date(2026, 10, 19), datetime.date(2026, 10, 23), "W") == {}   # falla: sin claves, para reintentar

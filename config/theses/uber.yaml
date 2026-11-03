@@ -7,20 +7,29 @@
 # Regla de la tesis: un KPI rojo aislado no rompe la tesis; se busca convergencia de señales. FCF/share es el KPI
 # financiero final y pesa más. Las preguntas maestras salen de 12 (WATCH / WEAKENING / BROKEN), 14 (checklist) y 15.
 # Donde la tesis no da cifra actual (EBITDA/GB en pb, FCF/share YoY, share count) no hay observación inicial.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en Tesis central, 2.3, 3.2, 3.3,
+# 3.4, 7, 8, 9, 10.1, 10.3, 11, 13 y 14): 10 KPIs con 4 adelantados (MAPCs, Trips/MAPC, Mobility GB como señal de
+# disrupción AV, Mobility frente a Lyft), ciudades AV numéricas y deuda neta/EBITDA como guardrail. Salen Uber One,
+# Delivery Hero cualitativo, densidad y regulación (a preguntas maestras, matriz de riesgos y kill switches). 5 kill
+# switches medibles. Valoración solo por múltiplos (P/(FCF−SBC) y EV/EBITDA ajustado), sin precios. Veredicto:
+# REFORZADA → INTACTA (el negocio sigue bien, pero sube el riesgo AV: Waymo sale de Austin/Atlanta en 2028).
+# Copia anterior en config/theses/history/uber-20261029-124651.*
 ticker: UBER
 title: Uber · Tesis de inversión
-version: "Framework v3.2 · Tesis v1"
+version: "Framework v3.2 · Tesis v1 · revisión 29/10/2026"
 reference_date: "2026-10-02"
-reference_price: 67.6
+reference_price: null
 source_document: "data/theses/UBER_Tesis_Inversion_Definitiva_v1.md"
 document: config/theses/uber.md
-verdict: REFORZADA
+verdict: INTACTA
 summary: >-
   Infraestructura global de movilidad y comercio bajo demanda: densidad local, efectos de red, escala, marca, datos y
   ecosistema (switching costs bajos). Q2 2026: MAPCs 208M (+16%), Trips +18%, Trips/MAPC +2%, Gross Bookings $58,0B
   (+22% CC; Mobility +20%, Delivery ~+25%), Adjusted EBITDA +33%, Non-GAAP Operating Income +40% y FCF TTM >$10B.
-  Delivery ya es un segundo motor; Delivery Hero (€41,50/acción) está en WATCH hasta demostrar ROIC/FCF incremental y la
-  autonomía (AV) es opcionalidad fuera del caso base. Estado: STRENGTHENING (la cadena económica completa funciona).
+  Delivery ya es un segundo motor; Delivery Hero (oferta de €41,50/acción, cierre e integración en 2027) está en WATCH
+  hasta demostrar ROIC/FCF incremental. Estado: INTACTA (revisión 29/10/2026). La cadena económica sigue funcionando,
+  pero el riesgo AV sube: Waymo deja la app de Uber en Phoenix (mayo 2026) y en Austin/Atlanta (2028) y Uber compromete
+  >$10B en socios AV propios. La AV deja de ser solo opcionalidad: es también el principal riesgo de la tesis.
 hypothesis: "Uber evoluciona de ride-hailing a infraestructura global de demanda y oferta bajo demanda: consumidores ↑ → densidad ↑ → frecuencia ↑ → Trips ↑ → Gross Bookings ↑ → operating leverage ↑ → FCF ↑ → FCF/share ↑. Sigue intacta mientras el marketplace crezca, el engagement se mantenga, el operating leverage continúe, el FCF/share crezca aproximadamente a doble dígito y el capital allocation no destruya ese valor. El caso base no necesita AV."
 hypotheses:
   H1: "Crecimiento de consumidores (MAPCs +10–12% anual)"
@@ -42,30 +51,35 @@ rules:
   - "No asumir que el margen deba expandirse indefinidamente. El caso base no incluye valor significativo de AV, crecimiento extraordinario indefinido de Delivery, múltiplos extremos ni sinergias máximas de Delivery Hero."
   - "No actualizar la tesis porque la acción suba o baje, sino cuando cambie la evidencia económica: evento → cambio observado → hipótesis afectada → KPI/señal → mecanismo económico → valoración → estado de tesis → siguiente watchpoint."
   - "Los umbrales son parámetros propios de seguimiento, no guidance de Uber: revisarlos si cambia estructuralmente la economía del negocio."
+  - "Una sola definición: FCF por acción = (FCF TTM − SBC TTM) / acciones diluidas medias. El SBC (~$2,2B/año) es coste real; el FCF publicado lo excluye."
+  - "Delivery Hero se mide pro forma: tras consolidarla, Gross Bookings, Delivery y el margen EBITDA/GB se comparan sin el efecto perímetro (orgánico) para no confundir compra con crecimiento."
+  - "Valoración por múltiplos (10.1): P/(FCF−SBC) TTM barata <16x · razonable 16–22x · cara 22–30x · muy cara >30x; EV/EBITDA ajustado TTM barata <12x · razonable 12–18x · cara 18–24x · muy cara >24x. Uber cotizó ~20x EV/EBITDA ajustado a cierre de 2024 y 2025 (aprox.); DoorDash ~30x+ y Lyft ~8–10x (aprox., sin verificar). La tesis no fija precios de compra ni pesos."
+  - "Kill switches por evento: (a) Uber pierde dos o más socios AV con flota relevante en sus 5 mayores mercados de EE. UU. sin sustituirlos; (b) Waymo, Tesla u otro operador con app propia supera a Uber en viajes en una gran ciudad de EE. UU. donde ambos operan."
 master_questions:
-  - "¿Siguen creciendo los MAPCs por encima del 12% y la frecuencia (Trips/MAPC) por encima del 2%?"
-  - "¿Mantienen Gross Bookings y Delivery un crecimiento ≥15% CC?"
-  - "¿Se sigue expandiendo el margen EBITDA/Gross Bookings?"
-  - "¿Crece el FCF/share ≥10% y baja el número neto de acciones después de SBC?"
-  - "¿Demuestra Delivery Hero ROIC incremental, sinergias y FCF/share?"
-  - "¿Captura Uber la distribución de los operadores AV o la controlan ellos directamente?"
-  - "¿Hay convergencia de señales negativas (usuarios, frecuencia, margen, FCF/share) o solo un KPI aislado?"
-  - "¿Qué evidencia nueva favorece el Bull case?"
-  - "¿Qué evidencia nueva favorece el Bear case?"
+  - "¿Crece Mobility en las ciudades con robotaxi propio (San Francisco, Los Ángeles, Phoenix) al ritmo del resto? ¿Cuánta categoría gana o pierde Uber allí?"
+  - "¿Qué socios AV sustituyen a Waymo en Phoenix, Austin y Atlanta, con cuántos vehículos, y qué economía deja cada viaje AV a Uber?"
+  - "¿Cuánto capital y cuánto riesgo de balance asume Uber en los >$10B de AV (flotas, vehículos, garantías)? ¿Es plataforma o propietario de flota?"
+  - "Delivery Hero: ¿a qué apalancamiento queda Uber al cerrar, qué sinergias concreta y cuándo aporta FCF por acción?"
+  - "¿Crece Mobility al ritmo de Lyft o pierde cuota en EE. UU.?"
+  - "¿Siguen creciendo los socios de Uber One y la penetración Mobility + Delivery? ¿Cuánto aporta la publicidad?"
+  - "¿Vuelven las recompras a ~50% del FCF tras la pausa por Delivery Hero, y bajan las acciones netas después del SBC?"
+  - "¿Cambia la regulación (estatus de conductores, seguros, robotaxis) los costes por viaje en algún gran mercado?"
+  - "¿Hay convergencia de señales negativas (usuarios, frecuencia, margen, FCF/acción) o solo un KPI aislado?"
+  - "¿Qué evidencia nueva favorece el Bull case y cuál el Bear?"
 valuation:
   target_year: 2031
-  question: "FCF/share × múltiplo terminal de FCF. Precio ~$67,6, FCF TTM ~$10,1B y ~2,04B acciones → FCF/share ≈ $4,95, P/FCF ≈ 13,7x, FCF yield ≈ 7,3%. Escenarios de sensibilidad a 5 años, no predicciones."
+  question: "FCF por acción después del SBC × múltiplo terminal P/(FCF−SBC). A finales de octubre de 2026, ~17x P/(FCF−SBC) TTM (FCF ~$10,1B − SBC ~$2,2B) y ~14x EV/EBITDA ajustado TTM: razonable, en la parte baja. Escenarios de sensibilidad a 5 años, no predicciones."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: multiple, label: Múltiplo terminal}
-    - {key: price, label: Precio 2031, format: usd}
-    - {key: cagr_doc, label: CAGR 5a (tesis), format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: FCF/acción CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/(FCF−SBC))}
     - {key: note, label: Interpretación}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 7, multiple: "18x", price: 119, cagr_doc: 12, note: "Operating leverage limitado, Delivery desacelera, AV aporta poca economía"}
-    - {name: Base, fcf_ps_cagr: 10, multiple: "20x", price: 160, cagr_doc: 19, note: "GB a doble dígito alto, margen se expande gradualmente, recompras reducen acciones, sinergias razonables de Delivery Hero, sin AV"}
-    - {name: Bull, fcf_ps_cagr: 13, multiple: "22x", price: 190, cagr_doc: 23, note: "Crecimiento superior más tiempo, fuerte operating leverage y cross-selling, sinergias importantes y AV con economics relevantes"}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 1, multiple: "10x", note: "La AV desintermedia: Waymo/Tesla con app propia se quedan la demanda en las grandes ciudades de EE. UU.; Mobility a un dígito, Delivery Hero cargada de deuda sin sinergias"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 7, multiple: "14x", note: "Operating leverage limitado, Delivery desacelera, la AV comprime precios y márgenes de Mobility"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 11, multiple: "18x", note: "GB a doble dígito, margen al alza gradual, recompras netas del SBC, sinergias razonables de Delivery Hero; la AV no suma ni resta"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 15, multiple: "22x", note: "Uber como capa de demanda de varios operadores AV, fuerte cross-selling y publicidad, sinergias importantes de Delivery Hero"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -76,120 +90,118 @@ events:
     type: thesis
     impact: positive
     title: "Tesis v1 (framework v3.2) · estado STRENGTHENING"
-    body: "La cadena económica completa funciona: usuarios, frecuencia, Gross Bookings, Delivery, EBITDA, Operating Income, FCF y reducción de acciones. Moat Durability Score 82/100. Oferta por Delivery Hero (€41,50/acción, equity ~$14,8B) en WATCH hasta demostrar ROIC/FCF incremental. Precio de referencia ~$67,6."
+    body: "La cadena económica completa funciona: usuarios, frecuencia, Gross Bookings, Delivery, EBITDA, Operating Income, FCF y reducción de acciones. Moat Durability Score 82/100. Oferta por Delivery Hero (€41,50/acción, equity ~$14,8B) en WATCH hasta demostrar ROIC/FCF incremental."
+  - date: "2026-10-29"
+    type: thesis
+    impact: negative
+    title: "Revisión de la tesis: riesgo AV al alza, cuadro de mando de 10 KPIs y valoración por múltiplos"
+    body: "Veredicto REFORZADA → INTACTA: el negocio sigue bien (GB +22% CC en el 2T, FCF TTM >$10B), pero Waymo deja la app de Uber en Phoenix (mayo 2026) y en Austin/Atlanta (2028), Uber compromete >$10B en socios AV y Delivery Hero sube la deuda. 10 KPIs (4 adelantados; Mobility frente a Lyft; ciudades AV), FCF por acción después del SBC y 5 kill switches medibles. Matriz de riesgos, catalizadores con fecha, escenario bajista severo y probabilidades; bandas P/(FCF−SBC) y EV/EBITDA sin precios."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 18
+  trim1_multiple: 25
+  trim2_multiple: 30
+  rationale: 'P/FCF. Historia corta (FCF positivo desde 2023: 38x → ~18x). FCF +20 % esperado: justo ~18x; cortes amplios por historia corta.'
 
 pillars:
   - key: consumers
     name: Consumidores
-    description: "H1 — ¿Crece la base? Objetivo MAPCs +10–12% anual a medio plazo. Falsificación: estancamiento persistente sin compensación por frecuencia o monetización."
+    description: "H1 — ¿Crece la base? Objetivo MAPCs +10–12% anual a medio plazo. Adelantado: anticipa Trips y Gross Bookings."
     kpis:
       - {key: mapcs_growth, name: MAPCs YoY, unit: "%", green_threshold: 12, red_threshold: 7,
-         how_to_measure: "Crecimiento interanual de los consumidores activos mensuales (MAPCs)",
-         green_text: "≥12%", amber_text: "7–12%", red_text: "<7% de forma persistente",
-         frequency: Trimestral, source: Uber,
-         is_kill_switch: true, kill_rule: "Killer 2: MAPCs y frecuencia estancados durante varios años",
+         how_to_measure: "Crecimiento interanual de los consumidores activos mensuales (MAPCs) del comunicado trimestral (8-K)",
+         green_text: "≥12%", amber_text: "7–12%", red_text: "<7%",
+         frequency: Trimestral, source: Uber (8-K),
          observations: [{period: Q2 2026, date: "2026-06-30", value: 16, note: "208M MAPCs, +16%"}]}
 
   - key: engagement
     name: Engagement
-    description: "H2 — ¿Aumenta la frecuencia? Objetivo Trips/MAPC +2–4%."
+    description: "H2 — ¿Aumenta la frecuencia? Objetivo Trips/MAPC +2–4%. Adelantado."
     kpis:
       - {key: trips_per_mapc, name: Trips/MAPC YoY, unit: "%", green_threshold: 2, red_threshold: 0,
-         how_to_measure: "Crecimiento interanual de los viajes/servicios por consumidor activo mensual",
-         green_text: "≥2%", amber_text: "0–2%", red_text: "<0% persistente",
-         frequency: Trimestral, source: Uber,
+         how_to_measure: "Crecimiento interanual de los viajes/servicios por consumidor activo mensual (Trips YoY − MAPCs YoY, aprox.)",
+         green_text: "≥2%", amber_text: "0–2%", red_text: "<0%",
+         frequency: Trimestral, source: Uber (8-K),
          observations: [{period: Q2 2026, date: "2026-06-30", value: 2, note: "Trips 3,867B (+18%); Trips/MAPC +2%"}]}
 
   - key: marketplace
     name: Marketplace
-    description: "H3 — ¿Crece el marketplace? Objetivo Gross Bookings +15–20% CC."
+    description: "H3 — ¿Crece el marketplace? Objetivo Gross Bookings +15–20% CC; guía del 3T 2026: +18–22% CC. Tras Delivery Hero, orgánico (sin perímetro)."
     kpis:
-      - {key: gross_bookings_cc, name: Gross Bookings YoY (CC), unit: "%", green_threshold: 15, red_threshold: 10,
-         how_to_measure: "Crecimiento interanual de Gross Bookings a divisa constante",
-         green_text: "≥15%", amber_text: "10–15%", red_text: "<10% persistente",
-         frequency: Trimestral, source: Uber,
-         is_kill_switch: true, kill_rule: "Killer 3: Gross Bookings <10% de forma estructural",
+      - {key: gross_bookings_cc, name: Gross Bookings YoY (CC, orgánico), unit: "%", green_threshold: 15, red_threshold: 10,
+         how_to_measure: "Crecimiento interanual de Gross Bookings a divisa constante; tras consolidar Delivery Hero, sin el efecto perímetro",
+         green_text: "≥15%", amber_text: "10–15%", red_text: "<10%",
+         frequency: Trimestral, source: Uber (8-K),
+         is_kill_switch: true, kill_rule: "KS1: Gross Bookings CC orgánico <10% dos trimestres seguidos con MAPCs <7% (antes Killers 2, 3 y 10)",
          observations: [{period: Q2 2026, date: "2026-06-30", value: 22, note: "$58,0B, +22% CC"}]}
+
+  - key: mobility
+    name: Mobility y disrupción AV
+    description: "H9 — Si los robotaxis con app propia (Waymo, Tesla) se quedan la demanda, se verá primero en Mobility y frente a Lyft. Mobility GB es el KPI adelantado de disrupción; la comparación con Lyft dice si es Uber o la categoría."
+    kpis:
+      - {key: mobility_gb_cc, name: Mobility Gross Bookings YoY (CC), unit: "%", green_threshold: 15, red_threshold: 10,
+         how_to_measure: "Crecimiento interanual de Gross Bookings de Mobility a divisa constante (8-K)",
+         green_text: "≥15%", amber_text: "10–15%", red_text: "<10%",
+         baseline: "Q2 2026 +20% CC (~$29,0B)", frequency: Trimestral, source: Uber (8-K)}
+      - {key: mobility_vs_lyft, name: Mobility GB frente a Lyft, unit: "pp", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Crecimiento de Mobility GB (CC) menos crecimiento de Gross Bookings de Lyft (YoY), en pp. Ojo: Lyft incluye FreeNow (internacional, compra), comparar con su crecimiento en EE. UU. si lo da",
+         green_text: "≥0 pp", amber_text: "−5–0 pp", red_text: "<−5 pp dos trimestres",
+         baseline: "Q2 2026: Uber Mobility +20% CC frente a Lyft +23% (con FreeNow)", frequency: Trimestral, source: Uber / Lyft (8-K)}
+      - {key: av_distribution, name: Ciudades con AV en la app de Uber, unit: "ciudades", green_threshold: 15, red_threshold: 7,
+         how_to_measure: "Número de ciudades con viajes autónomos de pago en la app de Uber según la dirección (antes KPI cualitativo); anotar socios y si alguno se va",
+         green_text: "≥15 y creciendo", amber_text: "7–15", red_text: "<7 o pierde socios sin sustituirlos",
+         baseline: "Q2 2026: 7 ciudades; objetivo 15 a fin de 2026. Waymo sale de Phoenix (mayo 2026) y de Austin/Atlanta (2028)", frequency: Trimestral, source: Uber (call),
+         is_kill_switch: true, kill_rule: "KS4: Mobility GB CC <10% dos trimestres seguidos con los robotaxis de app propia (Waymo + Tesla) por encima de 1M de viajes de pago a la semana en EE. UU., o pérdida de ≥2 socios AV en los 5 mayores mercados de EE. UU. sin sustituirlos (antes Killer 8)"}
 
   - key: operating_leverage
     name: Operating leverage
-    description: "H4 — ¿Hay leverage? Expansión gradual del margen Adjusted EBITDA / Gross Bookings (~4,9% en Q2 2026). No se asume que deba expandirse indefinidamente."
+    description: "H4 — ¿Hay leverage? Margen Adjusted EBITDA / Gross Bookings acumulado de 12 meses (~4,9% en Q2 2026). No se asume que deba expandirse indefinidamente."
     kpis:
-      - {key: ebitda_gb_change, name: Cambio del margen EBITDA/GB YoY, unit: "pb", green_threshold: 20, red_threshold: -20,
-         how_to_measure: "Variación anual del margen Adjusted EBITDA / Gross Bookings, en puntos básicos",
-         green_text: "+20 pb o más al año", amber_text: "0–20 pb", red_text: "Contracción >20 pb/año persistente",
-         baseline: "Margen EBITDA/GB ~4,9% en Q2 2026 (EBITDA +33% frente a GB +22%)", frequency: Trimestral, source: Uber / cálculo propio,
-         is_kill_switch: true, kill_rule: "Killer 4: el operating leverage desaparece permanentemente"}
+      - {key: ebitda_gb_change, name: Cambio del margen EBITDA/GB (TTM) YoY, unit: "pb", green_threshold: 20, red_threshold: -10,
+         how_to_measure: "Variación interanual, en pb, de Adjusted EBITDA TTM / Gross Bookings TTM; tras Delivery Hero, pro forma (sin el efecto de consolidarla)",
+         green_text: "+20 pb o más", amber_text: "−10 a +20 pb", red_text: "Contracción >10 pb",
+         baseline: "Q2 2026 ~4,9% del trimestre (Q2 2025 ~4,5%): ~+30–35 pb", frequency: Trimestral, source: Uber (8-K) / cálculo propio,
+         is_kill_switch: true, kill_rule: "KS2: margen EBITDA/GB TTM pro forma cae >20 pb interanual dos trimestres seguidos (antes Killer 4)"}
 
   - key: delivery
     name: Delivery
-    description: "H5 — ¿Crece el segundo motor? Objetivo Delivery GB +15–20% CC."
+    description: "H5 — ¿Crece el segundo motor? Objetivo Delivery GB +15–20% CC, orgánico (sin Delivery Hero)."
     kpis:
-      - {key: delivery_gb_cc, name: Delivery Gross Bookings YoY (CC), unit: "%", green_threshold: 15, red_threshold: 10,
-         how_to_measure: "Crecimiento interanual de los Gross Bookings de Delivery a divisa constante",
-         green_text: "≥15%", amber_text: "10–15%", red_text: "<10% persistente",
-         frequency: Trimestral, source: Uber,
+      - {key: delivery_gb_cc, name: Delivery Gross Bookings YoY (CC, orgánico), unit: "%", green_threshold: 15, red_threshold: 10,
+         how_to_measure: "Crecimiento interanual de los Gross Bookings de Delivery a divisa constante; tras consolidar Delivery Hero, sin el efecto perímetro",
+         green_text: "≥15%", amber_text: "10–15%", red_text: "<10%",
+         frequency: Trimestral, source: Uber (8-K),
          observations: [{period: Q2 2026, date: "2026-06-30", value: 25, note: "~$27,5B, ~+25% CC (Mobility ~$29,0B, +20% CC)"}]}
-      - {key: uber_one_cross_sell, name: Uber One / cross-sell, kind: qualitative,
-         how_to_measure: "Socios de Uber One, penetración cross-platform (Mobility + Delivery), publicidad y grocery/retail: ¿aumenta el valor por usuario?",
-         green_text: "Mejora (↑)", amber_text: "Estable (→)", red_text: "Empeora (↓)",
-         frequency: Trimestral, source: Uber,
-         observations: [{period: Q2 2026, date: "2026-06-30", status: green, note: "Tendencia positiva"}]}
 
   - key: fcf_share
     name: FCF por acción
     weight: 2
-    description: "H6 — ¿Llega al accionista? FCF/share es el KPI financiero final de la tesis. Objetivo +8–12% anual; FCF/share TTM ≈ $4,95."
+    description: "H6 — ¿Llega al accionista? FCF por acción después del SBC: el KPI financiero final de la tesis. Objetivo +8–12% anual."
     kpis:
-      - {key: fcf_per_share, name: FCF por acción YoY, unit: "%", green_threshold: 10, red_threshold: 5,
-         how_to_measure: "Crecimiento del FCF por acción (autocompletado); FCF 2025 ~$9,76B, TTM Q2 2026 >$10B",
-         green_text: "≥10%", amber_text: "5–10%", red_text: "<5% persistente",
-         baseline: "FCF/share TTM ≈ $4,95 (FCF ~$10,1B / ~2,04B acciones)", frequency: Trimestral, source: yfinance, auto_metric: fcf_per_share_yoy,
-         is_kill_switch: true, kill_rule: "Killer 5: FCF/share <5% durante varios años"}
+      - {key: fcf_per_share, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 10, red_threshold: 5,
+         how_to_measure: "(FCF TTM − SBC TTM) / acciones diluidas medias, frente a un año antes; cálculo propio con el 8-K/10-Q (antes FCF/acción trimestral autocompletado)",
+         green_text: "≥10%", amber_text: "5–10%", red_text: "<5%",
+         baseline: "TTM Q2 2026: FCF ~$10,1B − SBC ~$2,2B ≈ $7,9B / ~2,05B acciones ≈ $3,85", frequency: Trimestral, source: Uber (8-K / 10-Q),
+         is_kill_switch: true, kill_rule: "KS3: (FCF − SBC) por acción crece <5% en dos cierres anuales seguidos, pro forma Delivery Hero (antes Killer 5)"}
 
-  - key: share_count
-    name: Recompras vs dilución
-    description: "H7 — ¿Está controlado el SBC? Objetivo: reducción neta de acciones ~1–3% anual después de SBC. H1 2026: ~46,6M acciones recompradas por ~$3,5B."
+  - key: av_disruptors
+    name: Escala de los robotaxis con app propia
+    description: "H3/H8 — Adelantado de disrupción medido en el disruptor, no en Uber: cuánta demanda atienden ya los robotaxis que no pasan por la app de Uber. Se lee junto a Mobility GB: si esto sube y Mobility aguanta ≥15%, la densidad de Uber protege; si Mobility frena a la vez, es desintermediación (KS4)."
     kpis:
-      - {key: net_share_count, name: Acciones diluidas YoY, unit: "%", direction: lower, green_threshold: -1, red_threshold: 1,
-         how_to_measure: "Variación interanual de las acciones diluidas (autocompletado)",
-         green_text: "Reducción ≥1%", amber_text: "−1% a +1%", red_text: "Crecimiento neto >1%",
-         baseline: "Bajando (↓) en Q2 2026", frequency: Trimestral, source: yfinance, auto_metric: diluted_shares_yoy,
-         is_kill_switch: true, kill_rule: "Killer 6: dilución neta persistente pese a recompras"}
+      - {key: av_own_app_rides, name: Viajes semanales de robotaxis con app propia (EE. UU.), unit: "miles/semana", direction: lower, green_threshold: 750, red_threshold: 1500,
+         how_to_measure: "Viajes de pago a la semana de Waymo (sin los que hace dentro de la app de Uber) + Tesla Robotaxi, según sus anuncios y la prensa especializada; anotar metros con app propia",
+         green_text: "≤750 mil (escala de nicho)", amber_text: "750 mil–1,5 M", red_text: ">1,5 M: la disrupción ya tiene escala; mirar Mobility en esas ciudades",
+         baseline: "Oct-2026: Waymo ~500 mil/semana en ~15 metros (la mayoría con app propia; objetivo 1 M a fin de 2026); Tesla sin cifra pública (aprox.)",
+         frequency: Trimestral, source: Waymo / Tesla / prensa}
 
-  - key: delivery_hero
-    name: Delivery Hero
-    description: "H8 — Oferta de €41,50/acción (equity ~$14,8B; ~$13,7B ajustado por compras previas): 99 mercados y ~$236B de Gross Bookings pro forma 2025. WATCH hasta demostrar ROIC/FCF incremental."
+  - key: guardrails
+    name: Guardrails
+    weight: 0
+    description: "No puntúa: balance tras Delivery Hero (equity ~$14,8B) y los >$10B comprometidos en AV."
     kpis:
-      - {key: delivery_hero_roic, name: ROIC / FCF incremental de Delivery Hero, kind: qualitative,
-         how_to_measure: "ROIC incremental, sinergias, FCF incremental y FCF/share tras la integración; balance",
-         green_text: "ROIC incremental atractivo, sinergias y FCF incremental", amber_text: "Sin evidencia todavía (WATCH)", red_text: "Crecimiento sin mejora de FCF, retorno bajo sobre capital o deterioro material del balance",
-         frequency: Trimestral, source: Uber,
-         is_kill_switch: true, kill_rule: "Killer 7: Delivery Hero destruye ROIC/FCF",
-         observations: [{period: Q2 2026, date: "2026-10-02", status: amber, note: "WATCH hasta demostrar ROIC/FCF incremental"}]}
-
-  - key: autonomy
-    name: Autonomía (AV)
-    description: "H9 — ¿Uber captura la distribución? Opcionalidad fuera del caso base: capa de demanda de múltiples operadores autónomos frente al riesgo de desintermediación."
-    kpis:
-      - {key: av_distribution, name: Distribución AV, kind: qualitative,
-         how_to_measure: "Operadores integrados, ciudades, AV trips, economics y quién es dueño de la relación con el consumidor",
-         green_text: "Avance claro: más operadores, ciudades, trips y economics positivos", amber_text: "Incierto", red_text: "Desintermediación: los operadores AV controlan consumidor y economics",
-         frequency: Trimestral, source: Uber / sector,
-         is_kill_switch: true, kill_rule: "Killer 8: AV desintermedia Uber",
-         observations: [{period: Q2 2026, date: "2026-10-02", status: amber, note: "Fase inicial"}]}
-
-  - key: moat
-    name: Densidad y regulación
-    description: "Moat Durability Score 82/100: efectos de red locales y densidad, con switching costs bajos, competencia (Lyft, Bolt, DiDi, DoorDash, Waymo…) y regulación estructurales."
-    kpis:
-      - {key: density, name: Densidad frente a competidores, kind: qualitative,
-         how_to_measure: "Consumidores, conductores/repartidores activos, merchants y pricing frente a competidores en cada mercado",
-         green_text: "Densidad y cuota se mantienen o mejoran", amber_text: "Presión competitiva en algunos mercados", red_text: "Pérdida estructural de densidad",
-         frequency: Trimestral, source: Uber / sector,
-         is_kill_switch: true, kill_rule: "Killer 1: pérdida estructural de densidad frente a competidores"}
-      - {key: regulation, name: Regulación, kind: qualitative,
-         how_to_measure: "Legislación y litigios (estatus de conductores, seguros, restricciones) y su efecto en costes por viaje",
-         green_text: "Sin impacto material", amber_text: "Mayores costes o restricciones acotadas", red_text: "Reduce materialmente los economics",
-         frequency: Trimestral, source: Uber / prensa,
-         is_kill_switch: true, kill_rule: "Killer 9: la regulación reduce materialmente los economics"}
+      - {key: net_debt_ebitda, name: Deuda neta / Adjusted EBITDA, unit: "x", direction: lower, green_threshold: 1.5, red_threshold: 3,
+         how_to_measure: "Deuda neta (sin inversiones en participadas) / Adjusted EBITDA TTM; incluir garantías o compromisos de flota AV si se consolidan",
+         green_text: "≤1,5x", amber_text: "1,5–3x", red_text: ">3x",
+         baseline: "Q2 2026: deuda ~$14,7B y caja ~$5,4B (deuda neta ~$9,3B, ~1x EBITDA ajustado TTM; aprox.)", frequency: Trimestral, source: Uber (10-Q),
+         is_kill_switch: true, kill_rule: "KS5: deuda neta / EBITDA ajustado >3x en dos cierres tras la compra de Delivery Hero, o deterioro >10% del fondo de comercio de Delivery Hero (antes Killer 7)"}

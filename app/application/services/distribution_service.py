@@ -24,6 +24,67 @@ SECTOR_ES = {
     "Basic Materials": "Materiales Básicos",
 }
 
+# Industrias (subsector) de yfinance, en español; las que no estén aquí salen como las da Yahoo
+INDUSTRY_ES = {
+    "Software - Infrastructure": "Software de infraestructura", "Software - Application": "Software de aplicaciones",
+    "Semiconductors": "Semiconductores", "Semiconductor Equipment & Materials": "Equipos de semiconductores",
+    "Consumer Electronics": "Electrónica de consumo", "Computer Hardware": "Hardware informático",
+    "Information Technology Services": "Servicios informáticos", "Electronic Components": "Componentes electrónicos",
+    "Communication Equipment": "Equipos de comunicación", "Scientific & Technical Instruments": "Instrumentos técnicos",
+    "Electronics & Computer Distribution": "Distribución de electrónica", "Solar": "Energía solar",
+    "Internet Content & Information": "Contenido e información en internet", "Internet Retail": "Comercio electrónico",
+    "Telecom Services": "Telecomunicaciones", "Entertainment": "Entretenimiento", "Electronic Gaming & Multimedia": "Videojuegos",
+    "Advertising Agencies": "Publicidad", "Broadcasting": "Radiodifusión", "Publishing": "Editoriales",
+    "Travel Services": "Servicios de viajes", "Lodging": "Alojamiento", "Resorts & Casinos": "Resorts y casinos",
+    "Gambling": "Juego", "Restaurants": "Restauración", "Leisure": "Ocio", "Auto Manufacturers": "Fabricantes de automóviles",
+    "Auto Parts": "Componentes de automoción", "Auto & Truck Dealerships": "Concesionarios", "Apparel Retail": "Moda (distribución)",
+    "Apparel Manufacturing": "Moda (fabricación)", "Luxury Goods": "Artículos de lujo", "Footwear & Accessories": "Calzado y accesorios",
+    "Specialty Retail": "Comercio especializado", "Home Improvement Retail": "Bricolaje y hogar", "Department Stores": "Grandes almacenes",
+    "Furnishings, Fixtures & Appliances": "Mobiliario y electrodomésticos", "Residential Construction": "Construcción residencial",
+    "Personal Services": "Servicios personales", "Packaging & Containers": "Envases y embalajes",
+    "Discount Stores": "Tiendas de descuento", "Grocery Stores": "Supermercados", "Packaged Foods": "Alimentación envasada",
+    "Beverages - Non-Alcoholic": "Bebidas sin alcohol", "Beverages - Brewers": "Cerveceras", "Beverages - Wineries & Distilleries": "Vinos y licores",
+    "Confectioners": "Confitería", "Farm Products": "Productos agrícolas", "Household & Personal Products": "Hogar y cuidado personal",
+    "Tobacco": "Tabaco", "Education & Training Services": "Educación y formación",
+    "Drug Manufacturers - General": "Farmacéuticas (grandes)", "Drug Manufacturers - Specialty & Generic": "Farmacéuticas (especializadas y genéricos)",
+    "Biotechnology": "Biotecnología", "Medical Devices": "Productos sanitarios", "Medical Instruments & Supplies": "Instrumental médico",
+    "Diagnostics & Research": "Diagnóstico e investigación", "Healthcare Plans": "Seguros de salud", "Medical Care Facilities": "Centros sanitarios",
+    "Health Information Services": "Información sanitaria", "Medical Distribution": "Distribución sanitaria",
+    "Banks - Diversified": "Banca diversificada", "Banks - Regional": "Banca regional", "Credit Services": "Servicios de crédito",
+    "Asset Management": "Gestión de activos", "Capital Markets": "Mercados de capitales", "Financial Data & Stock Exchanges": "Datos financieros y bolsas",
+    "Insurance - Diversified": "Seguros diversificados", "Insurance - Property & Casualty": "Seguros de daños", "Insurance - Life": "Seguros de vida",
+    "Insurance - Reinsurance": "Reaseguros", "Insurance Brokers": "Corredurías de seguros", "Financial Conglomerates": "Conglomerados financieros",
+    "Mortgage Finance": "Financiación hipotecaria", "Shell Companies": "Sociedades vehículo",
+    "Aerospace & Defense": "Aeroespacial y defensa", "Specialty Industrial Machinery": "Maquinaria industrial", "Farm & Heavy Construction Machinery": "Maquinaria pesada y agrícola",
+    "Engineering & Construction": "Ingeniería y construcción", "Building Products & Equipment": "Productos de construcción",
+    "Electrical Equipment & Parts": "Material eléctrico", "Specialty Business Services": "Servicios a empresas", "Consulting Services": "Consultoría",
+    "Staffing & Employment Services": "Empleo y selección", "Rental & Leasing Services": "Alquiler y leasing", "Conglomerates": "Conglomerados",
+    "Railroads": "Ferrocarriles", "Trucking": "Transporte por carretera", "Airlines": "Aerolíneas", "Airports & Air Services": "Aeropuertos",
+    "Marine Shipping": "Transporte marítimo", "Integrated Freight & Logistics": "Logística", "Waste Management": "Gestión de residuos",
+    "Security & Protection Services": "Seguridad y protección", "Metal Fabrication": "Transformados metálicos", "Tools & Accessories": "Herramientas",
+    "Pollution & Treatment Controls": "Control de contaminación", "Infrastructure Operations": "Operación de infraestructuras",
+    "Industrial Distribution": "Distribución industrial", "Business Equipment & Supplies": "Equipos de oficina",
+    "Oil & Gas Integrated": "Petróleo y gas integrado", "Oil & Gas E&P": "Exploración y producción de petróleo", "Oil & Gas Midstream": "Petróleo y gas (transporte)",
+    "Oil & Gas Refining & Marketing": "Refino y distribución", "Oil & Gas Equipment & Services": "Servicios petrolíferos", "Uranium": "Uranio", "Thermal Coal": "Carbón térmico",
+    "Utilities - Regulated Electric": "Eléctricas reguladas", "Utilities - Regulated Gas": "Gas regulado", "Utilities - Diversified": "Utilities diversificadas",
+    "Utilities - Renewable": "Renovables", "Utilities - Independent Power Producers": "Productores independientes de energía", "Utilities - Regulated Water": "Agua regulada",
+    "REIT - Specialty": "REIT especializado", "REIT - Industrial": "REIT industrial", "REIT - Retail": "REIT comercial", "REIT - Residential": "REIT residencial",
+    "REIT - Office": "REIT de oficinas", "REIT - Healthcare Facilities": "REIT sanitario", "REIT - Diversified": "REIT diversificado", "Real Estate Services": "Servicios inmobiliarios",
+    "Real Estate - Development": "Promoción inmobiliaria", "Real Estate - Diversified": "Inmobiliario diversificado",
+    "Gold": "Oro", "Silver": "Plata", "Copper": "Cobre", "Steel": "Acero", "Aluminum": "Aluminio", "Specialty Chemicals": "Química de especialidad", "Chemicals": "Química",
+    "Agricultural Inputs": "Insumos agrícolas", "Building Materials": "Materiales de construcción", "Other Industrial Metals & Mining": "Minería de metales industriales",
+    "Other Precious Metals & Mining": "Minería de metales preciosos", "Lumber & Wood Production": "Madera", "Paper & Paper Products": "Papel",
+}
+
+# Países de yfinance, en español (el Resumen de la ficha)
+COUNTRY_ES = {
+    "United States": "EE. UU.", "United Kingdom": "Reino Unido", "Germany": "Alemania", "France": "Francia", "Spain": "España",
+    "Netherlands": "Países Bajos", "Sweden": "Suecia", "Switzerland": "Suiza", "Italy": "Italia", "Denmark": "Dinamarca",
+    "Norway": "Noruega", "Finland": "Finlandia", "Poland": "Polonia", "Canada": "Canadá", "Mexico": "México",
+    "Brazil": "Brasil", "Japan": "Japón", "Ireland": "Irlanda", "Belgium": "Bélgica", "Taiwan": "Taiwán",
+    "South Korea": "Corea del Sur", "Luxembourg": "Luxemburgo", "Singapore": "Singapur",
+}
+
 
 def _slices(totals: Dict[str, float], total: float, min_pct: float = MIN_PCT) -> List[Dict[str, Any]]:
     """[{label, value, pct}] de mayor a menor; lo de menos de min_pct, junto en «Otros» (con quién lo forma)."""

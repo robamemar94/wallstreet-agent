@@ -66,6 +66,8 @@ Si esto ocurre:
 
 Por tanto, en Booking debemos dar un peso especialmente elevado a los KPIs que miden la **relación económica con el viajero**.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** El riesgo ya tiene forma concreta: Expedia se integró el 22/09/2026 en el asistente Muse de Meta (reserva dentro de la app) y Google y OpenAI prueban la reserva agéntica; Booking está en el grupo de prueba de CPC de OpenAI y trabaja con Google en reserva agéntica. Hoy los LLM originan <1% de las room nights (call del 2T). Lo que importa no es cuánta demanda llega por IA, sino si llega con Booking como proveedor o fuera de su relación con el viajero: por eso entra un KPI adelantado de disrupción y un kill switch por evento (ver 8 y 9.1).
+
 ### Estado inicial de la tesis
 
 **INTACT**
@@ -383,6 +385,17 @@ La evolución puede ser:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración base):
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Ser el proveedor (merchant of record) de los agentes de IA: más demanda sin coste de marketing | Room nights vía LLM con Booking como proveedor; marketing/GB |
+> | Connected Trip y Merchant suben el take rate más allá de ~14,5% | Revenue/GB TTM |
+> | Alojamiento alternativo en EE. UU. (hoy rezagado frente a Europa) | Room nights frente a Airbnb |
+> | Ahorro del Transformation Program por encima de ~$650M (IA en atención al cliente: −10% de coste por reserva) | Margen EBITDA ajustado; guía |
+> | Asia/Agoda como segundo motor | Comentarios por región de la call |
+> | Recompras a múltiplos bajos (~5%/año del capital) | FCF/acción |
+
 ### 1.8 TESIS CENTRAL
 
 La cadena causal que queremos demostrar es:
@@ -606,6 +619,8 @@ Sino:
 ---
 
 ### 2.4 DISRUPCIÓN AI — DOBLE NARRATIVA
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Señales para discriminar las dos narrativas, con cifra: (1) % de room nights vía LLM/agentes y si llegan con Booking como proveedor; (2) direct mix y app mix estables o al alza; (3) marketing/GB TTM estable. Si (1) sube con (2) y (3) estables, gana la Narrativa A; si (1) sube fuera de la relación de Booking y (2) baja, gana la B. El SEO (presionado por AI Overviews) es una parte pequeña de las room nights según la dirección.
 
 ### Narrativa A — AI como nuevo canal
 
@@ -847,6 +862,8 @@ Por tanto:
 > **debemos analizar FCF/share y no únicamente FCF.**
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** 1S 2026: ~$7,4B recomprados (~6% menos acciones de media en el 2T). Split 25:1 desde el 2/04/2026: comparar siempre cifras por acción ajustadas. Al múltiplo actual (PER adelantado ~12x, FCF yield ~7–8%, aprox.) las recompras rinden más que a 20x; vigilar que no se financien con deuda si cae el FCF.
 
 ### 3.8 SBC
 
@@ -1216,6 +1233,21 @@ Son relevantes, pero no deben dominar nuestra interpretación.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 8 KPIs numéricos, 2 adelantados y 1 frente a pares.
+> 
+> | KPI | Verde / rojo | Frecuencia | Tipo |
+> |---|---|---|---|
+> | Direct mix (room nights totales, TTM, 10-Q) | ≥ mid-fifties / ≤ low-fifties | Trimestral | Kill switch (KS1) |
+> | App mix (room nights vía app) | ≥57% / <53% | Trimestral | Adelantado |
+> | Marketing / gross bookings (TTM) | ≤4,7% / >5,1% | Trimestral | Kill switch (KS2) |
+> | Room nights vía LLM / agentes | ≤2% / >5% fuera de la relación | Trimestral | Adelantado de disrupción (KS5) |
+> | Room nights growth | ≥5% / <2% | Trimestral | Kill switch (KS3) |
+> | Room nights frente a Expedia y Airbnb | ≥0 pp / <−3 pp | Trimestral | Frente a pares |
+> | Revenue / gross bookings (TTM) | ≥14,3% / <13,8% | Trimestral | Monetización (recoge Merchant y Connected Trip) |
+> | (FCF − SBC) por acción TTM YoY | ≥10% / <6% | Trimestral | Kill switch (KS4) |
+> 
+> Salen Merchant mix (siempre sube; su efecto está en revenue/GB) y Connected Trip (no se publica con cifra): pasan a preguntas maestras. Las cifras en rangos se anotan por el punto medio (low = 52, mid = 55, high = 58).
+
 ## 9. CONTRA-TESIS
 
 ### Historia Bear completa
@@ -1273,6 +1305,16 @@ Entonces:
 
 ### 9.1 Evidencia que haría ganar plausibilidad a Bear
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles (concretan las señales 1–7):
+> 
+> 1. **KS1 · Relación directa:** direct mix ≤ low-fifties en dos trimestres seguidos con marketing/GB TTM +30 pb interanual.
+> 2. **KS2 · Coste de captación:** marketing/GB TTM +30 pb interanual en dos trimestres seguidos con room nights <4%.
+> 3. **KS3 · Cuota:** room nights TTM <2% en dos trimestres seguidos mientras Expedia y Airbnb crecen >4%.
+> 4. **KS4 · FCF/acción:** (FCF − SBC) por acción TTM crece <6% en dos cierres anuales seguidos (sustituye al CAGR a 3 años, que reacciona tarde).
+> 5. **KS5 · Evento de IA:** un agente (Google, OpenAI, Meta) pasa a ser canal relevante (>5% de room nights) sin Booking como proveedor, o Booking queda fuera de la reserva agéntica de Google.
+> 
+> KS1 o KS2 → DEBILITADA; KS1 + KS3, o KS5 → ROTA.
+
 ### Señal 1
 
 Direct Mix cae varios trimestres.
@@ -1316,6 +1358,20 @@ FCF/share cae hacia crecimiento estructural inferior a ~7–8%.
 | Asia competition | Menor crecimiento | Material |
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | Agentes de IA (Meta Muse + Expedia, Google, OpenAI) se quedan la relación con el viajero | Media | Muy alto | Room nights vía LLM >2% fuera de la relación; direct mix baja de rango | KPIs adelantados; KS5 |
+> | Google sube el coste del tráfico pagado o lo desvía a su reserva | Media | Alto | Marketing/GB TTM +30 pb | KPI marketing/GB |
+> | Pérdida de cuota frente a Airbnb (alternativo) y Expedia (B2B, EE. UU.) | Media | Medio | Room nights >3 pp por debajo de pares dos trimestres | KPI frente a pares |
+> | Demanda colectiva de >10.000 hoteles europeos por las cláusulas de paridad (Ámsterdam) | Media | Medio | Sentencia o provisión material; fallos nacionales en contra (Berlín, dic-2025, por verificar) | 10-Q (litigios) |
+> | Regulación: DMA (gatekeeper desde 2024), veto a Etraveli confirmado | Alta | Bajo–medio | Nuevas obligaciones o multa; límites a vuelos y Connected Trip | 10-Q; noticias UE |
+> | Ciclo de viajes y geopolítica (Oriente Medio, vuelos caros) | Media | Medio, temporal | Guía de room nights <3%; cancelaciones | Guía trimestral |
+> | Merchant: costes de pagos, fraude y atención al cliente | Baja | Medio | Revenue/GB baja con merchant mix subiendo | KPI revenue/GB |
+> | Hoteles y cadenas empujan la reserva directa | Media | Medio | Direct mix estable pero take rate baja | KPIs |
+> | Recompras a múltiplo alto o con deuda | Baja | Bajo | Deuda neta/EBITDA >1,5x | Balance |
 
 ## 11. VALORACIÓN
 
@@ -1361,6 +1417,28 @@ Es:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Valoración solo por múltiplos (sin precios). Múltiplo principal: PER ajustado a 12 meses vista; contraste: FCF yield.
+> 
+> | Zona | PER adelantado | FCF yield |
+> |---|---|---|
+> | Barata | <15x | >6,5% |
+> | Razonable | 15–20x | 5–6,5% |
+> | Cara | 20–25x | 4–5% |
+> | Muy cara | >25x | <4% |
+> 
+> Referencias (aprox., por verificar): antes de 2020 cotizaba ~17–22x PER adelantado; EV/EBITDA medio a 5 años ~23,6x (inflado por 2020–21). Pares a 29/10/2026: Expedia ~11x PER adelantado, Airbnb ~27x, Trip.com ~9x. A finales de octubre de 2026, Booking ~12x PER adelantado, ~11x EV/EBITDA y ~7–8% FCF yield: **barata**, cerca de mínimos de 52 semanas. El mercado descuenta la desintermediación por IA.
+> 
+> Escenarios a 10 años (el múltiplo terminal es P/FCF; hoy ~13x):
+> 
+> | Escenario | Prob. | CAGR FCF/acción | P/FCF terminal | Qué tendría que pasar |
+> |---|---|---|---|---|
+> | Bajista severo | 10% | 2% | 9x | Los agentes de IA se quedan la relación: direct mix y take rate caen, marketing/GB sube |
+> | Bear | 25% | 6% | 12x | Room nights 2–4%, marketing/GB al alza; las recompras sostienen el FCF/acción |
+> | Base | 45% | 10% | 16x | Room nights 4–6%, take rate estable, ahorro del Transformation Program y recompras ~5%/año |
+> | Bull | 20% | 13% | 20x | La IA es un canal más con Booking como proveedor; Connected Trip y Merchant suben la monetización |
+> 
+> Rentabilidad anual esperada ponderada ~11% (crecimiento + cambio de múltiplo + dividendo ~1%; cálculo propio, aprox.): por debajo del 15% objetivo; el 15% exige el caso alcista o que el múltiplo vuelva a ~20x.
+
 ## 12. ESTADO DE LA TESIS
 
 ### INTACT
@@ -1404,6 +1482,8 @@ Si existe evidencia estructural de que:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Sigue INTACTA con vigilancia reforzada en H5 (IA). Los datos del 2T (direct mix estable, app al alza, room nights +5%, <1% vía LLM) no muestran todavía desintermediación; la caída de la acción a mínimos de 52 semanas es expectativa, no evidencia. Regla: KS1 o KS2 → DEBILITADA; KS1 + KS3, o KS5 → ROTA.
+
 ## 13. PREGUNTAS MAESTRAS PARA CADA RESULTADO
 
 Después de cada trimestre debemos responder:
@@ -1439,6 +1519,30 @@ Después de cada trimestre debemos responder:
 ¿Qué evidencia nueva favorece a Bull y qué evidencia favorece a Bear?
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Preguntas maestras vigentes:
+> 
+> 1. ¿Conserva Booking la relación con el viajero (direct mix, app, Genius) mientras crecen los agentes de IA?
+> 2. ¿Las reservas vía LLM y agentes llegan con Booking como proveedor o como un hotel más en un comparador?
+> 3. ¿Sube el coste de captar demanda (marketing/GB) o lo compensan el directo y la app?
+> 4. ¿Crece el core al ritmo de Expedia y Airbnb, o pierde cuota en alternativo y en EE. UU.?
+> 5. ¿Connected Trip genera economics incrementales?
+> 6. ¿El Merchant mejora los economics (pagos, fraude, atención) o solo el volumen?
+> 7. ¿Cuánto del ahorro del Transformation Program (~$650M) es estructural y cuánto se reinvierte?
+> 8. ¿Las recompras crean valor por acción al múltiplo actual?
+> 9. ¿Qué cuestan la demanda colectiva de hoteles, la DMA y el veto a Etraveli?
+> 10. ¿Está el B2B diluyendo los unit economics del B2C core?
+> 
+> Catalizadores con fecha:
+> 
+> | Fecha | Catalizador |
+> |---|---|
+> | 3/11/2026 | Resultados del 3T 2026 y guía del 4T (guía 3T: room nights +3–5%, GB/revenue/EBITDA +4–6%) |
+> | Principios de noviembre de 2026 | Resultados del 3T de Expedia y Airbnb (KPI frente a pares) |
+> | Finales de febrero de 2027 | 4T y FY2026 + **guía 2027**; 10-K (direct mix TTM, litigios) |
+> | 2027 | Despliegue de la reserva agéntica de Google y de Meta Muse con Expedia: primera lectura del canal |
+> | 2027 | Run-rate de ~$650M del Transformation Program |
+> | Sin fecha | Avances de la demanda colectiva de hoteles en Ámsterdam; revisión de la DMA |
 
 ## 14. TESIS DEFINITIVA
 

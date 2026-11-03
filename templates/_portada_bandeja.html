@@ -7,6 +7,7 @@
 <div class="card h-100" id="bandejaCard" data-hidden="{{ hidden|tojson|forceescape }}">
     <div class="card-header bg-transparent fw-bold d-flex align-items-center flex-wrap gap-2">
         <span><i class="bi bi-inbox me-1"></i>Bandeja de hoy <span class="badge text-bg-primary d-none" id="attCount" title="Sin leer con estos filtros"></span></span>
+        <button type="button" class="btn btn-link btn-sm p-0 fw-normal text-decoration-none d-none" id="bjReadAll" title="Marcar como leído todo lo que se ve"><i class="bi bi-check2-all me-1"></i>Todo leído</button>
         <i class="bi bi-info-circle small text-muted fw-normal" title="Solo lo que ha pasado hoy; lo de días anteriores y lo que sigue vigente, en Avisos"></i>
         <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Empresas" id="bjOrigin">
             <button type="button" class="btn btn-outline-secondary active" data-origin="">Todo</button>
@@ -47,7 +48,7 @@
                     <template>{% if first.name %}<div class="bj-co">{{ first.name }}{% if t %} <span class="text-muted">· {{ clean_ticker(t) }}</span>{% endif %}</div>{% endif %}{% for i in its %}<div class="bj-line">
                         <span class="bj-when">{{ (i.date or '')[8:10] }}/{{ (i.date or '')[5:7] }}</span>
                         <span class="bj-kind">{{ i.kind }}</span>
-                        <span class="bj-what">{{ i.text }}{% if i.vigente %} <span class="av-live" title="{{ i.rule }}">vigente{% if i.since %} desde el {{ i.since[8:10] }}/{{ i.since[5:7] }}{% endif %}</span>{% endif %}
+                        <span class="bj-what">{{ i.text }}{% if i.vigente %} <span class="av-live" title="{{ i.rule }}">vigente{% if i.since and i.since[:10] != hoy_iso() %} desde el {{ i.since[8:10] }}/{{ i.since[5:7] }}{% endif %}</span>{% endif %}
                             {% for o in i.older %}<span class="d-block text-muted">{{ (o.date or '')[8:10] }}/{{ (o.date or '')[5:7] }} · {{ o.text }}</span>{% endfor %}</span>
                         <a class="bj-go" href="{{ i.url or i.href or '#' }}"{% if i.url %} target="_blank" rel="noopener"{% endif %}>abrir →</a>
                     </div>{% endfor %}</template>

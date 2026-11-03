@@ -74,9 +74,12 @@ def thesis_strip(db_session: Session, ticker: str):
     news = [n for n in repo.list_news(row.id, limit=50) if not n["seen"] or (n["date"] or "")[:10] >= since]
     news.sort(key=lambda n: n["date"] or "", reverse=True)
     news.sort(key=lambda n: n["materiality"] or 0, reverse=True)   # la más relevante primero; a igualdad, la más reciente
+    from app.application.services import notification_service, thesis_review_service
+    # resultados pendientes de revisar: se marcan aunque se haya quitado el aviso
+    pending = next(iter(thesis_review_service.results_notices(repo, thesis, notification_service.held_tickers(db_session))), None)
     return {"id": row.id, "verdict": thesis.get("verdict"), "health": ev["health_score"], "health_status": ev["health_status"],
             "coverage": ev["coverage"], "reds": reds, "killed": [k["name"] for k in ev["kill_triggered"]],
-            "news": news, "unread": sum(1 for n in news if not n["seen"])}
+            "news": news, "unread": sum(1 for n in news if not n["seen"]), "results_pending": pending}
 
 
 @router.get("/ticker/{ticker}", response_class=HTMLResponse)
@@ -470,9 +473,48 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
         "tier": tier_level(is_fav, db_d), "muted": bool(db_d.get("muted")),
         # «Mi precio»: de compra o, si la tienes, para ampliar
         "mine": _my_price(ticker, db_d, metrics.get("currentPrice")),
+        "exit_lines": _exit_lines(db_d),
         # previsiones de los analistas (BPA a 90 días), de la caché: el indicador del Resumen
         "rev": _estimate_revisions(ticker),
+        "rx": _resumen_extras(db_session, ticker, info, metrics.get("currentPrice"), reports_m),
     })
+
+
+RECOMMENDATIONS = {"strong_buy": "compra", "buy": "compra", "hold": "mantener", "underperform": "venta", "sell": "venta"}
+
+
+def _resumen_extras(db_session: Session, ticker: str, info: dict, price, reports_m: dict) -> dict:
+    """Líneas pequeñas del Resumen que no necesitan IA ni descargas nuevas: contexto de la empresa, antigüedad del análisis,
+    últimos resultados, tu última nota y el consenso de los analistas. Cada una sale solo si hay dato."""
+    from app.application.services import company_notes_service
+    today = datetime.date.today()
+    out: dict = {}
+    from app.application.services.distribution_service import COUNTRY_ES, INDUSTRY_ES, SECTOR_ES
+    sector, industry, country = info.get("sector"), info.get("industry"), info.get("country")
+    out["context"] = [x for x in (SECTOR_ES.get(sector, sector), INDUSTRY_ES.get(industry, industry), COUNTRY_ES.get(country, country)) if x]
+    try:
+        d = datetime.datetime.strptime((reports_m.get("verdict") or {}).get("date") or "", "%Y-%m-%d %H:%M:%S").date()
+        out["analysis"] = {"date": d.isoformat(), "days": (today - d).days}
+    except ValueError:
+        pass
+    try:
+        from app.application.services.thesis_review_service import _earnings_info
+        last = (_earnings_info(ticker) or {}).get("last")
+        if last and last.get("eps_estimate") is not None and (today - datetime.date.fromisoformat(last["date"])).days <= 120:
+            out["results"] = last
+    except Exception:
+        pass
+    try:
+        notes = company_notes_service.notes(db_session, ticker)
+        if notes:
+            out["note"] = notes[0]
+    except Exception:
+        logger.exception("Última nota de %s", ticker)
+    target, n = info.get("targetMeanPrice"), info.get("numberOfAnalystOpinions")
+    if target and price and n:
+        out["consensus"] = {"target": target, "upside": (target / price - 1) * 100, "n": n,
+                            "rec": RECOMMENDATIONS.get(info.get("recommendationKey") or "")}
+    return out
 
 
 def _my_price(ticker: str, data, price):
@@ -483,6 +525,17 @@ def _my_price(ticker: str, data, price):
         logger.exception("Mi precio de %s", ticker)
         return None
 
+
+
+def _exit_lines(data: dict) -> list:
+    """Precio justo y cortes del plan de salida (último plan guardado) para el gráfico: los que caen dentro, como línea; los
+    que quedan por encima, en una etiqueta arriba."""
+    from app.application.services import exit_plan_service
+    last = exit_plan_service.fresh_summary(data) or {}
+    out = [{"label": "Justo", "price": last["fair_price"]}] if last.get("fair_price") else []
+    out += [{"label": "Recortar" if st["n"] == 1 else "Salir", "price": st["price"]}
+            for st in last.get("steps") or [] if st.get("price") and not st.get("done")]
+    return out
 
 def _estimate_revisions(ticker: str):
     from app.application.services import estimate_revisions_service as est

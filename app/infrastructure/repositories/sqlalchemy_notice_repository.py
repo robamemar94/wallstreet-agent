@@ -82,6 +82,23 @@ class SqlAlchemyNoticeRepository:
         self.db.commit()
         return len(rows)
 
+    def dismiss_attention(self, scope: str, items: List[Dict[str, Any]]) -> int:
+        """Descarta avisos de «Requiere tu atención» aunque el Centro aún no los haya registrado: abre el episodio si
+        falta (la siguiente carga del Centro lo encuentra ya descartado). items: con 'key' y los campos de FIELDS."""
+        now = now_iso()
+        for it in items:
+            n = self.db.query(DBNotice).filter_by(scope=scope, category="attention", key=it["key"], active=True).first()
+            if n is None:
+                n = DBNotice(key=it["key"], scope=scope, category="attention", first_seen=now, last_seen=now, active=True)
+                for f in FIELDS:
+                    setattr(n, f, it.get(f))
+                n.text = it.get("text") or ""
+                self.db.add(n)
+            n.dismissed_at = now
+            n.seen_at = n.seen_at or now
+        self.db.commit()
+        return len(items)
+
     def dismissed_keys(self, scope: str) -> List[str]:
         q = self.db.query(DBNotice.key).filter(DBNotice.scope == scope, DBNotice.active.is_(True), DBNotice.dismissed_at.isnot(None))
         return [k for (k,) in q]

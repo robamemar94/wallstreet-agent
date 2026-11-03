@@ -1,21 +1,23 @@
 import datetime
 import logging
+from urllib.parse import urlencode, urlparse
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.application.services import cache_warmer, price_scheduler, news_summary_service, thesis_news_runner, thesis_review_service, results_calendar
+from app.application.services import logo_service
+from app.application.services import cache_warmer, exit_plan_service, price_scheduler, news_summary_service, notice_service, thesis_news_runner, thesis_review_service, results_calendar
 from app.application.services.thesis_ai_service import NEWS_MIN_MATERIALITY, business_week, news_due, next_radar, radar_week_start
 from app.application.services.portfolio_service import PortfolioService
 from app.application.services.thesis_service import (
     compute_exposure, decision_outcome, evaluate_thesis, fetch_ttm_fcf_per_share, implied_cagr, live_valuation,
-    render_document,
+    render_document, AUTO_RADAR_STATUSES,
 )
 from app.infrastructure.db.database import get_db
 from app.infrastructure.dependencies import (
-    get_asset_repository, get_portfolio_service, get_settings_from_db, get_thesis_repository,
+    get_asset_repository, get_notice_repository, get_portfolio_service, get_settings_from_db, get_thesis_repository,
 )
 from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
 from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
@@ -157,6 +159,7 @@ def _reviews_context(repo: SqlAlchemyThesisRepository, thesis: Dict[str, Any], s
         older = [r for r in done if r["id"] != selected["id"] and (r["report"].get("period_end") or r["created_at"][:10]) < end]
         prev = max(older, key=lambda r: r["report"].get("period_end") or r["created_at"][:10], default=None)
     notices = [n for n in thesis_review_service.compute_notices(repo, weights) if n["thesis_id"] == thesis["id"]]
+    banners = visible_notices(notices, repo.db)
     # lo que dejó para los próximos resultados la última revisión que cuenta (no las descartadas)
     last = next((r for r in done if r["status"] != "discarded"), None)
     return {
@@ -169,6 +172,8 @@ def _reviews_context(repo: SqlAlchemyThesisRepository, thesis: Dict[str, Any], s
         "kpi_names": {i: k["name"] for i, k in kpis.items()},
         "kpi_units": {i: k.get("unit") or "" for i, k in kpis.items()},
         "thesis_notices": notices,
+        "notice_banners": banners,
+        "results_pending": next((n for n in notices if n["type"] in thesis_review_service.RESULTS_TYPES), None),
         "changes": thesis_review_service.review_changes(prev["report"] if prev else None, selected["report"], kpis) if prev else None,
         "position": exposure["positions"].get(thesis["ticker"]),
         "tracking": thesis["ticker"] not in thesis_review_service.held_tickers(repo.db),   # sin acciones: en seguimiento
@@ -192,9 +197,11 @@ def theses_page(
     exposure = portfolio_exposure(portfolio_service, asset_repo)
     positions = exposure["positions"]
     notices = thesis_review_service.compute_notices(repo, {tk: p["weight"] for tk, p in positions.items()})
-    unreviewed = {n["thesis_id"]: n for n in notices if n["type"] == "new_results"}   # resultados publicados sin revisar
-    cards = [{**_card(t, asset_repo), "position": positions.get(t["ticker"]), "new_results": unreviewed.get(t["id"])}
-             for t in theses]
+    # resultados pendientes de revisar: la marca de la tarjeta se mantiene aunque se descarte el aviso
+    unreviewed = {n["thesis_id"]: n for n in notices if n["type"] == "new_results"}   # publicados sin revisión
+    ready = {n["thesis_id"]: n for n in notices if n["type"] == "review_ready"}       # revisión lista sin validar
+    cards = [{**_card(t, asset_repo), "position": positions.get(t["ticker"]), "new_results": unreviewed.get(t["id"]),
+              "review_ready": ready.get(t["id"])} for t in theses]
     # de cartera arriba; las de empresas que sigues sin tenerlas, en su propio apartado
     held = thesis_review_service.held_tickers(db_session)
     tracking = [c for c in cards if c["thesis"]["ticker"] not in held]
@@ -208,10 +215,18 @@ def theses_page(
         "tracking_cards": tracking,
         "uncovered": uncovered,
         "unread": repo.unread_news_count(),
-        "notices": notices,
+        "notices": visible_notices(notices, db_session),
         "radar_running": thesis_news_runner.is_running(),
         "settings": get_settings_from_db(db_session),
     })
+
+
+def visible_notices(notices: List[Dict[str, Any]], db_session: Session) -> List[Dict[str, Any]]:
+    """Avisos de las tesis sin los descartados: los de resultados pendientes se quitan con la ✕ (también en el Centro y
+    Avisos); su marca en las fichas sigue mientras la revisión esté pendiente."""
+    dismissed = set(get_notice_repository(db_session).dismissed_keys(notice_service.CENTER_SCOPE))
+    return [n for n in notices if n["type"] not in thesis_review_service.RESULTS_TYPES
+            or notice_service.thesis_notice_key(n) not in dismissed]
 
 
 @router.get("/tesis/{thesis_id}", response_class=HTMLResponse)
@@ -236,6 +251,18 @@ def thesis_detail_page(
     for s in valuation.get("scenarios", []):
         cagr = implied_cagr(current, s.get("price"), valuation.get("target_year"))
         scenarios.append({**s, "implied_cagr": cagr * 100 if cagr is not None else None})
+    exposure = portfolio_exposure(portfolio_service, asset_repo)
+    settings = get_settings_from_db(db_session)
+    try:
+        asset_data = asset_repo.get_asset_data(thesis["ticker"])
+        exit_plan = exit_plan_service.for_ticker(thesis["ticker"], asset_data, current, settings=settings, thesis=thesis,
+                                                 ev=card["ev"], position=exposure["positions"].get(thesis["ticker"]))
+        # el ciclo de recortes y el resumen que leen los avisos (también lo guarda la precarga, cada pocas horas)
+        if current and thesis["ticker"] in exposure["positions"]:
+            exit_plan_service.persist(asset_repo, thesis["ticker"], asset_data, exit_plan)
+    except Exception as e:   # sin valoración base o sin datos: la tesis se ve igual
+        logger.warning("Plan de salida de %s: %s", thesis["ticker"], e)
+        exit_plan = None
 
     return templates.TemplateResponse("thesis_detail.html", {
         "request": request,
@@ -248,9 +275,10 @@ def thesis_detail_page(
         "news": _news_context(thesis),
         "news_items": repo.list_news(thesis_id=thesis_id, limit=15),
         "radar_running": thesis_news_runner.is_running(),
-        **_reviews_context(repo, thesis, review, portfolio_exposure(portfolio_service, asset_repo)),
+        **_reviews_context(repo, thesis, review, exposure),
+        "exit_plan": exit_plan,
         "today": datetime.date.today().isoformat(),
-        "settings": get_settings_from_db(db_session),
+        "settings": settings,
     })
 
 
@@ -274,6 +302,15 @@ def news_weeks(items: List[Dict[str, Any]], now: Optional[datetime.datetime] = N
     return out
 
 
+def news_source(n: Dict[str, Any]) -> str:
+    """Medio de una noticia: el que dio el radar o, en las anteriores, el dominio de su dirección (si no es una
+    redirección de la búsqueda de Google, que no dice nada)."""
+    if n.get("source"):
+        return n["source"]
+    host = (urlparse(n.get("url") or "").hostname or "").removeprefix("www.")
+    return "" if not host or host.endswith("google.com") else host
+
+
 MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
@@ -289,27 +326,56 @@ def news_page(
     request: Request,
     ticker: Optional[str] = None,
     semana: Optional[str] = None,
+    grupo: Optional[str] = None,
+    nivel: Optional[int] = None,
+    impacto: Optional[str] = None,
     repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository),
     db_session: Session = Depends(get_db),
 ):
-    """Noticias de las tesis de UNA semana del radar (de serie, la última; ?semana=AAAA-MM-DD elige otra) y, al lado, el
-    resumen semanal (solo se guarda el de la última semana) o el radar de la empresa elegida."""
+    """Noticias de las tesis de UNA semana del radar (de serie, la última; ?semana=AAAA-MM-DD elige otra), por separado
+    las de cartera y las de seguimiento (?grupo=seguimiento); ?nivel=4|5 y ?impacto=positiva|negativa filtran la lista. Al lado, el resumen semanal (cartera), el radar conjunto
+    (seguimiento) o el radar de la empresa elegida."""
     thesis_news_runner.trigger_due_news()
     theses = repo.list_theses()
+    held = thesis_news_runner.held_tickers(db_session)   # cartera: radar propio; seguimiento: consulta conjunta (5/5)
     selected = next((t for t in theses if t["ticker"] == (ticker or "").upper()), None)
+    tracking = (selected["ticker"] not in held) if selected else grupo == "seguimiento"
+    group = {t["ticker"] for t in theses if (t["ticker"] in held) != tracking}
     thesis_id = selected["id"] if selected else None
-    weeks = news_weeks(repo.list_news(thesis_id=thesis_id, limit=None))   # todas, por semanas (de la más reciente)
+    nivel = nivel if nivel in (4, 5) and not tracking else None   # en seguimiento todas son 5/5
+    impacto = impacto if impacto in ("positiva", "negativa") else None
+    impact = {"positiva": "positive", "negativa": "negative"}.get(impacto)
+    news = [n for n in repo.list_news(thesis_id=thesis_id, limit=None)
+            if n["ticker"] in group and (not nivel or n["materiality"] == nivel) and (not impact or n["impact"] == impact)]
+    weeks = news_weeks(news)   # todas las del grupo, por semanas (de la más reciente)
     if not any(w["current"] for w in weeks):   # la última semana siempre se puede elegir, aunque no tenga noticias
         start = radar_week_start().date()
         weeks.insert(0, {"start": start, "days": business_week(start), "current": True, "folded": False, "news": [], "unread": 0})
     options = [{"key": w["start"].isoformat(), "label": week_label(w["days"]), "current": w["current"], "count": len(w["news"]),
                 "unread": w["unread"]} for w in weeks]
     chosen = next((w for w in weeks if w["start"].isoformat() == semana), weeks[0] if weeks else None)
-    items = chosen["news"] if chosen else []
+    state = {"grupo": "seguimiento" if tracking and not selected else None, "ticker": selected["ticker"] if selected else None,
+             "semana": chosen["start"].isoformat() if chosen and not chosen["current"] else None, "nivel": nivel, "impacto": impacto}
+
+    def url(**change) -> str:
+        """Dirección de /noticias con los filtros de ahora y los cambios pedidos (None = quitar). Un filtro activo se quita
+        pulsándolo otra vez: quien lo llama pasa `x=None if x == valor else valor`."""
+        q = {**state, **change}
+        if q.get("ticker"):
+            q["grupo"] = None
+        return "/noticias" + ("?" + urlencode({k: v for k, v in q.items() if v}) if any(q.values()) else "")
+
+    items = sorted(chosen["news"], key=lambda n: (n["materiality"], n["date"] or ""), reverse=True) if chosen else []   # las 5/5 primero
+    for n in items:
+        n["medio"] = news_source(n)
+        n["logo_claro"] = logo_service.is_light(n["ticker"])
     unread_by_ticker = {}
     for n in repo.list_news(unread_only=True, limit=500):
         unread_by_ticker[n["ticker"]] = unread_by_ticker.get(n["ticker"], 0) + 1
-    radars = [{"ticker": t["ticker"], "id": t["id"], **_news_context(t)} for t in theses]
+    unread_tracking = sum(v for k, v in unread_by_ticker.items() if k not in held)
+    auto = {t["ticker"] for t in theses if (t.get("status") or "ACTIVA") in AUTO_RADAR_STATUSES}   # las cerradas, sin radar
+    radars = [{"ticker": t["ticker"], "id": t["id"], "held": t["ticker"] in held, "auto": t["ticker"] in auto,
+               **_news_context(t)} for t in theses]
     summary = news_summary_service.load(db_session)
     return templates.TemplateResponse("news.html", {
         "request": request,
@@ -318,9 +384,12 @@ def news_page(
         "week_text": week_label(chosen["days"]) if chosen else "",
         "week_options": options,
         "unread_ids": [n["id"] for n in items if not n["seen"]],
-        "tickers": [t["ticker"] for t in theses],
+        "tracking": tracking, "nivel": nivel, "impacto": impacto, "url": url,
+        "tickers": [t["ticker"] for t in theses if t["ticker"] in group],
+        "unread_held": sum(unread_by_ticker.values()) - unread_tracking, "unread_tracking": unread_tracking,
         "selected": selected["ticker"] if selected else None,
         "radars": radars,
+        "tracking_radars": [r for r in radars if not r["held"] and r["auto"]],
         "radar_running": thesis_news_runner.is_running(),
         "radar_progress": thesis_news_runner.status()["radar_progress"],
         "min_materiality": NEWS_MIN_MATERIALITY,

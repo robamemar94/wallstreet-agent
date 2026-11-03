@@ -21,6 +21,11 @@
             if (!input || !suggestions) return;
 
             let selectedIndex = -1;
+            // enlace a la tesis (solo en el buscador principal y si la empresa tiene tesis)
+            const thesisLink = (c) => (c && c.thesis_id && opts.submit !== false)
+                ? `<a class="suggestion-thesis" href="/tesis/${c.thesis_id}" title="Ir a la tesis"><i class="bi bi-journal-text"></i><span>Tesis</span></a>` : "";
+            // nombre a la izquierda; la pastilla de tesis, justo antes del ticker (a la derecha)
+            const nameCell = (c, name) => `<span class="name-group"><span class="name">${name}</span></span>${thesisLink(c)}`;
 
             const updateView = () => {
                 selectedIndex = -1;
@@ -33,7 +38,7 @@
                             const company = analyzedCompanies.find(c => c.ticker === ticker);
                             html += `
                                 <div class="suggestion-item" data-ticker="${ticker}">
-                                    <span class="name">${company ? company.name : ""}</span>
+                                    ${nameCell(company, company ? company.name : "")}
                                     <span class="ticker"><i class="bi bi-clock-history me-2 opacity-50"></i>${ticker}</span>
                                 </div>
                             `;
@@ -49,7 +54,7 @@
                         matches.forEach(m => {
                             html += `
                                 <div class="suggestion-item" data-ticker="${m.ticker}">
-                                    <span class="name">${m.name}</span>
+                                    ${nameCell(m, m.name)}
                                     <span class="ticker">${m.ticker}</span>
                                 </div>
                             `;
@@ -115,6 +120,7 @@
             });
 
             suggestions.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.suggestion-thesis')) return;   // el enlace navega solo
                 const item = e.target.closest('.suggestion-item');
                 if (item) {
                     const ticker = item.getAttribute('data-ticker');

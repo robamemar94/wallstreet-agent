@@ -5,12 +5,17 @@
 # amarillo = 🟡 + 🟠 (el texto amarillo dice dónde empieza el naranja). M&A ROIC, leads, CAC, clientes nuevos y
 # retención siguen N/D en la tesis: van a vigilancia / preguntas maestras.
 # Valoración: el método principal pasa a ser FCF/share (8.5); EBITA queda como comprobación (8.6).
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 0.2, 1.8, 2.12, 2.13, 5.2, 7.2,
+# 8.1, 8.2, 8.5, 8.7, 9.4 y 9.5): 8 KPIs con 2 adelantados (leads de Rollins y de Rentokil Norteamérica) y 4 kill switches
+# medibles (orgánico, residencial, margen incremental, FCF/acción). Salen termitas, margen EBITDA ajustado, recurrencia,
+# M&A, número de acciones y margen FCF (duplicados o sin movimiento). Valoración solo por múltiplos (EV/EBITDA y P/FCF),
+# sin precios. Copia anterior en config/theses/history/rol-20261029-090937.*
 # El documento completo está en config/theses/rol.md.
 ticker: ROL
 title: Rollins · Master Thesis
-version: "v2.8"
+version: "v2.8 · revisión 29/10/2026"
 reference_date: "2026-10-07"
-reference_price: 30.35
+reference_price: null
 source_document: data/theses/ROLLINS_Master_Thesis_Framework_v2.8_MEJORADA.md
 document: config/theses/rol.md
 verdict: VIGILANCIA
@@ -20,7 +25,7 @@ summary: >-
   Estado WATCH: la cuestión de 2026 es si el cambio en búsqueda/AI altera de forma estructural la economía de captación
   de nuevos clientes residenciales, no si ha tenido un trimestre peor. Empeora de verdad si la debilidad de adquisición
   se traduce de forma persistente en menor orgánico + peor retención/CAC + menor margen incremental + menor FCF/share.
-hypothesis: "Algoritmo de management: 7–8% orgánico + 2–3% M&A ≈ 9–11% total (objetivo de medio plazo, no una certeza para valorar)."
+hypothesis: "Algoritmo de management: 7–8% orgánico + 2–3% M&A ≈ 9–11% total (objetivo de medio plazo, no una certeza para valorar). Guía vigente (oct-2026): orgánico 4–6% y margen incremental de ligeramente positivo a ~10%; guía 2027 en febrero."
 hypotheses:
   H1: "Recurrencia: la base recurrente mantiene una economía atractiva (VERDE/AMARILLO)"
   H2: "Densidad: mayor escala genera mayor densidad y productividad (AMARILLO, falta disclosure)"
@@ -37,32 +42,35 @@ rules:
   - "No inventar KPIs, umbrales ni precisión que la evidencia no permita. Separar hechos, inferencias, hipótesis y supuestos."
   - "No cambiar un semáforo por un titular aislado: identificar el dato nuevo, la hipótesis afectada, si cambia el mecanismo, si es temporal o persistente y qué otros KPIs lo confirman."
   - "No asumir a la vez crecimiento alto, expansión de margen y múltiplo terminal alto: exigir evidencia para cada uno."
+  - "Valoración por múltiplos (8.5): EV/EBITDA ajustado TTM barata <16x · razonable 16–21x · cara 21–26x · muy cara >26x; P/FCF normalizado barata <22x · razonable 22–28x · cara 28–34x · muy cara >34x. La prima histórica (mediana ~31x EV/EBITDA, aprox.) pagaba 7–8% orgánico con margen al alza; con 4–6% se comprime hacia Ecolab (~20x, aprox.). La tesis no fija precios de compra ni pesos."
+  - "Estado: con KS1 (orgánico) o KS3 (margen incremental) activados, la tesis pasa a DEBILITADA; con KS2 (residencial) + KS4 (FCF/acción), a ROTA."
 master_questions:
-  - "¿Ha cambiado la trayectoria del crecimiento?"
-  - "¿Ha cambiado la economía de adquisición de clientes (leads, CAC, clientes nuevos)?"
-  - "¿Ha cambiado el moat?"
-  - "¿M&A sigue creando valor?"
-  - "¿Está aumentando o disminuyendo el FCF/share?"
-  - "¿Management está asignando capital correctamente?"
-  - "¿El problema actual es ruido, headwind, material o thesis breaker?"
-  - "¿Qué evidencia resolvería la incertidumbre?"
-  - "¿Hay ya dato de CAC/LTV por canal, churn residencial o clientes nuevos netos?"
-  - "¿Cuánto del deterioro residencial procede de AI/search frente a demanda, clima, mix y estacionalidad?"
-  - "¿Se estabilizan los leads residenciales en el 4T al nivel del 3T (punto medio de la guía) o siguen cayendo?"
+  - "¿Se estabilizan los leads residenciales de Rollins y de Rentokil Norteamérica? Si caen en los dos es el sector; si solo en Rollins, es la empresa."
+  - "¿Crece el número de clientes residenciales? ¿Publica ya retención, clientes nuevos o coste de captación (CAC)?"
+  - "¿Captan los nuevos canales (LLM, puerta a puerta, transparencia de precios) sin subir la publicidad sobre ventas?"
+  - "¿Cuánto del deterioro es búsqueda con IA y cuánto clima, demanda o capacidad?"
+  - "¿Vuelven seguros y siniestros a ~1,5% de las ventas?"
+  - "¿La guía 2027 marca un camino creíble al 7–8%? ¿Cumple la dirección lo que guía?"
+  - "M&A: ¿a qué múltiplo compra, y qué aportan Fox, Saela y Romex dos o tres años después?"
+  - "¿Mantiene comercial el ritmo de Ecolab Pest Elimination?"
+  - "¿A qué múltiplo recompra y con qué deuda?"
+  - "¿El problema es ruido, viento en contra, algo material o rompe la tesis? ¿Qué dato lo resolvería?"
 valuation:
-  question: "Método principal: FCF/share (EBITA ~$780–790M y ~20–24x EV/EBITA solo como comprobación). Base: precio ~$30,35 (6-oct-2026), ~481M acciones, FCF normalizado ~$620M → FCF/share ~$1,29, FCF yield ~4,25%, P/FCF ~23,5x. Zonas: <$25 muy atractiva · $25–30 atractiva · $30–35 interesante · $35–40 razonable · $40–50 ≈ valor base · >$50 exige más crecimiento, margen o múltiplo."
+  question: "Método principal: FCF/acción normalizado; contraste con EV/EBITDA ajustado TTM. Los escenarios son supuestos de sensibilidad, no predicciones; el múltiplo terminal es P/FCF."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: discount, label: Descuento, format: pct}
-    - {key: multiple, label: P/FCF terminal}
-    - {key: fair_value, label: Valor razonable hoy, format: usd}
-    - {key: cagr_5y, label: CAGR precio 5a, format: pct}
-    - {key: cagr_doc, label: CAGR precio 10a, format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: FCF/acción CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/FCF)}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 6, discount: 9, multiple: "23x", fair_value: 34, cagr_5y: 5.5, cagr_doc: 5.7}
-    - {name: Base, fcf_ps_cagr: 7.5, discount: 8.5, multiple: "28x", fair_value: 45, cagr_5y: 11.3, cagr_doc: 9.4}
-    - {name: Bull, fcf_ps_cagr: 10, discount: 8, multiple: "32x", fair_value: 64, cagr_5y: 16.9, cagr_doc: 13.4}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 2.5, multiple: "18x",
+       metrics: "El coste de captar sube de forma permanente: residencial ≤0–1%, grupo 2–3%, margen incremental ~0"}
+    - {name: Bear, prob: 30, fcf_ps_cagr: 5.5, multiple: "22x",
+       metrics: "Orgánico estancado en 4–5% y margen incremental <10%"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 7.5, multiple: "26x",
+       metrics: "Orgánico de vuelta al 5–6% en 2027–28, M&A 2–3%, recompras ~1%"}
+    - {name: Bull, prob: 15, fcf_ps_cagr: 10, multiple: "32x",
+       metrics: "Vuelta al 7–8% orgánico y margen incremental del ~30%"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -79,95 +87,84 @@ events:
     impact: neutral
     title: "Tesis v2.8 · sigue WATCH 🟡"
     body: "Dashboard reducido a 12 KPIs con semáforo de 4 niveles (residential e incremental EBITDA margin en 🟠). Valoración por FCF/share: base ~$45 (FCF/share ~7,5%, 28x), bear ~$34, bull ~$64; a ~$30,35 el FCF yield normalizado es ~4,25%. Nueva lista de N/D (CAC/LTV por canal, churn residencial, clientes nuevos netos, ROIC del M&A) que decide el paso a INTACT. Q3 2026 aún no incorporado: es el próximo punto de verificación."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: cuadro de mando de 8 KPIs, kill switches medibles y valoración por múltiplos"
+    body: "Umbrales recalibrados a la guía vigente (orgánico 4–6%); residencial como KPI central; 2 KPIs adelantados (leads de Rollins y de Rentokil Norteamérica), publicidad/ventas y ROIC incremental. 4 kill switches medibles. Matriz de riesgos, catalizadores con fecha, opciones de futuro, escenario bajista severo y probabilidades; bandas EV/EBITDA y P/FCF sin precios. Ver los bloques «Actualización» de 0.2, 1.8, 2.12, 2.13, 5.2, 7.2, 8.1, 8.2, 8.5, 8.7, 9.4 y 9.5."
 
 pillars:
   - key: organic
     name: Organic growth
-    description: "H3 — ¿Puede sostener ~7–8% a medio plazo? Guía 2026: ≥6% orgánico."
+    description: "H3 — ¿Vuelve el orgánico hacia el 7–8% de medio plazo? Guía vigente (oct-2026): 4–6%. El M&A no cuenta aquí."
     kpis:
-      - {key: organic_growth, name: Organic growth, unit: "%", green_threshold: 7, red_threshold: 4,
-         green_text: "≥7%", amber_text: "5–7% (🟠 4–5%)", red_text: "<4% persistente",
-         baseline: "Q2 2026 +5,7%; H1 +6,1%", frequency: Trimestral, source: Rollins,
-         is_kill_switch: true, kill_rule: "TB1: organic growth <5% durante 2–3 años sin explicación cíclica",
-         observations: [{period: Q1 2026, date: "2026-03-31", value: 6.6},
-                        {period: Q2 2026, date: "2026-06-30", value: 5.7}]}
+      - {key: organic_growth, name: Organic growth, unit: "%", green_threshold: 6, red_threshold: 4,
+         how_to_measure: "Crecimiento orgánico del grupo del trimestre y de los últimos 12 meses (TTM), según el comunicado de resultados (8-K)",
+         green_text: "≥6%", amber_text: "4–6% (rango de la guía)", red_text: "<4%",
+         baseline: "Q2 2026 +5,7%; guía 2026 4–6%", frequency: Trimestral, source: Rollins (8-K),
+         is_kill_switch: true, kill_rule: "KS1: orgánico del grupo TTM <4% en dos cierres trimestrales seguidos (antes TB1)"}
 
   - key: residential
     name: Residential organic
-    description: "H4 — Principal foco de investigación: ¿el problema de captación es de canal o estructural? Secundarios: leads → CAC → conversión → clientes nuevos."
+    description: "H4 — El KPI central: ¿el problema de captación es de canal o estructural? Con ~3% de subida de precios, <1% significa que la base de clientes se encoge."
     kpis:
-      - {key: residential_organic, name: Residential organic, unit: "%", green_threshold: 6, red_threshold: 2,
-         green_text: "≥6%", amber_text: "4–6% (🟠 2–4%)", red_text: "<2% + deterioro de adquisición",
-         baseline: "Q2 2026 +3,6% (H1 +3,9%) · 🟠", frequency: Trimestral, source: Rollins,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 3.6}]}
+      - {key: residential_organic, name: Residential organic, unit: "%", green_threshold: 4, red_threshold: 1,
+         how_to_measure: "Orgánico residencial de la tabla por categoría del comunicado (8-K)",
+         green_text: "≥4%", amber_text: "1–4%", red_text: "<1% (la base de clientes se encoge)",
+         baseline: "Q2 2026 +3,6% (H1 +3,9%)", frequency: Trimestral, source: Rollins (8-K),
+         is_kill_switch: true, kill_rule: "KS2: residencial orgánico <1% dos trimestres seguidos, o negativo en uno (antes TB2)"}
 
   - key: commercial
     name: Commercial organic
-    description: "La diversificación defiende la tesis si commercial mantiene high-single-digit mientras residential se debilita."
+    description: "La diversificación defiende la tesis si comercial mantiene el ritmo del sector mientras residencial se debilita. Referencia: Ecolab Pest Elimination."
     kpis:
-      - {key: commercial_organic, name: Commercial organic, unit: "%", green_threshold: 7, red_threshold: 3,
-         green_text: "≥7%", amber_text: "5–7% (🟠 3–5%)", red_text: "<3% persistente",
-         baseline: "Q2 2026 +7,2% (H1 +7,4%)", frequency: Trimestral, source: Rollins,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 7.2}]}
+      - {key: commercial_organic, name: Commercial organic, unit: "%", green_threshold: 7, red_threshold: 5,
+         how_to_measure: "Orgánico comercial del 8-K; compararlo con el orgánico de Ecolab Pest Elimination del mismo trimestre",
+         green_text: "≥7%", amber_text: "5–7%", red_text: "<5% dos trimestres o >3 pp por debajo de Ecolab",
+         baseline: "Q2 2026 +7,2% (H1 +7,4%)", frequency: Trimestral, source: Rollins (8-K) / Ecolab}
 
-  - key: termite
-    name: Termite/ancillary organic
-    description: "Categorías que amplían revenue por cliente y reducen la dependencia de un solo motor."
+  - key: acquisition
+    name: Captación de clientes
+    description: "H4 — Indicadores adelantados del canal: si los leads caen en Rollins y en Rentokil es el sector; si solo en Rollins, es la empresa. Publicidad/ventas aproxima el coste de captar."
     kpis:
-      - {key: termite_organic, name: Termite/ancillary organic, unit: "%", green_threshold: 8, red_threshold: 4,
-         green_text: "≥8%", amber_text: "6–8% (🟠 4–6%)", red_text: "<4%",
-         baseline: "Q2 2026 +8,9% (H1 +9,3%)", frequency: Trimestral, source: Rollins,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 8.9}]}
+      - {key: rollins_leads, name: Leads residenciales de Rollins YoY, unit: "%", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Variación interanual de leads residenciales o tráfico orgánico web que dé la dirección en la call; N/D si no la dan",
+         green_text: "≥0%", amber_text: "-5–0%", red_text: "<-5%",
+         baseline: "3T 2026: agosto -13%, septiembre -4% (call)", frequency: Trimestral, source: Rollins (call)}
+      - {key: rentokil_na_leads, name: Leads residenciales de Rentokil Norteamérica YoY, unit: "%", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Variación interanual del flujo de leads residenciales de Rentokil en Norteamérica (trading update o resultados; RNS / 6-K)",
+         green_text: "≥0%", amber_text: "-5–0%", red_text: "<-5%",
+         baseline: "3T 2026: julio-agosto caídas de un dígito medio-alto, septiembre -1%", frequency: Trimestral, source: Rentokil (RNS / 6-K)}
+      - {key: advertising_to_sales, name: Publicidad / ventas frente a FY2025, unit: "pb", direction: lower, green_threshold: 0, red_threshold: 50,
+         how_to_measure: "Variación en puntos básicos de gasto en publicidad / ventas (10-K) frente a FY2025; si no lo desglosa, SG&A sin seguros / ventas",
+         green_text: "≤0 pb (no sube)", amber_text: "0–50 pb", red_text: ">50 pb sin reaceleración del residencial",
+         frequency: Anual, source: Rollins (10-K)}
 
   - key: operating_leverage
     name: Operating leverage
-    description: "H6 — El crecimiento debe volver a producir expansión de margen. Secundarios (densidad): clientes/técnico → servicios/técnico → millas/vehículo → coste/servicio."
+    description: "H6 — El crecimiento debe volver a producir expansión de margen. Medido acumulado (9 meses / TTM): el dato trimestral es muy ruidoso (seguros, siniestros)."
     kpis:
-      - {key: incremental_ebitda_margin, name: Incremental EBITDA margin, unit: "%", green_threshold: 15, red_threshold: 5,
-         green_text: "≥15–20%", amber_text: "10–15% (🟠 5–10%)", red_text: "<5% persistente",
-         baseline: "Q2 2026 ~6,5% · 🟠 (objetivo de management 2026: ≥10%)", frequency: Trimestral, source: Rollins,
-         is_kill_switch: true, kill_rule: "TB5: incremental EBITDA margin muy por debajo del objetivo durante varios años",
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 6.5}]}
-      - {key: adjusted_ebitda_margin, name: Adjusted EBITDA margin, unit: "%", green_threshold: 22.5, red_threshold: 19,
-         green_text: "≥22,5%", amber_text: "21–22,5% (🟠 19–21%)", red_text: "<19% persistente",
-         baseline: "Q2 2026 ~21,9% (-120 pb)", frequency: Trimestral, source: Rollins,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 21.9}]}
-
-  - key: recurring
-    name: Recurring revenue
-    description: "H1/H7 — La recurrencia es el pilar central de la tesis y del moat. Retención/CAC entrarán cuando se divulguen."
-    kpis:
-      - {key: recurring_revenue, name: Recurring revenue, unit: "% revenue", green_threshold: 75, red_threshold: 65,
-         green_text: "≥75%", amber_text: "70–75% (🟠 65–70%)", red_text: "<65%",
-         baseline: "~75% (>75% según la compañía)", frequency: Anual, source: Rollins 10-K,
-         observations: [{period: FY2025, date: "2025-12-31", value: 75}]}
-
-  - key: mna
-    name: M&A growth
-    description: "H5 — Segundo motor: ~2–3% de crecimiento por M&A con buen ROIC. Vigilar que no se acelere (>3%) para tapar debilidad orgánica. ROIC del M&A: N/D (>WACC con margen = verde)."
-    kpis:
-      - {key: mna_growth, name: M&A growth, unit: "%", green_threshold: 2,
-         green_text: "2–3% + buen ROIC", amber_text: "1–2% (🟠 >3% por necesidad)", red_text: "Crecimiento sin retorno",
-         baseline: "H1 2026 +2,8%", frequency: Trimestral, source: Rollins,
-         observations: [{period: H1 2026, date: "2026-06-30", value: 2.8}]}
-
-  - key: shares
-    name: Share count
-    description: "El crecimiento debe medirse por acción: ¿recompras reducen de verdad el número de acciones? Secundarios: precio de recompras → SBC → deuda neta."
-    kpis:
-      - {key: share_count, name: Share count, unit: "% YoY", direction: lower, green_threshold: 0,
-         how_to_measure: "Acciones diluidas YoY (autocompletado)",
-         green_text: "↓", amber_text: "Estable (🟠 ↑ leve)", red_text: "↑ persistente", auto_metric: diluted_shares_yoy}
+      - {key: incremental_ebitda_margin, name: Incremental EBITDA margin (acumulado), unit: "%", green_threshold: 15, red_threshold: 5,
+         how_to_measure: "«Adjusted incremental EBITDA margin» acumulado del año (9 meses en el 3T) o TTM, del 8-K. Las observaciones de Q2/Q3 2026 son trimestrales (definición anterior)",
+         green_text: "≥15%", amber_text: "5–15%", red_text: "<5%",
+         baseline: "Q2 2026 ~6,5% (trimestral); objetivo 2026 de la dirección: de ligeramente positivo a ~10%", frequency: Trimestral, source: Rollins (8-K),
+         is_kill_switch: true, kill_rule: "KS3: margen EBITDA incremental ajustado <10% en FY2026 y también en FY2027 (antes TB5)"}
 
   - key: fcf_share
     name: FCF/share
-    description: "El dato relevante para el accionista es el FCF por acción, no solo el FCF total. El caso base exige ~7,5% de crecimiento."
+    description: "El dato relevante para el accionista es el FCF por acción normalizado (recoge recompras y dilución). El caso base exige ~7–8%."
     kpis:
-      - {key: fcf_margin, name: FCF margin, unit: "%", green_threshold: 16, red_threshold: 12,
-         how_to_measure: "Margen FCF (autocompletado)",
-         green_text: "≥16%", amber_text: "14–16% (🟠 12–14%)", red_text: "<12%",
-         baseline: "~17,3% FY25", auto_metric: fcf_margin}
-      - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 8, red_threshold: 2,
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado)",
-         green_text: "≥8%", amber_text: "5–8% (🟠 2–5%)", red_text: "<2%",
-         baseline: "FCF/share normalizado ~$1,29 (FCF ~$620M / ~481M acciones); H1 2026 FCF ~10% inferior", auto_metric: fcf_per_share_cagr_3y}
+      - {key: fcf_per_share_growth, name: FCF/share growth (TTM, normalizado), unit: "%", green_threshold: 7, red_threshold: 3,
+         how_to_measure: "FCF TTM / acciones diluidas frente a un año antes, normalizado (sin la devolución fiscal de $63M del 3T 2026 ni el pago fiscal de $22M del 4T 2025). La observación de Q2 2026 es el CAGR a 3 años (definición anterior)",
+         green_text: "≥7%", amber_text: "3–7%", red_text: "<3%",
+         baseline: "FY2025: FCF ~$650M / ~485M acciones", frequency: Trimestral, source: Rollins (8-K),
+         is_kill_switch: true, kill_rule: "KS4: FCF/acción normalizado de FY2027 ≤ el de FY2025: dos años sin crecer"}
+
+  - key: capital
+    name: Capital allocation
+    description: "H5 — ¿El M&A y las recompras crean valor? Sustituye al «ROIC del M&A N/D». Si la compañía publica retención o churn, KS5: caída >2 pp interanual (antes TB3)."
+    kpis:
+      - {key: incremental_roic, name: ROIC incremental a 3 años, unit: "%", green_threshold: 12, red_threshold: 8.5,
+         how_to_measure: "ΔEBITA×(1−t) / Δ(deuda neta + patrimonio + recompras acumuladas), goodwill incluido, ventana de 3 años; cálculo propio con el 10-K desde FY2026",
+         green_text: ">12%", amber_text: "8,5–12%", red_text: "<8,5% (coste de capital)",
+         frequency: Anual, source: Rollins 10-K (cálculo propio)}

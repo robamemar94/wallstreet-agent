@@ -82,7 +82,7 @@
     <div class="d-flex align-items-end flex-wrap gap-2 mb-3">
         <div>
             <h4 class="fw-bold mb-0"><i class="bi bi-bell me-2 text-primary"></i>Avisos</h4>
-            <div class="text-muted small">Lo que pasa en tu cartera y en lo que sigues, en un sitio. Elige a la izquierda qué tipos ver; lo que leas o descartes aquí queda así en todas partes.</div>
+            <div class="text-muted small">Lo que pasa en tu cartera y en lo que sigues; lo que leas aquí queda leído en todas partes.</div>
         </div>
         <span class="ms-auto av-sync" id="avSync"><span class="spinner-border spinner-border-sm me-1"></span>Comprobando avisos nuevos…</span>
         <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="avRefresh" title="Volver a comprobar los avisos (cartera y watchlist, sin IA)"><i class="bi bi-arrow-clockwise"></i></button>
@@ -99,7 +99,7 @@
                     <button type="button" class="av-eye" data-eye title="Ocultar de «Todo» (o volver a mostrarlo)"><i class="bi bi-eye"></i></button></div>
                 {% endfor %}
             </div>
-            <div class="av-hint">Pulsa un tipo para ver solo ese. Con el ojo lo quitas de «Todo»: de serie, «Otros» (cambios de zona que no van hacia compra y recuperaciones). Las noticias, en el resumen semanal. «×N»: la misma empresa avisó N veces (púlsalo para verlas).</div>
+            <div class="av-hint" title="Pulsa un tipo para ver solo ese. El ojo lo quita de «Todo» (de serie, «Otros»). «×N»: la misma empresa avisó N veces."><i class="bi bi-info-circle"></i> Ayuda sobre los tipos</div>
         </aside>
         <section class="av-card d-flex flex-column" style="min-height: 0;">
             <div class="av-toolbar">

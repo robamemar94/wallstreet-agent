@@ -1,6 +1,6 @@
 {# Contenido de la página Watchlist (lo pide a /watchlist/tabla): panel de avisos + tabla compacta #}
 {% from "_notices.html" import attention_list, monitor_card_body %}
-{% from "_ui_macros.html" import chg_pill, stale_pill %}
+{% from "_ui_macros.html" import chg_pill, stale_pill, ext_tag, ext_col_th %}
 {% set zone_band = {'ganga': 'green', 'barata': 'amber', 'justo': 'orange', 'cara': 'red'} %}
 {% set zone_label = {'ganga': 'Ganga', 'barata': 'Barata', 'justo': 'Justo', 'cara': 'Cara'} %}
 {% macro dmy(d) %}{{ d[8:10] }}/{{ d[5:7] }}/{{ d[2:4] }}{% endmacro %}
@@ -14,34 +14,41 @@
 <script type="application/json" id="wlSeenKeys">{{ seen_keys|tojson }}</script>
 <script type="application/json" id="wlDismissedKeys">{{ dismissed_keys|tojson }}</script>
 
-{% macro wl_row(r) %}{% set v = r.val %}{% set band = zone_band.get(v.zone) if v else none %}
+{% macro wl_row(r, show_ext=false) %}{% set v = r.val %}{% set band = zone_band.get(v.zone) if v else none %}
     {% set m = r.mine %}
-    <tr data-wl-ticker="{{ r.ticker }}" data-group="{{ r.group }}" data-mine="{{ ('hit' if m.hit else 'set') if m else '' }}" data-origins="{{ r.origins|join(' ') }}" data-themes="{{ r.themes|join('|') }}" data-held="{{ 'true' if r.held else 'false' }}" data-only-mine="{{ 'true' if r.only_mine else 'false' }}" data-mine-drop="{{ m.drop if m and m.drop is not none else '' }}" data-role="{{ r.role or '' }}"
+    <tr data-wl-ticker="{{ r.ticker }}" data-group="{{ r.group }}" data-mine="{{ ('hit' if m.hit else 'set') if m else '' }}" data-origins="{{ r.origins|join(' ') }}" data-themes="{{ r.themes|join('|') }}" data-held="{{ 'true' if r.held else 'false' }}" data-mira="{{ 'true' if r.mira else 'false' }}" data-mine-drop="{{ m.drop if m and m.drop is not none else '' }}" data-role="{{ r.role or '' }}" data-search="{{ (r.ticker ~ ' ' ~ r.name)|lower }}"
         {% if v %}data-price="{{ r.price }}" data-buy="{{ v.buy_price }}" data-cagr="{{ v.cagr if v.cagr is not none else '' }}" data-legacy="{{ 'true' if v.inputs.legacy else 'false' }}"{% endif %}
         data-stale="{{ 'true' if (v and v.inputs.legacy) or (r.stale and r.stale.stale) else 'false' }}">
-        <td data-sort="{{ r.ticker }}"><a href="/ticker/{{ r.ticker }}" class="text-decoration-none fw-bold">{{ r.ticker }}</a>
-            <span class="text-muted small wl-name" title="{{ r.name }}">{{ r.name }}</span>
-            {% if r.held %}<span class="badge text-bg-secondary" title="En cartera{{ ' · pesa ' ~ num(r.weight, 1) ~ ' %' if r.weight is not none }}{{ ' · tu precio es para ampliar' if m }}">{{ 'Ampliar' if m else 'en cartera' }}{{ ' · ' ~ num(r.weight, 1) ~ ' %' if r.weight is not none }}</span>
-            {% elif r.tier == '1' %}<span class="badge text-bg-success" title="Tier 1 · objetivo: la comprarías si llega a precio (todos los avisos)">T1</span>
-            {% elif r.tier == '2' %}<span class="badge text-bg-info" title="Tier 2 · vigilancia: aviso solo al entrar en zona de compra">T2</span>{% endif %}
-            {% if r.themes %}<i class="bi bi-collection text-muted ms-1" title="Listas: {{ r.themes|join(', ') }}"></i>{% endif %}
-            {% if r.silent %}<i class="bi bi-bell-slash text-warning ms-1" title="{{ 'Empresa silenciada: no genera avisos (se activa desde su ficha)' if r.muted_self else 'Silenciada por su lista: no genera avisos' }}"></i>{% endif %}</td>
+        <td data-sort="{{ r.name|lower }}">
+            <a href="/ticker/{{ r.ticker }}" class="text-decoration-none fw-semibold wl-name" title="{{ r.name }}">{{ r.name }}</a>
+            <div class="small text-muted">{{ r.ticker }}
+            {% if r.themes %}<i class="bi bi-collection ms-1" title="Listas: {{ r.themes|join(', ') }}"></i>{% endif %}
+            {% if r.note %}<i class="bi bi-sticky-fill ms-1" title="{{ r.note }}"></i>{% endif %}
+            {% if r.silent %}<i class="bi bi-bell-slash ms-1" title="{{ 'Empresa silenciada: no genera avisos (se activa desde su ficha)' if r.muted_self else 'Silenciada por su lista: no genera avisos' }}"></i>{% endif %}</div></td>
+        <td class="small" data-sort="{{ 0 if r.held else (1 if r.tier == '1' else (2 if r.tier == '2' else 3)) }}">
+            {%- if r.held -%}<span class="wl-tier" title="En cartera{{ ' · pesa ' ~ num(r.weight, 1) ~ ' %' if r.weight is not none }}{{ ' · tu precio es para ampliar' if m }}">Cartera</span>
+            {%- elif r.tier == '1' -%}<span class="wl-tier wl-tier-1" title="Tier 1 · objetivo: la comprarías si llega a precio (todos los avisos)">Tier 1</span>
+            {%- elif r.tier == '2' -%}<span class="wl-tier" title="Tier 2 · vigilancia: aviso solo al entrar en zona de compra">Tier 2</span>
+            {%- elif 'lista' in r.origins -%}<span class="text-muted" title="De una lista que sigues">Lista</span>
+            {%- else -%}<span class="text-muted" title="Sin nivel: está por tu precio o añadida a mano">–</span>{%- endif -%}</td>
         <td class="text-end num-font" data-sort="{{ r.price or '' }}">{{ num(r.price, r.dec|default(2)) if r.price else '–' }} <span class="text-muted">{{ r.cur }}</span></td>
         {% if r.day_pct is not none %}
         <td class="text-end" data-sort="{{ r.day_pct }}">{{ chg_pill(r.day_pct) }}</td>
         {% else %}
-        <td class="text-end text-muted small" data-sort="{{ r.last_day_pct if r.last_day_pct is not none else '' }}" data-sort-group="1" title="{{ 'Su mercado no ha abierto hoy · última sesión ' ~ r.last_session[8:10] ~ '/' ~ r.last_session[5:7] if r.last_session else 'Sin datos' }}">{{ stale_pill(r.last_day_pct, r.last_session, ext=ext_quote(r.ticker)) if r.last_session else '–' }}</td>
+        <td class="text-end text-muted small" data-sort="{{ r.last_day_pct if r.last_day_pct is not none else '' }}" title="{{ 'Su mercado no ha abierto hoy · última sesión ' ~ r.last_session[8:10] ~ '/' ~ r.last_session[5:7] if r.last_session else 'Sin datos' }}">{{ stale_pill(r.last_day_pct, r.last_session, day=false) if r.last_session else '–' }}</td>
         {% endif %}
+        {% set e = ext_col(r.ticker) %}<td class="ext-col{{ ' d-none' if not show_ext }}" data-sort="{{ e.pct if e else '' }}">{{ ext_tag(e, bare=true) if e }}</td>
         {% if v %}
-        {% set d = r.drop_pct %}
+        <td class="text-end num-font text-muted d-none d-xxl-table-cell" data-sort="{{ v.buy_price }}" title="Precio que te daría un {{ num(target, 0) }} % anual">{{ num(v.buy_price, r.dec|default(2)) }}</td>
+        {% set d = r.drop_pct %}{% set tone = 'success' if d <= 0 else ('warning' if d <= near else 'secondary') %}
         <td data-sort="{{ d }}" title="Compra al {{ num(target, 0) }} %: {{ num(v.buy_price, 2) }} {{ r.cur }} · zona {{ zone_label.get(v.zone, '–')|lower }}{{ ' · ya cotiza por debajo' if d <= 0 }}">
-            <div class="wl-dist"><div class="wl-dist-track"><div class="wl-dist-fill bg-{{ {'green': 'success', 'amber': 'warning', 'orange': 'orange', 'red': 'danger'}.get(band, 'secondary') }}" style="width: {{ 100 - ([[d, 0]|max, 50]|min) * 2 }}%"></div></div>
-            <span class="num-font {{ 'text-success fw-bold' if d <= 0 else ('text-warning' if d <= near else ('text-muted' if d <= watch else 'text-danger')) }}">{{ 'en zona' if d <= 0 else '−' ~ num(d, 1) ~ ' %' }}</span></div></td>
-        <td class="text-end num-font fw-bold {{ 'cagr-' ~ band if band }}" data-sort="{{ v.cagr if v.cagr is not none else '' }}"
+            <div class="wl-dist"><div class="wl-dist-track"><div class="wl-dist-fill bg-{{ tone }}" style="width: {{ 100 - ([[d, 0]|max, 50]|min) * 2 }}%"></div></div>
+            <span class="num-font {{ 'text-success fw-bold' if d <= 0 else ('text-warning' if tone == 'warning' else 'text-muted') }}">{{ 'en zona' if d <= 0 else '−' ~ num(d, 1) ~ ' %' }}</span></div></td>
+        <td class="text-end num-font fw-bold {{ 'cagr-green' if band == 'green' }}" data-sort="{{ v.cagr if v.cagr is not none else '' }}"
             title="{{ 'Zona: ' ~ v.zone if v.zone }}{{ ' · valoración antigua sin revisar' if v.inputs.legacy }}{{ ' · ' ~ stale_text(r.stale) if r.stale and (r.stale.stale or r.stale.results_since) }}">
-            {{ num(v.cagr, 1) ~ '%' if v.cagr is not none else '–' }}{% if v.anchor and v.anchor.state == 'active' %} <i class="bi bi-pencil-fill text-primary" style="font-size: .65rem;" title="{{ metrics[v.metric].label }} {{ v.anchor.year }} corregido a mano: {{ num(v.anchor.value, 2) }} (automático {{ num(v.anchor.auto, 2) }}){% if v.anchor.cagr_auto is not none %} · sin corrección: {{ num(v.anchor.cagr_auto, 1) }}%{% endif %}"></i>{% endif %}{% if v.inputs.legacy %} <i class="bi bi-exclamation-triangle text-warning" title="Valoración antigua: revísala en la ficha; no genera avisos"></i>{% elif r.stale and r.stale.stale %} <i class="bi bi-clock-history text-danger" title="{{ stale_text(r.stale) }}"></i>{% endif %}{% if r.reality_warn %} <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: .7rem;" title="{{ r.reality_warn|capitalize }}: este CAGR depende de unos supuestos por encima de lo que ha hecho la empresa. Revísalos en la ficha (Valoración)"></i>{% endif %}</td>
+            {{ num(v.cagr, 1) ~ '%' if v.cagr is not none else '–' }}{% if v.anchor and v.anchor.state == 'active' %} <i class="bi bi-pencil-fill text-muted" style="font-size: .65rem;" title="{{ metrics[v.metric].label }} {{ v.anchor.year }} corregido a mano: {{ num(v.anchor.value, 2) }} (automático {{ num(v.anchor.auto, 2) }}){% if v.anchor.cagr_auto is not none %} · sin corrección: {{ num(v.anchor.cagr_auto, 1) }}%{% endif %}"></i>{% endif %}{% if v.inputs.legacy %} <i class="bi bi-exclamation-triangle text-warning" title="Valoración antigua: revísala en la ficha; no genera avisos"></i>{% elif r.stale and r.stale.stale %} <i class="bi bi-clock-history text-danger" title="{{ stale_text(r.stale) }}"></i>{% endif %}{% if r.reality_warn %} <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: .7rem;" title="{{ r.reality_warn|capitalize }}: este CAGR depende de unos supuestos por encima de lo que ha hecho la empresa. Revísalos en la ficha (Valoración)"></i>{% endif %}</td>
         {% else %}
-        <td class="text-muted small" data-sort="">{{ 'sin valoración' if r.price else 'sin cotización' }}</td><td class="text-end text-muted small" data-sort="">–</td>
+        <td class="text-end text-muted d-none d-xxl-table-cell" data-sort="">–</td><td class="text-muted small" data-sort="">{{ 'sin valoración' if r.price else 'sin cotización' }}</td><td class="text-end text-muted small" data-sort="">–</td>
         {% endif %}
         {# tu precio de compra puesto a mano: aparte de la valoración; avisa al alcanzarlo y pide revisarlo cada {{ my_review }} días #}
         <td class="text-end num-font" data-sort="{{ m.drop if m and m.drop is not none else '' }}">
@@ -49,53 +56,62 @@
                     onclick="wlEditMyPrice('{{ r.ticker }}', this)" aria-label="Tu precio de compra de {{ r.ticker }}"
                     title="{{ ('Fijado el ' ~ m.set_at[8:10] ~ '/' ~ m.set_at[5:7] ~ '/' ~ m.set_at[2:4] ~ (' · pendiente de revisar' if m.review_due else '')) if m else 'Añadir mi precio' }}">
             {%- if m -%}
-                {{ num(m.price, r.dec|default(2)) }}{% if m.review_due %} <i class="bi bi-clock-history text-warning"></i>{% endif %}
-                <span class="d-block small {{ 'text-success fw-bold' if m.hit else ('text-warning' if m.drop is not none and m.drop <= near else 'text-muted') }}">{{ '✓ alcanzado' if m.hit else ('−' ~ num(m.drop, 1) ~ ' %' if m.drop is not none else '–') }}</span>
-            {%- else -%}<i class="bi bi-plus-circle"></i>{%- endif -%}
+                {{ num(m.price, r.dec|default(2)) }}{% if m.expired %} <i class="bi bi-clock-history text-danger" title="Sin revisar desde hace {{ m.age_days }} días: ha pasado a Universo"></i>{% elif m.review_due %} <i class="bi bi-clock-history text-warning"></i>{% endif %}
+                <span class="small {{ 'text-success fw-bold' if m.hit else ('fw-semibold' if r.mira else 'text-muted') }}">· {{ '✓ alcanzado' if m.hit else ('−' ~ num(m.drop, 1) ~ ' %' if m.drop is not none else '–') }}</span>
+            {%- else -%}<i class="bi bi-plus-circle wl-add-mine"></i>{%- endif -%}
             </button></td>
         {% set fh = r.from_high_pct %}
-        <td class="text-end num-font small {{ 'text-danger' if fh is not none and fh <= -20 else 'text-muted' }}" data-sort="{{ fh if fh is not none else '' }}">{{ num(fh, 1, sign=True) ~ '%' if fh is not none else '–' }}</td>
+        <td class="text-end num-font small text-muted d-none d-xxl-table-cell" data-sort="{{ fh if fh is not none else '' }}">{{ num(fh, 1, sign=True) ~ '%' if fh is not none else '–' }}</td>
+        {% set nx = r.next %}
+        <td class="text-end num-font small {{ 'text-warning fw-bold' if nx and nx.days <= 7 else 'text-muted' }}" data-sort="{{ nx.days if nx else '' }}" title="{{ 'Presenta resultados el ' ~ dmy(nx.date) if nx else 'Sin fecha de resultados' }}">
+            {%- if nx -%}{{ 'hoy' if nx.days == 0 else ('en ' ~ nx.days ~ ' d' if nx.days <= 30 else dmy(nx.date)) }}{%- else -%}–{%- endif -%}</td>
         <td class="text-end text-nowrap">
-            <a href="/ticker/{{ r.ticker }}#valoracion" class="btn btn-link btn-sm p-0 me-2" title="{{ 'Ver o editar los supuestos de la valoración' if v else 'Poner la valoración' }}" aria-label="Valoración de {{ r.ticker }}"><i class="bi bi-calculator"></i></a>
-            <button class="btn btn-link btn-sm p-0 me-2 {{ '' if r.note else 'text-muted opacity-50' }}" title="{{ r.note or 'Añadir nota' }}" aria-label="Nota de {{ r.ticker }}" data-note="{{ r.note }}" onclick="wlEditNote('{{ r.ticker }}', this)"><i class="bi {{ 'bi-sticky-fill' if r.note else 'bi-sticky' }}"></i></button>
-            {% if 'manual' in r.origins %}<button class="btn btn-link btn-sm p-0 text-danger" title="Quitar de la watchlist{{ ' (seguirá por su nivel o su lista)' if r.origins|length > 1 }}" aria-label="Quitar {{ r.ticker }}" onclick="wlRemove('{{ r.ticker }}')"><i class="bi bi-x-lg"></i></button>{% endif %}
+            <div class="dropdown">
+                <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="Acciones de {{ r.ticker }}"><i class="bi bi-three-dots"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end small">
+                    <li><a class="dropdown-item" href="/ticker/{{ r.ticker }}#valoracion"><i class="bi bi-calculator me-2"></i>{{ 'Valoración' if v else 'Poner la valoración' }}</a></li>
+                    {% if m %}<li><button type="button" class="dropdown-item" onclick="wlConfirmMyPrice('{{ r.ticker }}', {{ m.price }})"><i class="bi bi-check2-circle me-2"></i>Confirmar mi precio ({{ num(m.price, r.dec|default(2)) }})</button></li>{% endif %}
+                    <li><button type="button" class="dropdown-item" data-note="{{ r.note }}" onclick="wlEditNote('{{ r.ticker }}', this)"><i class="bi bi-sticky me-2"></i>{{ 'Editar nota' if r.note else 'Añadir nota' }}</button></li>
+                    {% if not r.held and ('manual' in r.origins or r.tier == '2') %}<li><hr class="dropdown-divider"></li>
+                    <li><button type="button" class="dropdown-item text-danger" title="Deja de ser Tier 2 (pasa a Tier 3: agenda y resultados){{ '. Seguirá aquí por su lista o tu precio' if 'lista' in r.origins or 'mine' in r.origins }}" onclick="wlRemove('{{ r.ticker }}')"><i class="bi bi-x-lg me-2"></i>Quitar de la watchlist</button></li>{% endif %}
+                </ul>
+            </div>
         </td>
     </tr>
 {% endmacro %}
 {# Lo que pide atención y el monitor no ocupan columna: van en paneles laterales (botones con contador junto a los
-   filtros) y, si hay avisos, una franja fina encima de la tabla. La tabla, a todo lo ancho y en una sola lista ordenada por
+   filtros) La tabla, a todo lo ancho y en una sola lista ordenada por
    distancia a compra (sin valoración, al final): el color del porcentaje ya dice en qué tramo está. #}
 <div class="px-3 pt-2">
 <div class="d-flex align-items-center gap-2 flex-wrap">
     <div id="wlFiltersSlot" class="flex-grow-1"></div>
-    <button type="button" class="btn btn-sm btn-outline-warning text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#wlAttPanel" title="Lo que pide atención en la watchlist: zona de compra, cerca de compra, directivos, previsiones…">
-        <i class="bi bi-inbox me-1"></i>Avisos <span class="badge text-bg-warning">{{ attention|length }}</span></button>
+    {% set unseen = attention|rejectattr('seen')|list|length %}
+    <button type="button" class="btn btn-sm {{ 'btn-warning' if unseen else 'btn-outline-secondary' }} text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#wlAttPanel" title="Lo que pide atención en la watchlist: zona de compra, cerca de compra, directivos, previsiones…">
+        <i class="bi bi-inbox me-1"></i>Avisos <span class="badge {{ 'text-bg-light' if unseen else 'text-bg-secondary' }}">{{ unseen or attention|length }}</span></button>
     <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#wlMonPanel" title="Movimientos fuertes o anormales y máximos/mínimos de 52 semanas de las candidatas que no tienes">
         <i class="bi bi-activity me-1"></i>Monitor <span class="badge text-bg-secondary">{{ signals|length }}</span></button>
 </div>
-{% if attention %}
-<button type="button" class="wl-att-strip mt-2" data-bs-toggle="offcanvas" data-bs-target="#wlAttPanel">
-    <i class="bi bi-bell me-1"></i><b class="text-nowrap">Requiere tu atención</b>
-    <span class="wl-att-items">{% for a in attention %}<span class="ms-3"><b>{{ a.label or a.ticker }}</b> {{ a.text|truncate(70, True, '…') }}</span>{% endfor %}</span>
-    <span class="ms-auto small text-nowrap ps-3">ver →</span>
-</button>
-{% endif %}
 </div>
 <div class="table-responsive px-3 mt-2" data-fit="150">
 <table class="table table-sm table-hover mb-0 tbl-wl">
+    {% set wns = namespace(kinds=[]) %}{% for r in rows %}{% set e = ext_col(r.ticker) %}{% if e and e.kind not in wns.kinds %}{% set wns.kinds = wns.kinds + [e.kind] %}{% endif %}{% endfor %}
     <thead><tr>
         <th class="sortable" data-type="text">Empresa</th>
+        <th class="sortable" title="Cartera, Tier 1 o Tier 2; si no, cómo entró">Nivel</th>
         <th class="text-end sortable">Precio</th>
         <th class="text-end sortable">Día</th>
-        <th class="sortable" title="Caída hasta el precio de compra ({{ num(target, 0) }} % anual). Barra: zona de valoración">Distancia a compra</th>
-        <th class="text-end sortable" title="Rentabilidad anual estimada comprando hoy según la valoración base (con dividendos); el color es la zona">CAGR est.</th>
+        {{ ext_col_th(wns.kinds, 'sortable') }}
+        <th class="text-end sortable d-none d-xxl-table-cell" title="Precio que te daría un {{ num(target, 0) }} % anual según la valoración base">Compra</th>
+        <th class="sortable" title="Caída hasta el precio de compra ({{ num(target, 0) }} % anual). Barra y cifra: tramo de distancia">Distancia a compra</th>
+        <th class="text-end sortable" title="Rentabilidad anual estimada comprando hoy según la valoración base (con dividendos)">CAGR est.</th>
         <th class="text-end sortable" title="Precio de compra propio; avisa al alcanzarlo">Mi precio</th>
-        <th class="text-end sortable" title="Caída desde el máximo de 52 semanas">Máx. 52s</th>
+        <th class="text-end sortable d-none d-xxl-table-cell" title="Caída desde el máximo de 52 semanas">Máx. 52s</th>
+        <th class="text-end sortable" title="Próxima presentación de resultados">Resultados</th>
         <th></th>
     </tr></thead>
     <tbody>
-    {% for r in rows %}{{ wl_row(r) }}{% endfor %}
-    <tr class="wl-empty d-none"><td colspan="8" class="text-muted small p-3">Ninguna empresa con estos filtros.</td></tr>
+    {% for r in rows %}{{ wl_row(r, wns.kinds|length > 0) }}{% endfor %}
+    <tr class="wl-empty d-none"><td colspan="12" class="text-muted small p-3">Ninguna empresa con estos filtros.</td></tr>
     </tbody>
 </table>
 </div>

@@ -6,8 +6,27 @@
 
 - **UNA semana cada vez:** `?semana=` es el sábado del radar. De serie, la última; también «Semana anterior» y
   «Elegir semana».
-- **El filtro** solo afecta a la lista de noticias.
-- **Al lado, siempre el resumen semanal:** el de la última semana, que es el único que se guarda.
+- **Cartera y Seguimiento nunca se mezclan:** dos pestañas (`?grupo=seguimiento`), cada una con sus noticias, semanas,
+  contadores y empresas. Elegir una empresa (`?ticker=`) abre su pestaña.
+  - Cartera: radar propio de cada tesis (`radar_due`, ≥4/5); al lado, el resumen semanal, que solo cubre la cartera.
+  - Seguimiento: una sola consulta conjunta el sábado, solo 5/5 (`tracking_due`); al lado, el radar conjunto
+    (una línea por empresa).
+- **Filtros de la lista** (en la dirección; se activan y se quitan pulsándolos otra vez, y se mantienen al cambiar de
+  semana, empresa o pestaña):
+  - nivel, solo en Cartera: «4/5» o «5/5» (`?nivel=4|5`; en Seguimiento todas son 5/5);
+  - impacto: «Positiva» o «Negativa» (`?impacto=positiva|negativa`).
+  Las direcciones las compone `url(...)` en `news_page`.
+- **Tarjeta de noticia:** logo de la empresa (`/logo/{ticker}`; si no hay, se omite; los claros sobre transparente, como Uber, con fondo oscuro: `logo_service.is_light`) · empresa · fecha · paso, y a la derecha «4/5» (en rojo solo la 5/5) con la flecha de impacto;
+  título, resumen y, al pie, el medio («Reuters · Radar del 31/10») con «Leída» y «Timeline» como acciones discretas.
+  Lo no leído lleva una barra azul a la izquierda.
+- **Medio (`thesis_news.source`):** lo da el radar (o, si falta, el título de la fuente de la búsqueda). En las noticias
+  anteriores se muestra el dominio de la dirección; si es una redirección de Google, nada (`news_source`).
+- **Orden:** primero las 5/5 y luego por fecha de la noticia.
+- **Barra de controles:** un solo estilo sobrio de selector (activo = fondo suave y subrayado azul; el azul y el rojo,
+  solo en cifras y flechas). Fila 1: Cartera/Seguimiento, Semana, Nivel e Impacto, con etiquetas pequeñas. Fila 2: empresas
+  (sin el sufijo de bolsa: EVO, RMS; el ticker completo, en el globo) y, a la derecha, la semana, el número de noticias
+  y «marcar todas como leídas». El filtro de empresas solo afecta a la lista de noticias.
+- **Resumen semanal:** solo se guarda el de la última semana.
 - **Reparto del ancho:** lista 5/12 y resumen 7/12, este en dos columnas para que quepa sin scroll. Los dos bloques
   tienen el mismo alto (`data-fit-fill` y el script de `news.html`).
 - **Accesos:** el icono junto a «Inicio» y «Noticias →» en Mi Cartera.

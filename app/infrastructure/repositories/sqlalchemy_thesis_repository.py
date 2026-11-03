@@ -21,7 +21,7 @@ def _obs_dict(o: DBKPIObservation) -> Dict[str, Any]:
 
 def _news_dict(n: DBThesisNews) -> Dict[str, Any]:
     return {"id": n.id, "thesis_id": n.thesis_id, "ticker": n.thesis.ticker if n.thesis else None, "found_at": n.found_at,
-            "date": n.date, "title": n.title, "url": n.url, "step": n.step, "step_name": n.step_name, "impact": n.impact,
+            "date": n.date, "title": n.title, "url": n.url, "source": n.source, "step": n.step, "step_name": n.step_name, "impact": n.impact,
             "materiality": n.materiality, "summary": n.summary, "seen": bool(n.seen), "in_timeline": bool(n.in_timeline)}
 
 
@@ -79,7 +79,7 @@ class SqlAlchemyThesisRepository(ThesisRepositoryInterface):
                 setattr(thesis, f, spec[f])
         runtime = {k: v for k, v in (thesis.extra or {}).items() if k in RUNTIME_EXTRA_KEYS}
         thesis.extra = {**{k: spec[k] for k in ("ratings", "rules", "valuation", "hypothesis", "hypotheses",
-                                                "master_questions", "final_question", "document", "document_md", "spec_path") if k in spec}, **runtime}
+                                                "master_questions", "final_question", "document", "document_md", "spec_path", "exit") if k in spec}, **runtime}
         thesis.updated_at = ts
         self.db.flush()
 
@@ -221,6 +221,7 @@ class SqlAlchemyThesisRepository(ThesisRepositoryInterface):
             step = it.get("step")
             self.db.add(DBThesisNews(
                 thesis_id=thesis_id, found_at=ts, date=it.get("date"), title=it["title"], url=it.get("url") or None,
+                source=it.get("source") or None,
                 step=step, step_name=step_names[step - 1] if step and 0 < step <= len(step_names) else None,
                 impact=it.get("impact"), materiality=it["materiality"], summary=it.get("summary"), seen=False))
             seen_urls.add(it.get("url"))

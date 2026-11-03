@@ -81,8 +81,9 @@ def build(info: Dict[str, Any], db: Dict[str, Any], ext_stats: Dict[str, Any], f
     fair = _f((db.get("fair_pe_data") or {}).get("fair_forward_pe"))
     ref = fair or pe_avg
     tone = "none" if pe is None or not ref else ("good" if pe <= ref else "mid" if pe <= ref * 1.2 else "bad")
-    ctx = " · ".join(x for x in ((f"justo {es(fair, 1)}x" if fair else None), (f"media 5 a {es(pe_avg, 1)}x" if pe_avg else None)) if x)
-    out.append({"key": "pe", "label": "PER forward (NTM)", "value": pe, "fmt": "x", "tone": tone, "context": ctx,
+    # contexto corto para que quepa en la tarjeta: con PER justo, las dos cifras sin decimales
+    ctx = (f"justo {es(fair, 0)}x" + (f" · media {es(pe_avg, 0)}x" if pe_avg else "")) if fair else (f"media 5 a {es(pe_avg, 1)}x" if pe_avg else "")
+    out.append({"key": "pe", "label": "PER forward", "value": pe, "fmt": "x", "tone": tone, "context": ctx,
                 "spark": [], "tip": "Forward o NTM: precio / BPA estimado de los próximos 12 meses. Verde: por debajo de tu PER justo "
                                      "(o, sin él, de su media de 5 años)."})
 
@@ -123,7 +124,7 @@ def build(info: Dict[str, Any], db: Dict[str, Any], ext_stats: Dict[str, Any], f
     # Crecimiento de ventas esperado (o el último interanual): con el de los últimos 10 años como contexto
     g = _f(db.get("expected_growth")) if db.get("expected_growth") not in (None, "N/A") else _f(info.get("revenueGrowth"))
     rt = (trends.get("revenue") or {}).get("trend") or {}
-    out.append({"key": "growth", "label": "Crec. ventas esperado", "value": g * 100 if g is not None else None, "fmt": "%",
+    out.append({"key": "growth", "label": "Crec. esperado", "value": g * 100 if g is not None else None, "fmt": "%",
                 "tone": _tone(g * 100 if g is not None else None, 10, 3),
                 "context": f"{rt['years']} años: {es(rt['pct'], 1, sign=True)} %/año" if rt.get("pct") is not None else "",
                 "spark": rev, "tip": "Crecimiento de ventas previsto por los analistas para el próximo año (si no lo hay, el "
@@ -137,7 +138,7 @@ def build(info: Dict[str, Any], db: Dict[str, Any], ext_stats: Dict[str, Any], f
     net_debt = [d - c if d is not None and c is not None else None for d, c, y in zip(debt, cash, dt.get("years", [])) if str(y).upper() != "LTM"]
     out.append({"key": "debt", "label": "Deuda neta / EBITDA", "value": nd, "fmt": "x",
                 "tone": "good" if nd is not None and nd <= 1 else _tone(nd, 1, 3, lower_is_better=True),
-                "context": "más caja que deuda" if nd is not None and nd < 0 else ("años de EBITDA para pagarla" if nd is not None else ""),
+                "context": "más caja que deuda" if nd is not None and nd < 0 else ("años de EBITDA" if nd is not None else ""),
                 "spark": net_debt, "spark_lower": True,
                 "tip": "Años de EBITDA para pagar la deuda neta. Negativo: más caja que deuda. Verde hasta 1, ámbar hasta 3. "
                        "El minigráfico, la deuda neta de cada año (más abajo = mejor)."})

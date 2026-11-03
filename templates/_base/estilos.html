@@ -24,26 +24,26 @@
         [data-bs-theme="light"] .cap-mid { color: #146c43; } [data-bs-theme="light"] .cap-small { color: #997404; }
         [data-bs-theme="light"] .cap-micro { color: #b35c0b; } [data-bs-theme="light"] .cap-nano { color: #b02a37; }
         /* Var. %: la cifra que manda en la fila */
-        .chg-pill { display: inline-block; min-width: 4.6rem; padding: .18rem .45rem; border-radius: 6px; text-align: right;
-                    font-weight: 700; font-variant-numeric: tabular-nums; font-size: .82rem; }
-        .chg-up { color: var(--fin-green); background: color-mix(in srgb, var(--fin-green) calc(var(--a) * 100%), transparent); }
-        .chg-down { color: var(--fin-red); background: color-mix(in srgb, var(--fin-red) calc(var(--a) * 100%), transparent); }
-        .chg-flat { color: var(--bs-secondary-color); background: var(--bs-secondary-bg); }
-        .chg-up.chg-strong, .chg-down.chg-strong { color: #fff; }
+        .chg-pill { display: inline-block; min-width: 4.2rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; font-size: .82rem; }
+        .chg-up { color: var(--fin-green); }
+        .chg-down { color: var(--fin-red); }
+        .chg-flat { color: var(--bs-secondary-color); }
+        .chg-up.chg-strong, .chg-down.chg-strong { font-weight: 800; }   /* ±2 % o más: solo más negrita, sin fondo */
         /* la de la última sesión (su mercado aún no ha abierto hoy): sin relleno y con borde discontinuo */
         .chg-pill.chg-stale { background: transparent; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); padding: .1rem .35rem; min-width: 0;
                               font-weight: 500; font-size: .76rem; white-space: nowrap; opacity: .55; }
         .chg-pill.chg-stale:hover { opacity: .9; }
-        .chg-pill.chg-stale .bi-moon-fill { font-size: .6rem; }
-        .ext-tag { font-size: .66rem; white-space: nowrap; opacity: .8; margin-left: .3rem; }
-        .ext-tag.ext-big { opacity: 1; font-weight: 700; }   /* ±2 % o más: destacado sutil, solo en negrita */
+        .ext-tag { font-size: .66rem; white-space: nowrap; opacity: .8; margin-left: .3rem; font-style: italic; }   /* cursiva = fuera de horario (como .ext-eur) */
+        .ext-tag.ext-big { opacity: 1; font-weight: 700; }   /* ±1 % o más (EXT_BIG_PCT): destacado sutil, solo en negrita */
         .ext-tag .bi { font-size: .58rem; }
+        /* columna Pre/Post: estrecha y pegada a la variación de su izquierda (ext_col_th); en tablas de ancho fijo, el suyo */
+        table th.ext-col, table td.ext-col { width: 1%; min-width: 2.6rem; white-space: nowrap; text-align: left !important; padding-left: .3rem !important; padding-right: .1rem !important; }
+        table th:has(+ th.ext-col), table td:has(+ td.ext-col) { padding-right: .15rem !important; }
         .ext-tag:first-child { margin-left: 0; margin-right: .3rem; }   /* delante de la píldora (tablas) */
         /* Var. día € fuera de horario (Cartera): discreta, apagada y con su icono; lo de mercado abierto es lo que destaca */
         .ext-eur { white-space: nowrap; opacity: .5; font-style: italic; }
         /* Var. día € de mercado abierto (Cartera): con fondo suave, como la píldora del %, para que destaque sobre lo de fuera de horario */
-        .eur-open { display: inline-block; font-weight: 700; padding: .1rem .45rem; border-radius: .4rem; white-space: nowrap; }
-        .eur-open.text-success { background: rgba(34, 197, 94, .14); } .eur-open.text-danger { background: rgba(239, 68, 68, .14); }
+        .eur-open { font-weight: 600; white-space: nowrap; }   /* de hoy, sin fondo: lo de fuera de horario ya va apagado y en cursiva (.ext-eur) */
         .ext-eur .bi { font-size: .7em; font-style: normal; margin-right: .15rem; }
         /* globo del pre/post-market: verde si sube, rojo si baja (el title del navegador no se puede colorear) */
         .tooltip.ext-tip-up { --bs-tooltip-bg: #15803d; --bs-tooltip-color: #fff; }
@@ -303,6 +303,10 @@
         .suggestion-item:last-child { border-bottom: none; }
         .suggestion-item:hover, .suggestion-item.active { background-color: var(--bs-tertiary-bg); }
         .suggestion-item .ticker { font-weight: bold; color: #0d6efd; margin-left: 10px; white-space: nowrap; flex-shrink: 0; }
+        .suggestion-item .name-group { display: flex; align-items: center; min-width: 0; flex-grow: 1; }
+        .suggestion-item .name-group .name { flex-grow: 0; }
+        .suggestion-item .suggestion-thesis { margin-left: 8px; padding: 1px 7px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #0d6efd; border-radius: 10px; color: var(--bs-secondary-color); text-decoration: none; font-size: 0.72rem; line-height: 1.4; }
+        a.suggestion-thesis:hover { color: #0d6efd; background: rgba(13,110,253,.08); }
         .suggestion-item .name { font-size: 0.85rem; color: #6c757d; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 250px; flex-grow: 1; }
 
         /* Sidebar Styles (Slim Vertical Design) */

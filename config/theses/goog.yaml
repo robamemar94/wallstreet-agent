@@ -1,0 +1,172 @@
+# Transcrito de data/theses/Alphabet_Tesis_Investment_Research_v3_3_Profunda_2026.md (02/10/2026)
+# config/theses/goog.md es el mismo documento con los subapartados escritos como apartado («# 1.2 …», «# H2 …») bajados
+# de nivel para que el índice muestre solo 0., 1., 2…; el subtítulo y «# ESTADO = INTACT / WATCH» van como texto en negrita.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026» en los apartados 8, 9, 12, 13, 14 y 15 del md): cuadro de mando reducido a 9 KPIs medibles, con 3 adelantados (TAC,
+# visitas a ChatGPT frente a Google, backlog de Cloud) y 2 kill switches medibles (Search con TAC y ROIC incremental).
+# Lo cualitativo (intención monetizable, SBC, financiación) pasa a preguntas maestras; los riesgos sin número (DOJ,
+# AdTech, Apple, DMA, YouTube…) a la matriz de riesgos (apartado 8), que vigila el radar. Copia anterior en
+# config/theses/history/googl-20261029-080228.*
+# H3 (retorno del capex de IA) pesa doble: es «la hipótesis nueva más importante».
+# Valoración: la tesis no fija precios por escenario a 2031/2036, solo rangos de supuestos y de valor razonable hoy (9.5–9.14);
+# se transcriben como rangos y sin fcf_ps_cagr numérico a propósito, para que no se calcule la «valoración viva» con el
+# FCF/acción TTM: la tesis insiste en que el FCF de 2026 (año de inversión) no es una base normalizada (9.3).
+ticker: GOOG
+title: Alphabet · Tesis de inversión
+version: "Framework v3.2 · versión profunda (v3.4, revisión 29/10/2026)"
+reference_date: "2026-10-02"
+reference_price: 343
+source_document: "data/theses/Alphabet_Tesis_Investment_Research_v3_3_Profunda_2026.md"
+document: config/theses/goog.md
+verdict: VIGILANCIA
+summary: >-
+  Uno de los negocios con mayor combinación de moat, escala, rentabilidad y capacidad de reinversión del mercado
+  (Moat Durability Score 90/100): usuarios → intención → Search/YouTube/Android/Chrome → anunciantes → caja →
+  infraestructura/modelos. La cuestión ya no es si el negocio es excelente, sino si el enorme ciclo de capex de IA
+  (H1 2026: $80,6B, +103%; FCF ~$4,3B) se convierte en crecimiento sostenible del FCF por acción sin deteriorar la
+  economía de Search. Search +17% (Q2 2026), Services ~43,5% de margen, Cloud +73% con 34,4% de margen y backlog
+  de $513,9B. Estado: INTACT / WATCH (no Weakening: los rojos están en la fase de inversión).
+hypothesis: "Si Search mantiene la relación económica con el usuario y el anunciante, mientras Cloud captura una parte significativa del gasto empresarial en IA y Alphabet consigue que el enorme ciclo de capex genere retornos superiores a su coste de capital, entonces el FCF/share puede volver a crecer a doble dígito después de la fase de inversión. Se rompe si la IA sustituye estructuralmente la función económica de Search + el capex sigue creciendo + Cloud no genera retornos suficientes + la dilución/financiación impide que el crecimiento llegue al accionista."
+hypotheses:
+  H1: "Search conserva su economía"
+  H2: "Cloud se convierte en segunda gran máquina económica"
+  H3: "El capex de IA genera retorno adecuado (WATCH, la hipótesis nueva más importante)"
+  H4: "La IA refuerza Search en vez de destruir su relación económica (WATCH)"
+  H5: "El crecimiento llega al accionista: FCF/share (WATCH)"
+rules:
+  - "No valorar Alphabet extrapolando el crecimiento de ingresos o BPA: la variable que llega al accionista es el FCF/share normalizado (2023–2025: ingresos +14,5% CAGR, beneficio operativo +23,7%, FCF +2,7%)."
+  - "El FCF de 2026 no es una base normalizada de valoración: es un año de inversión. No confundir capex productivo con capex rentable."
+  - "No pagar por Other Bets para justificar la acción: su valor es opcionalidad. El caso Base debe funcionar sin Waymo dominante, Gemini dominante, agentes enormes, Cloud al 70% ni Search al 15% eterno."
+  - "Un solo año rojo de FCF/share durante una fase explícita de inversión no rompe la tesis; dos o más años de deterioro sin evidencia de retorno sobre el capex sí serían preocupantes."
+  - "La tesis no se rompe porque ChatGPT/Gemini tengan más usuarios, sino si eso se convierte en menos intención monetizable en Google. Señales adelantadas: TAC subiendo, visitas a ChatGPT frente a Google y la dirección insistiendo en la menor monetización."
+  - "Search que cae porque la intención se monetiza en otras superficies de Google (app Gemini, AI Mode, compras con agentes, suscripciones) es transformación, no ruptura: cambia H1 y probablemente el margen y el múltiplo justo, pero no rompe la tesis. Rompe si la intención se va fuera de Google (TAC y ChatGPT ÷ Google suben) o si Google Services en conjunto deja de crecer. Exigir la prueba en las cifras, no en el discurso de la dirección."
+  - "El BPA GAAP incluye ganancias y pérdidas de participaciones (SpaceX, Anthropic): juzgar con el beneficio operativo y el FCF, nunca con el PER de un trimestre."
+  - "Un KPI solo entra en el cuadro de mando si mueve la tesis, tiene cifra y fuente cada trimestre (o mes) y no repite a otro. Lo demás va a la matriz de riesgos (apartado 8) o a las preguntas maestras."
+  - "Valoración por múltiplos (apartado 9), PER sobre el BPA del año siguiente sin ganancias ni pérdidas de participaciones: barata <18x · razonable 18–23x · cara 23–27x · muy cara >27x. Mientras dure el ciclo de capex el P/FCF actual no sirve. La tesis no fija precios de compra ni pesos."
+  - "Los umbrales son internos, no guidance de Alphabet. Un TAM enorme no implica automáticamente un retorno sobre capital alto."
+  - "La tesis no se actualiza porque cambie el precio de la acción, sino porque cambie la economía del negocio. Actualización: resultado → cambio → hipótesis → KPI → mecanismo económico → valoración → estado → siguiente punto a vigilar."
+master_questions:
+  - "¿Search sigue defendiendo su economía? (crecimiento, TAC y lo que diga la dirección de la monetización de AI Mode y AI Overviews)"
+  - "¿Se convierte el uso de la IA en menos intención monetizable en Google o la amplía? Si Search frena, ¿lo compensan Gemini, las suscripciones y los anuncios en la IA (Google Services)? ¿Con qué margen?"
+  - "¿Cloud sigue convirtiendo crecimiento en beneficio y el backlog en ingresos?"
+  - "¿El capex empieza a generar retorno? ¿Cuánto sube el de 2027?"
+  - "¿El crecimiento llega finalmente al FCF/share? ¿Vuelven las recompras y dejan de subir las acciones?"
+  - "¿Hay novedades regulatorias (remedios de Search, AdTech, DMA) o del acuerdo con Apple?"
+  - "¿Qué evidencia nueva favorece el Bull case y cuál el Bear case?"
+  - "¿Qué parte del crecimiento de Cloud son ventas de sistemas TPU y con qué margen y recurrencia?"
+valuation:
+  question: "Precio ~$343; ~12,23B acciones (~$4,2T). El FCF de 2026 no sirve de base (H1: OCF $84,9B − capex $80,6B ≈ $4,3B): se valora sobre FCF/share normalizado (~$7,5 de partida en la sensibilidad). Base 2031: $350–480; zona central hoy ~$330–360. 10% CAGR exige ~$552 en 2031 o ~$891–900 en 2036; 15% CAGR, ~$690 en 2031 o ~$1.380–1.400 en 2036. Margen de seguridad: ~$275–300 empieza a ser interesante; ~$225–250 mucho mayor; <$225 atractivo incluso en escenarios conservadores."
+  columns:
+    - {key: name, label: Escenario}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_range, label: FCF/share CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal (FCF)}
+    - {key: fcf_margin, label: Margen FCF normalizado, format: pct}
+    - {key: fair_value, label: Valor razonable hoy}
+  scenarios:
+    - {name: Bear, prob: 25, fcf_ps_range: "5–8", multiple: "20–22x", fcf_margin: "17–19", fair_value: "$220–280",
+       metrics: "Search 4–6% CAGR (la IA reduce la monetización), Cloud desacelera con margen 25–28%, capex/revenue elevado y D&A al alza"}
+    - {name: Base, prob: 55, fcf_ps_range: "10–13", multiple: "24–27x", fcf_margin: "22–24", fair_value: "$300–380",
+       metrics: "Ingresos 11–13% CAGR (Search 8–11%, YouTube/Subs 10–15%, Cloud 20–25%), margen operativo 32–35%, capex/revenue baja hacia 25–30%"}
+    - {name: Bull, prob: 20, fcf_ps_range: ">15", multiple: "28–30x", fcf_margin: null, fair_value: "$430–550+",
+       metrics: "Search a doble dígito varios años, Cloud >25% con margen >30%, ROIC alto del capex, vuelven las recompras y bajan las acciones"}
+events:
+  - date: "2026-03-31"
+    type: earnings
+    impact: positive
+    title: "Resultados Q1 2026"
+    body: "Search & Other +19%."
+  - date: "2026-06-30"
+    type: earnings
+    impact: neutral
+    title: "Resultados Q2 2026 (H1 2026)"
+    body: "H1: ingresos $229,7B (+23%), OCF $84,9B, capex $80,6B (+103%) → FCF ~$4,3B. Search +17% en Q2. Services margen ~43,5% (41,1% en H1 2025). Cloud $44,8B (+73%), beneficio operativo $15,4B (34,4%). Backlog $519,5B ($513,9B Cloud). Recompras $0; emisión de $30,5B en acciones y $19,1B en preferentes convertibles; $56,2B netos de deuda. $85,2B de leases de data centers aún no iniciados."
+  - date: "2026-10-02"
+    type: thesis
+    impact: neutral
+    title: "Tesis de inversión (framework v3.2, versión profunda) · estado INTACT / WATCH"
+    body: "INTACT porque Search sigue creciendo, Services mantiene una economía extraordinaria y Cloud demuestra operating leverage real. WATCH porque el capex crece mucho más que el FCF, la D&A aún no refleja la inversión y la financiación con acciones y deuda obliga a vigilar la economía por acción. Zona central ~$330–360. Precio de referencia ~$343."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis v3.4: riesgos, cuadro de mando reducido y valoración por múltiplos"
+    body: "Matriz de riesgos con probabilidad, impacto y señal de alarma (regulación y Apple incluidos); 9 KPIs (3 adelantados) y 2 kill switches medibles; catalizadores con fecha; probabilidades por escenario; valoración por múltiplos (barata/razonable/cara). Ver los bloques «Actualización» de los apartados 8, 9, 12, 13, 14 y 15. Los resultados del Q3 2026 van en su revisión."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 22
+  trim1_multiple: 27
+  trim2_multiple: 32
+  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~21x, máximo ~25x. Crecimiento ~15 % con riesgo en Search: justo apenas sobre la mediana; recortar por encima de su máximo.'
+
+pillars:
+  - key: search
+    name: Search
+    description: "H1 — La IA mejora el producto sin destruir estructuralmente demanda, intención, monetización ni la relación con los anunciantes. El TAC adelanta si Google tiene que pagar más para conservar el tráfico."
+    kpis:
+      - {key: search_growth, name: Search & Other revenue YoY, unit: "%", green_threshold: 12, red_threshold: 8,
+         how_to_measure: "Crecimiento interanual de los ingresos de Google Search & other (trimestral)",
+         green_text: "≥12% y economía estable", amber_text: "8–12% o evidencia ambigua", red_text: "<8% dos trimestres seguidos",
+         frequency: Trimestral, source: Alphabet,
+         is_kill_switch: true, kill_rule: "WEAKENING: Search <8% dos trimestres seguidos Y (TAC >22% o visitas a ChatGPT ÷ Google subiendo) Y Google Services <8% (Gemini, suscripciones y anuncios en la IA no compensan). Si Search cae pero Services aguanta, es transformación: se reescribe H1, no salta. BROKEN si además Cloud/IA no compensa",
+         observations: [{period: Q1 2026, date: "2026-03-31", value: 19, note: "+19%"},
+                        {period: Q2 2026, date: "2026-06-30", value: 17, note: "+17%"}]}
+      - {key: tac_rate, name: TAC / ingresos de publicidad, unit: "%", direction: lower, green_threshold: 21, red_threshold: 23,
+         how_to_measure: "Costes de adquisición de tráfico (pagos a Apple, Android, socios de Network) ÷ ingresos de publicidad de Google, del 8-K trimestral",
+         green_text: "≤21% y estable", amber_text: "21–23%", red_text: ">23% o subiendo dos trimestres: Google paga más por conservar el tráfico",
+         frequency: Trimestral, source: Alphabet (8-K),}
+
+  - key: ai_vs_search
+    name: IA frente a Search
+    description: "H4 — Bull: la IA es un nuevo producto de Search que amplía su superficie económica. Bear: los agentes controlan la respuesta y la transacción y Google pierde la intención comercial."
+    kpis:
+      - {key: chatgpt_vs_google, name: Visitas a chatgpt.com ÷ google.com, unit: "%", direction: lower, green_threshold: 8, red_threshold: 15,
+         how_to_measure: "Visitas mensuales de chatgpt.com divididas entre las de google.com, misma fuente y mismo mes (Similarweb, ranking gratuito de webs más visitadas). Adelantado de la fase de sustitución",
+         green_text: "≤8%", amber_text: "8–15%", red_text: ">15% o duplica en un año",
+         frequency: Mensual, source: Similarweb,}
+
+  - key: cloud
+    name: Google Cloud
+    description: "H2 — Cloud se convierte en la segunda gran máquina económica: crecimiento + margen operativo, con el backlog como indicador adelantado."
+    kpis:
+      - {key: cloud_growth, name: Cloud revenue YoY, unit: "%", green_threshold: 25, red_threshold: 15,
+         how_to_measure: "Crecimiento interanual de los ingresos de Google Cloud",
+         green_text: ">25%", amber_text: "15–25%", red_text: "<15% con deterioro de margen",
+         frequency: Trimestral, source: Alphabet,
+         observations: [{period: H1 2026, date: "2026-06-30", value: 73, note: "+73% ($44,8B)"}]}
+      - {key: cloud_margin, name: Margen operativo de Cloud, unit: "%", green_threshold: 30, red_threshold: 20,
+         how_to_measure: "Beneficio operativo / ingresos de Google Cloud",
+         green_text: "≥30%", amber_text: "20–30%", red_text: "<20% o compresión con el crecimiento",
+         frequency: Trimestral, source: Alphabet,
+         observations: [{period: H1 2026, date: "2026-06-30", value: 34.4, note: "34,4% ($15,4B; 23,7% en 2025)"}]}
+      - {key: cloud_backlog, name: Backlog de Cloud (variación trimestral), unit: "%", green_threshold: 5, red_threshold: 0,
+         how_to_measure: "Variación trimestral del backlog (revenue contratado pendiente) de Cloud; algo más del 55% se reconoce en 24 meses. Backlog ≠ FCF",
+         green_text: "≥5% trimestral", amber_text: "0–5%", red_text: "Cae",
+         baseline: "$513,9B de $519,5B totales (30/06/2026)", frequency: Trimestral, source: Alphabet,
+         observations: [{period: H1 2026, date: "2026-06-30", status: green, note: "$513,9B"}]}
+
+  - key: ai_capex
+    name: Retorno del capex de IA
+    description: "H3 — La hipótesis nueva más importante: capex alto durante la construcción, pero después revenue ↑ → beneficio operativo ↑ → OCF ↑ → FCF ↑. Peligro: capex ↑ → D&A ↑ → FCF/share no mejora."
+    weight: 2
+    kpis:
+      - {key: capex_return, name: ROIC incremental, unit: "%", green_threshold: 15, red_threshold: 10,
+         how_to_measure: "Cálculo propio anual: variación del beneficio operativo después de impuestos (TTM) frente a hace 3 años ÷ variación del capital invertido (inmovilizado neto + leases) en el mismo periodo",
+         green_text: "≥15%", amber_text: "10–15%", red_text: "<10% dos años seguidos",
+         frequency: Anual, source: Cálculo propio (10-K),
+         is_kill_switch: true, kill_rule: "ROIC incremental <10% dos años seguidos: el capex no genera retorno suficiente para compensar una pérdida de la economía de Search",
+         observations: [{period: H1 2026, date: "2026-06-30", status: amber, note: "No demostrado"}]}
+      - {key: capex_to_revenue, name: Capex / revenue, unit: "%", direction: lower, green_threshold: 30, red_threshold: 45,
+         how_to_measure: "Capex / ingresos del trimestre (2023 ~10,5% · 2024 ~15% · 2025 ~22,7% · H1 2026 ~35,1%); el Base supone que baja gradualmente hacia ~25–30%",
+         green_text: "≤30% y bajando", amber_text: "30–45%: ciclo de inversión con ingresos acelerando", red_text: ">45% o sigue subiendo sin aceleración de ingresos",
+         frequency: Trimestral, source: Alphabet,
+         observations: [{period: H1 2026, date: "2026-06-30", value: 35.1, status: amber, note: "~35,1% ($80,6B, +103%); en el cuadro 🔴/🟡"}]}
+
+  - key: per_share
+    name: Economía por acción
+    description: "H5 — El crecimiento llega al accionista: FCF/share (recoge también la dilución y la falta de recompras)."
+    kpis:
+      - {key: fcf_per_share, name: FCF por acción YoY, unit: "%", green_threshold: 10, red_threshold: 0,
+         how_to_measure: "Crecimiento del FCF por acción (autocompletado)",
+         green_text: "≥10% YoY", amber_text: "0–10%", red_text: "<0% (un año rojo en plena inversión no rompe la tesis; dos sí preocupan)",
+         frequency: Anual, source: yfinance, auto_metric: fcf_per_share_yoy,
+         observations: [{period: "2025", date: "2025-12-31", status: amber, note: "~estancado 2023–2025 (~$5,4 → ~$5,8 → ~$6,0)"}]}

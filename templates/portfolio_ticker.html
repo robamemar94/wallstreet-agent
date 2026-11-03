@@ -2,290 +2,198 @@
 {% block title %}Alpha-Flow · {{ clean_ticker(ticker) }}{% endblock %}
 
 {% block content %}
-<div class="row mt-4 mb-3">
-    <div class="col-12 d-flex justify-content-between align-items-center">
-        <div>
-            <h2 class="fw-bold mb-0">Operaciones de {{ clean_ticker(ticker) }}</h2>
-            <span class="text-muted small">
-                {% if is_active %}
-                Posición Abierta — {{ num(item.shares, 0 if item.shares == item.shares|int else 2) }} acciones
-                {% else %}
-                Posición Cerrada Histórica
-                {% endif %}
-            </span>
-        </div>
-        <div>
-            <a href="/portfolio" class="btn btn-outline-secondary">← Volver al Portfolio</a>
-            <a href="/ticker/{{ ticker }}" class="btn btn-primary ms-2">Ir al Análisis 📈</a>
-        </div>
+{% macro d(v) %}{% set v = (v|string) %}{{ v[8:10] }}/{{ v[5:7] }}/{{ v[2:4] }}{% endmacro %}
+{% macro px(v) %}{{ num(v, 2 if (v|round(2)) == v or (v|abs) >= 10 else 4) }}{% endmacro %}
+{% macro sg(v, dec=2) %}{% if v > 0 %}+{% endif %}{{ num(v, dec) }}{% endmacro %}
+{% macro cls(v) %}{% if v > 0 %}text-success{% elif v < 0 %}text-danger{% endif %}{% endmacro %}
+<style>
+    .op-kpis { display: flex; background: var(--fin-card-bg); border-radius: .5rem; padding: .4rem 0; }
+    .op-kpi { flex: 1 1 0; min-width: 0; padding: 0 1rem; border-left: 1px solid var(--bs-border-color); display: flex; flex-direction: column; }
+    .op-kpi:first-child { border-left: 0; }
+    .op-kpi-l { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); }
+    .op-kpi-v { font-size: 1.3rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+    .op-kpi-s { font-size: .74rem; color: var(--bs-secondary-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .op-tipo { font-size: .66rem; font-weight: 700; letter-spacing: .04em; }
+    .op-ico { color: var(--bs-secondary-color); padding: 0 .3rem; border: 0; background: none; }
+    .op-ico:hover { color: var(--bs-body-color); }
+    .op-ico.del:hover { color: var(--bs-danger); }
+    .op-ledger td, .op-ledger th { padding-top: .35rem; padding-bottom: .35rem; }
+</style>
+<div class="d-flex align-items-center gap-3 mt-3 mb-2">
+    <a href="/portfolio" class="text-secondary" title="Volver a la Cartera"><i class="bi bi-arrow-left fs-5"></i></a>
+    <div class="me-auto">
+        <span class="fw-bold fs-5">{{ clean_ticker(ticker) }}</span>
+        <span class="text-muted small ms-2">Operaciones ·
+            {% if is_active %}{{ num(item.shares, 0 if item.shares == item.shares|int else 2) }} acciones en cartera{% else %}posición cerrada{% endif %}</span>
     </div>
+    <a href="/ticker/{{ ticker }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-graph-up-arrow me-1"></i>Ir al análisis</a>
 </div>
 
-<div class="row mb-4">
-    <!-- Resumen de Posición -->
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-light h-100">
-            <div class="card-body text-center">
-                <h6 class="text-muted fw-bold">Beneficio Realizado (Ventas)</h6>
-                <h3 class="mb-0 {% if item.realized_pnl > 0 %}text-success{% elif item.realized_pnl < 0 %}text-danger{% endif %}">
-                    {% if item.realized_pnl > 0 %}+{% endif %}{{ num(item.realized_pnl, 2) }} {{ currency_symbol }}
-                </h3>
-            </div>
-        </div>
+<div class="op-kpis mb-2">
+    <div class="op-kpi" title="Ventas cerradas">
+        <span class="op-kpi-l">Realizado (ventas)</span>
+        <b class="op-kpi-v num-font {{ cls(item.realized_pnl) }}">{{ sg(item.realized_pnl) }} {{ currency_symbol }}</b>
     </div>
-    
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-light h-100">
-            <div class="card-body text-center">
-                <h6 class="text-muted fw-bold">Dividendos Cobrados</h6>
-                <h3 class="mb-0 text-success">
-                    +{{ num(item.dividends_collected|default(0), 2) }} {{ currency_symbol }}
-                </h3>
-            </div>
-        </div>
+    <div class="op-kpi">
+        <span class="op-kpi-l">Dividendos cobrados</span>
+        <b class="op-kpi-v num-font text-success">+{{ num(item.dividends_collected|default(0), 2) }} {{ currency_symbol }}</b>
     </div>
-
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-light h-100 border-start border-4 {% if total_profit_closed > 0 %}border-success{% elif total_profit_closed < 0 %}border-danger{% else %}border-secondary{% endif %}">
-            <div class="card-body text-center">
-                <h6 class="text-muted fw-bold">Bº Total Histórico</h6>
-                <h3 class="mb-0 {% if total_profit_closed > 0 %}text-success{% elif total_profit_closed < 0 %}text-danger{% endif %}">
-                    {% if total_profit_closed > 0 %}+{% endif %}{{ num(total_profit_closed, 2) }} {{ currency_symbol }}
-                </h3>
-                <small class="text-muted d-block" style="font-size: 0.75rem;">
-                    (Ventas + Dividendos)
-                    {% if not is_active and item.cagr is not none %}
-                    <span class="d-block mt-1">CAGR: <span class="fw-bold {% if item.cagr > 0 %}text-success{% elif item.cagr < 0 %}text-danger{% endif %}">{% if item.cagr > 0 %}+{% endif %}{{ (num(item.cagr, 2) ~ '%') }}</span></span>
-                    {% endif %}
-                </small>
-            </div>
-        </div>
+    <div class="op-kpi" title="Ventas + dividendos">
+        <span class="op-kpi-l">Total histórico</span>
+        <b class="op-kpi-v num-font {{ cls(total_profit_closed) }}">{{ sg(total_profit_closed) }} {{ currency_symbol }}</b>
+        {% if not is_active and item.cagr is not none %}
+        <span class="op-kpi-s">CAGR <span class="{{ cls(item.cagr) }}">{{ sg(item.cagr) }} %</span></span>
+        {% endif %}
     </div>
-
     {% if is_active %}
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-light h-100">
-            <div class="card-body text-center d-flex flex-column justify-content-between">
-                <div>
-                    <h6 class="text-muted fw-bold">Bº No Realizado (Latente)</h6>
-                    <h3 class="mb-0 {% if item.return_abs > 0 %}text-success{% elif item.return_abs < 0 %}text-danger{% endif %}">
-                        {% if item.return_abs > 0 %}+{% endif %}{{ num(item.return_abs, 2) }} {{ currency_symbol }}
-                    </h3>
-                    <small class="text-muted d-block" style="font-size: 0.75rem;">
-                        ({{ (num(item.return_pct, 2) ~ '%') }})
-                        {% if item.cagr is not none %}
-                        · <span class="fw-semibold">CAGR: <span class="{% if item.cagr > 0 %}text-success{% elif item.cagr < 0 %}text-danger{% endif %}">{% if item.cagr > 0 %}+{% endif %}{{ (num(item.cagr, 2) ~ '%') }}</span></span>
-                        {% endif %}
-                    </small>
-                </div>
-                
-                {% if currency_symbol != '€' %}
-                <div class="mt-2">
-                    <button class="btn btn-xs btn-outline-secondary border-0 py-0 px-2 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFx" aria-expanded="false" style="font-size: 0.7rem;">
-                        🔍 Ver Divisa y Comisiones
-                    </button>
-                </div>
-                {% endif %}
-            </div>
-        </div>
+    <div class="op-kpi">
+        <span class="op-kpi-l d-flex">Latente
+            {% if currency_symbol != '€' %}<a href="#" class="ms-auto text-decoration-none" style="text-transform:none;letter-spacing:0;font-size:.7rem;" data-bs-toggle="collapse" data-bs-target="#collapseFx" onclick="event.preventDefault()">Divisa y comisiones</a>{% endif %}</span>
+        <b class="op-kpi-v num-font {{ cls(item.return_abs) }}">{{ sg(item.return_abs) }} {{ currency_symbol }}</b>
+        <span class="op-kpi-s">{{ sg(item.return_pct) }} %{% if item.cagr is not none %} · CAGR <span class="{{ cls(item.cagr) }}">{{ sg(item.cagr) }} %</span>{% endif %}</span>
     </div>
     {% endif %}
 </div>
 
 {% if is_active and currency_symbol != '€' %}
-<div class="row mt-1 mb-4 collapse" id="collapseFx">
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-light-subtle">
-            <div class="card-body py-3">
-                <h6 class="fw-bold mb-3 d-flex align-items-center gap-2 flex-wrap">
-                    <i class="bi bi-currency-exchange me-1"></i> Desglose de Divisa y Comisiones (en Euros)
-                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-auto" style="font-size: 0.75rem; font-weight: 600;">
-                        ✂️ Comisiones Acumuladas: {{ num(item.total_fees_eur|default(0), 2) }} €
-                    </span>
-                </h6>
-                <div class="row text-center g-3">
-                    <div class="col-md-3 border-end">
-                        <div class="text-muted small">Valoración Total (EUR)</div>
-                        <div class="fw-bold fs-5 mt-1">{{ num(item.current_value_eur, 2) }} €</div>
-                        <small class="text-muted" style="font-size: 0.7rem;">Coste: {{ num(item.invested_value_eur, 2) }} €</small>
-                    </div>
-                    <div class="col-md-3 border-end">
-                        <div class="text-muted small">Rendimiento Cotización (Acción)</div>
-                        <div class="fw-bold fs-5 mt-1 {% if item.pnl_price_eur >= 0 %}text-success{% else %}text-danger{% endif %}">
-                            {% if item.pnl_price_eur >= 0 %}+{% endif %}{{ num(item.pnl_price_eur, 2) }} €
-                        </div>
-                        <small class="text-muted" style="font-size: 0.7rem;">Pura subida/bajada de cotización</small>
-                    </div>
-                    <div class="col-md-3 border-end">
-                        <div class="text-muted small">Efecto Tipo de Cambio (Divisa)</div>
-                        <div class="fw-bold fs-5 mt-1 {% if item.pnl_fx_eur >= 0 %}text-success{% else %}text-danger{% endif %}">
-                            {% if item.pnl_fx_eur >= 0 %}+{% endif %}{{ num(item.pnl_fx_eur, 2) }} €
-                        </div>
-                        <small class="text-muted" style="font-size: 0.7rem;">Por fluctuación de la moneda</small>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-muted small">P&amp;L Total (EUR)</div>
-                        <div class="fw-bold fs-5 mt-1 {% if item.total_pnl_eur >= 0 %}text-success{% else %}text-danger{% endif %}">
-                            {% if item.total_pnl_eur >= 0 %}+{% endif %}{{ num(item.total_pnl_eur, 2) }} €
-                        </div>
-                        <small class="text-muted" style="font-size: 0.7rem;">Compra: {{ num(item.fx_avg_purchase, 4) }} | Actual: {{ num(item.current_fx_rate, 4) }}</small>
-                    </div>
-                </div>
-            </div>
+<div class="collapse mb-2" id="collapseFx">
+    <div class="op-kpis">
+        <div class="op-kpi">
+            <span class="op-kpi-l">Valor (EUR)</span>
+            <b class="op-kpi-v num-font">{{ num(item.current_value_eur, 2) }} €</b>
+            <span class="op-kpi-s">coste {{ num(item.invested_value_eur, 2) }} €</span>
+        </div>
+        <div class="op-kpi">
+            <span class="op-kpi-l">Cotización</span>
+            <b class="op-kpi-v num-font {{ cls(item.pnl_price_eur) }}">{{ sg(item.pnl_price_eur) }} €</b>
+            <span class="op-kpi-s">subida o bajada de la acción</span>
+        </div>
+        <div class="op-kpi">
+            <span class="op-kpi-l">Divisa</span>
+            <b class="op-kpi-v num-font {{ cls(item.pnl_fx_eur) }}">{{ sg(item.pnl_fx_eur) }} €</b>
+            <span class="op-kpi-s">cambio {{ num(item.fx_avg_purchase, 4) }} → {{ num(item.current_fx_rate, 4) }}</span>
+        </div>
+        <div class="op-kpi">
+            <span class="op-kpi-l">P&amp;L total (EUR)</span>
+            <b class="op-kpi-v num-font {{ cls(item.total_pnl_eur) }}">{{ sg(item.total_pnl_eur) }} €</b>
+            <span class="op-kpi-s">comisiones {{ num(item.total_fees_eur|default(0), 2) }} €</span>
         </div>
     </div>
 </div>
 {% endif %}
 
-<!-- Ledger Table -->
-<div class="card shadow-sm border-0 mb-5">
-    <div class="card-header bg-white py-3">
-        <h5 class="mb-0 fw-bold">Libro Mayor de Transacciones</h5>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-modern align-middle mb-0">
+<div class="op-kpis d-block p-0 overflow-hidden mb-2">
+    <div class="table-responsive" data-fit="160">
+        <table class="table table-sm table-hover align-middle mb-0 op-ledger">
             <thead>
-                <tr>
-                    <th class="ps-4">Fecha</th>
+                <tr class="small text-uppercase text-muted">
+                    <th class="ps-3">Fecha</th>
                     <th class="text-center">Tipo</th>
                     <th class="text-end">Cantidad</th>
-                    <th class="text-end">Precio Operación</th>
-                    <th class="text-end">Valor Total</th>
-                    <th class="text-center" style="width:58px;"></th>
+                    <th class="text-end">Precio</th>
+                    <th class="text-end">Valor total</th>
+                    <th style="width:64px;"></th>
                 </tr>
             </thead>
             <tbody>
                 {% for tx in ledger %}
-                <tr class="align-middle" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#txDetails-{{ loop.index }}" aria-expanded="false">
-                    <td class="ps-4 num-font">
-                        <i class="bi bi-chevron-right text-muted me-2 small" id="chevron-{{ loop.index }}"></i>{{ tx.date }}
+                <tr style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#txDetails-{{ loop.index }}" aria-expanded="false">
+                    <td class="ps-3 num-font">
+                        <i class="bi bi-chevron-right text-muted me-2 small" id="chevron-{{ loop.index }}"></i>{{ d(tx.date) }}
                         {% set note = (tx_notes or {}).get(tx.date[:10] ~ '|' ~ tx.type ~ '|' ~ ('%g'|format(tx.shares)) ~ '|' ~ ('%g'|format(tx.price))) %}
-                        {% if note %}<div class="small text-muted text-truncate" style="max-width: 360px; font-family: inherit;" title="{{ note }}"><i class="bi bi-chat-left-text me-1"></i>{{ note }}</div>{% endif %}
+                        {% if note %}<span class="small text-muted text-truncate d-inline-block align-bottom ms-2" style="max-width: 360px; font-family: inherit;" title="{{ note }}"><i class="bi bi-chat-left-text me-1"></i>{{ note }}</span>{% endif %}
                     </td>
                     <td class="text-center">
-                        {% if tx.type == 'BUY' %}
-                            <span class="badge bg-primary px-3">COMPRA</span>
-                        {% elif tx.type == 'SELL' %}
-                            <span class="badge bg-danger px-3">VENTA</span>
-                        {% elif tx.type == 'DIVIDEND' %}
-                            <span class="badge bg-success px-3">DIVIDENDO</span>
-                        {% elif tx.type == 'SPLIT' %}
-                            <span class="badge bg-warning px-3 text-dark">SPLIT</span>
-                        {% endif %}
+                        {% if tx.type == 'BUY' %}<span class="op-tipo text-primary">COMPRA</span>
+                        {% elif tx.type == 'SELL' %}<span class="op-tipo text-danger">VENTA</span>
+                        {% elif tx.type == 'DIVIDEND' %}<span class="op-tipo text-success">DIVIDENDO</span>
+                        {% elif tx.type == 'SPLIT' %}<span class="op-tipo text-warning">SPLIT</span>{% endif %}
                     </td>
                     <td class="text-end num-font">
-                        {% if tx.type == 'DIVIDEND' %}
-                            <span class="text-muted small">Por {{ num(tx.shares, 2) }} accs.</span>
-                        {% elif tx.type == 'SPLIT' %}
-                            <span class="fw-bold">1 : {{ "{:g}".format(tx.shares) }}</span>
-                        {% else %}
-                            {{ num(tx.shares, 2) }}
-                        {% endif %}
+                        {% if tx.type == 'DIVIDEND' %}<span class="text-muted small">por {{ num(tx.shares, 2) }} acc.</span>
+                        {% elif tx.type == 'SPLIT' %}1 : {{ "{:g}".format(tx.shares) }}
+                        {% else %}{{ num(tx.shares, 2) }}{% endif %}
                     </td>
-                    <td class="text-end num-font">
-                        {% if tx.type == 'SPLIT' %}
-                            -
-                        {% else %}
-                            {{ num(tx.price, 4) }} {{ currency_symbol }}
-                        {% endif %}
+                    <td class="text-end num-font">{% if tx.type == 'SPLIT' %}–{% else %}{{ px(tx.price) }} {{ currency_symbol }}{% endif %}</td>
+                    <td class="text-end fw-semibold num-font {% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}text-success{% elif tx.type == 'SPLIT' %}text-muted{% else %}text-danger{% endif %}">
+                        {% if tx.type == 'SPLIT' %}–{% else %}{% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}+{% else %}-{% endif %}{{ num(tx.total, 2) }} {{ currency_symbol }}{% endif %}
                     </td>
-                    <td class="text-end fw-bold num-font {% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}text-success{% elif tx.type == 'SPLIT' %}text-muted{% else %}text-danger{% endif %}">
-                        {% if tx.type == 'SPLIT' %}
-                            -
-                        {% else %}
-                            {% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}+{% else %}-{% endif %}{{ num(tx.total, 2) }} {{ currency_symbol }}
-                        {% endif %}
-                    </td>
-                    <td class="text-center">
+                    <td class="text-end pe-2 text-nowrap">
                         {% if tx.is_manual and tx.type in ('BUY', 'SELL') %}
-                        <a class="btn btn-sm btn-outline-secondary border-0 p-0 me-1" href="/portfolio?editar={{ ticker|urlencode }}|{{ (tx.date|string)[:10] }}|{{ tx.type }}|{{ tx.shares }}|{{ tx.price }}" onclick="event.stopPropagation();" title="Editar operación">✏️</a>
+                        <a class="op-ico" href="/portfolio?editar={{ ticker|urlencode }}|{{ (tx.date|string)[:10] }}|{{ tx.type }}|{{ tx.shares }}|{{ tx.price }}" onclick="event.stopPropagation();" title="Editar operación"><i class="bi bi-pencil"></i></a>
                         {% endif %}
                         {% if tx.type != 'DIVIDEND' and tx.type != 'SPLIT' %}
-                        <button class="btn btn-sm btn-outline-danger border-0 p-0" onclick="event.stopPropagation(); deleteTransaction('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }})" title="Eliminar Transacción">🗑️</button>
+                        <button class="op-ico del" onclick="event.stopPropagation(); deleteTransaction('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }})" title="Eliminar operación"><i class="bi bi-trash"></i></button>
                         {% endif %}
                     </td>
                 </tr>
-                <tr class="collapse" id="txDetails-{{ loop.index }}" style="background-color: rgba(248, 249, 250, 0.55);">
-                    <td colspan="6" class="py-3 px-4 border-bottom shadow-inner" style="font-size:0.88rem;">
+                <tr class="collapse" id="txDetails-{{ loop.index }}">
+                    <td colspan="6" class="py-2 px-4" style="font-size:0.85rem; background: var(--bs-tertiary-bg);">
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <span class="text-muted d-block small fw-semibold">Detalles de Operación</span>
-                                <span class="fw-bold text-dark">
-                                    {% if tx.type == 'BUY' %}Compra de{% elif tx.type == 'SELL' %}Venta de{% elif tx.type == 'DIVIDEND' %}Cobro de Dividendo{% else %}Split de{% endif %}
-                                    {{ num(tx.shares, 2) }} acciones a {{ num(tx.price, 4) }} {{ currency_symbol }}
+                                <span class="text-muted d-block small fw-semibold">Detalle</span>
+                                <span class="fw-semibold">
+                                    {% if tx.type == 'BUY' %}Compra de{% elif tx.type == 'SELL' %}Venta de{% elif tx.type == 'DIVIDEND' %}Cobro de dividendo por{% else %}Split de{% endif %}
+                                    {{ num(tx.shares, 2) }} acciones a {{ px(tx.price) }} {{ currency_symbol }}
                                 </span>
                                 {% if tx.type != 'SPLIT' %}
-                                <div class="mt-2 text-muted" style="font-size:0.78rem;">
-                                    <span>Broker: <strong class="text-dark">{{ tx.broker }}</strong></span>
+                                <div class="mt-1 text-muted small">
+                                    <span>Bróker: <strong>{{ tx.broker }}</strong></span>
                                     {% if tx.is_manual and (tx.type == 'BUY' or tx.type == 'SELL') %}
                                     <div class="dropdown d-inline-block ms-1">
-                                        <button class="btn btn-xs btn-outline-secondary dropdown-toggle py-0 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size:0.68rem; line-height:1.1;">
-                                            Cambiar
-                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle py-0 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size:0.68rem; line-height:1.1;">Cambiar</button>
                                         <ul class="dropdown-menu shadow-sm" style="font-size:0.75rem; min-width:110px;">
-                                            <li><button class="dropdown-item py-1 text-warning fw-bold" onclick="event.stopPropagation(); changeTxBroker('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }}, 'DEGIRO')">🟠 DEGIRO</button></li>
-                                            <li><button class="dropdown-item py-1 text-success fw-bold" onclick="event.stopPropagation(); changeTxBroker('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }}, 'IBKR')">🟢 IBKR</button></li>
+                                            <li><button class="dropdown-item py-1" onclick="event.stopPropagation(); changeTxBroker('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }}, 'DEGIRO')"><i class="bi bi-circle-fill text-warning me-1" style="font-size:.5rem"></i>DEGIRO</button></li>
+                                            <li><button class="dropdown-item py-1" onclick="event.stopPropagation(); changeTxBroker('{{ tx.date }}', '{{ tx.type }}', {{ tx.shares }}, {{ tx.price }}, 'IBKR')"><i class="bi bi-circle-fill text-success me-1" style="font-size:.5rem"></i>IBKR</button></li>
                                         </ul>
                                     </div>
                                     {% endif %}
                                     {% if tx.fee > 0 and tx.type != 'DIVIDEND' %}
-                                    <span class="d-block mt-1">✂️ Comisión: <strong class="text-danger">{{ num(tx.fee, 2) }} {{ currency_symbol }}</strong></span>
+                                    <span class="d-block"><i class="bi bi-scissors me-1"></i>Comisión: <strong class="text-danger">{{ num(tx.fee, 2) }} {{ currency_symbol }}</strong></span>
                                     {% endif %}
                                 </div>
                                 {% endif %}
                             </div>
-                            
+
                             {% if currency_symbol != '€' and tx.type != 'SPLIT' %}
                             <div class="col-md-4 border-start">
-                                <span class="text-muted d-block small fw-semibold">Tipo de Cambio</span>
-                                <span class="fw-bold text-dark">
-                                    1 {{ currency_symbol }} = {{ num(tx.fx_rate, 4) }} EUR
+                                <span class="text-muted d-block small fw-semibold">Tipo de cambio</span>
+                                <span class="fw-semibold">
+                                    1 {{ currency_symbol }} = {{ num(tx.fx_rate, 4) }} €
                                     {% if tx.type == 'SELL' and tx.fx_avg_purchase %}
-                                    <small class="text-muted d-block fw-normal" style="font-size:0.75rem;">(Histórico de compra: {{ num(tx.fx_avg_purchase, 4) }})</small>
+                                    <small class="text-muted d-block fw-normal">histórico de compra: {{ num(tx.fx_avg_purchase, 4) }}</small>
                                     {% endif %}
                                 </span>
                             </div>
                             <div class="col-md-4 border-start">
-                                <span class="text-muted d-block small fw-semibold">Equivalente en Euros (EUR)</span>
-                                <span>
-                                    {% if tx.type == 'DIVIDEND' %}
-                                        <strong class="text-success">+{{ num(tx.pnl_eur, 2) }} €</strong>
-                                        <small class="text-muted d-block fw-normal" style="font-size:0.75rem;">Recibido neto en EUR</small>
-                                    {% elif tx.type == 'SELL' %}
-                                        <div class="fw-bold {% if tx.pnl_eur >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                            Resultado: {% if tx.pnl_eur >= 0 %}+{% endif %}{{ num(tx.pnl_eur, 2) }} €
-                                        </div>
-                                        <div class="small text-muted mt-1" style="font-size:0.76rem; line-height:1.25;">
-                                            • Por Cotización: <strong class="{% if tx.pnl_price_eur >= 0 %}text-success{% else %}text-danger{% endif %}">{% if tx.pnl_price_eur >= 0 %}+{% endif %}{{ num(tx.pnl_price_eur, 2) }} €</strong><br>
-                                            • Por Efecto Divisa: <strong class="{% if tx.pnl_fx_eur >= 0 %}text-success{% else %}text-danger{% endif %}">{% if tx.pnl_fx_eur >= 0 %}+{% endif %}{{ num(tx.pnl_fx_eur, 2) }} €</strong><br>
-                                            {% if tx.fee > 0 %}
-                                            • Comisiones pagadas: <strong class="text-danger">{{ num(tx.fee * tx.fx_rate, 2) }} €</strong>
-                                            {% endif %}
-                                        </div>
-                                    {% else %}
-                                        <strong class="text-dark">{{ num(tx.total * tx.fx_rate, 2) }} €</strong>
-                                        <small class="text-muted d-block fw-normal" style="font-size:0.75rem;">Valor total invertido (con comisiones)</small>
-                                    {% endif %}
-                                </span>
+                                <span class="text-muted d-block small fw-semibold">En euros</span>
+                                {% if tx.type == 'DIVIDEND' %}
+                                    <strong class="text-success">+{{ num(tx.pnl_eur, 2) }} €</strong>
+                                    <small class="text-muted d-block">recibido neto</small>
+                                {% elif tx.type == 'SELL' %}
+                                    <div class="fw-semibold {{ cls(tx.pnl_eur) }}">Resultado: {{ sg(tx.pnl_eur) }} €</div>
+                                    <div class="small text-muted">
+                                        cotización <strong class="{{ cls(tx.pnl_price_eur) }}">{{ sg(tx.pnl_price_eur) }} €</strong> ·
+                                        divisa <strong class="{{ cls(tx.pnl_fx_eur) }}">{{ sg(tx.pnl_fx_eur) }} €</strong>
+                                        {% if tx.fee > 0 %}· comisiones <strong class="text-danger">{{ num(tx.fee * tx.fx_rate, 2) }} €</strong>{% endif %}
+                                    </div>
+                                {% else %}
+                                    <strong>{{ num(tx.total * tx.fx_rate, 2) }} €</strong>
+                                    <small class="text-muted d-block">invertido, con comisiones</small>
+                                {% endif %}
                             </div>
                             {% else %}
                             <div class="col-md-8 border-start">
-                                <span class="text-muted d-block small fw-semibold">Valor Total en Euros</span>
-                                <span class="fw-bold text-dark">
-                                    {% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}+{% else %}-{% endif %}{{ num(tx.total, 2) }} €
-                                </span>
-                                {% if tx.fee > 0 and tx.type != 'DIVIDEND' %}
-                                <small class="text-muted d-block mt-1" style="font-size:0.75rem;">(Incluye comisiones de {{ num(tx.fee, 2) }} €)</small>
-                                {% endif %}
+                                <span class="text-muted d-block small fw-semibold">Valor total en euros</span>
+                                <span class="fw-semibold">{% if tx.type == 'DIVIDEND' or tx.type == 'SELL' %}+{% else %}-{% endif %}{{ num(tx.total, 2) }} €</span>
+                                {% if tx.fee > 0 and tx.type != 'DIVIDEND' %}<small class="text-muted d-block">incluye comisiones de {{ num(tx.fee, 2) }} €</small>{% endif %}
                             </div>
                             {% endif %}
                         </div>
                     </td>
                 </tr>
                 {% else %}
-                <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">No hay historial de transacciones para este ticker.</td>
-                </tr>
+                <tr><td colspan="6" class="text-center py-4 text-muted">No hay operaciones de este ticker.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

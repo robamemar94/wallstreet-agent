@@ -7,12 +7,18 @@
 # - estado INTACTA en vez de STRENGTHENING / INTACT: es la primera versión y aún no hay tendencia que lo justifique;
 # - valoración: solo supuestos (el precio y el CAGR se recalculan con la cotización) y Bear 5% / 20x en vez de 7% / 22x,
 #   porque un 7% de FCF/acción está casi en verde (≥8%) y no representa la Narrativa B.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 1.4, 3.3, 4.3, 4.7, 6.4, 7.1, 7.2,
+# 8.1–8.4, 9.1 y 9.6): 10 KPIs que puntúan más la caja neta como control, con 4 adelantados (entregas LEAP, retirada del CFM56, tráfico
+# RPK y cuota del LEAP-1A) y kill switches medibles. Salen servicios (ruido contable de los contratos por hora de vuelo),
+# inventario (lo recoge la conversión a caja) y posición competitiva (pasa a kill switch por evento y a preguntas
+# maestras). Sin precio de referencia: la valoración va por múltiplos. Copia anterior en
+# config/theses/history/saf-20261029-090927.*
 # El documento completo está en config/theses/saf.md.
 ticker: SAF.PA
 title: Safran · Tesis de inversión
-version: "v2.6"
+version: "v2.6 · revisión 29/10/2026"
 reference_date: "2026-10-23"
-reference_price: 278
+reference_price: null   # sin precio de referencia: la valoración va por múltiplos (revisión 29/10/2026)
 source_document: "data/theses/SAFRAN — Tesis de inversión v2.6.md"
 document: config/theses/saf.md
 verdict: INTACTA
@@ -35,32 +41,37 @@ rules:
   - "No son thesis breaker: un mal trimestre, menor crecimiento puntual, caída del aftermarket durante unos meses, presión de supply chain, corrección bursátil o compresión del múltiplo."
   - "Contra-tesis (7.4): la tesis se debilita si a la vez bajan aftermarket, margen de Propulsion, ROIC y FCF/share. Una sola variable negativa no basta."
   - "Margen de Propulsion: un trimestre o semestre <19% no rompe la tesis; evaluar duración, inversión, mix, inflación y supply chain."
-  - "ROIC es una estimación normalizada (customer advances, contract liabilities, JV, capital empleado): no usar precisión falsa."
+  - "ROIC con fórmula fija: resultado operativo recurrente × (1 − 25%) / (patrimonio neto + deuda neta). Es una estimación: no usar precisión falsa."
   - "Priorizar adjusted recurring operating income, adjusted net income y FCF: derivados, divisa y ajustes de valoración distorsionan el beneficio neto IFRS."
+  - "FCF normalizado: sumar el recargo fiscal francés (~€500M en 2026 y hasta ~€400M en 2027) antes de calcular FCF/acción y conversión a caja."
   - "No conceder valor por promesas en M&A: precio pagado → sinergias → ROIC → FCF/share (Collins Flight Control: ~$50M de sinergias y ROCE > WACC en 2028)."
-  - "Leading (anticipan): entregas y base instalada LEAP, servicios/RPFH, shop visits, pricing, posición en nuevos programas, supply chain. Lagging (confirman): margen de Propulsion, ROIC, FCF, FCF/share, balance."
-  - "La valoración se sigue por separado de la calidad del negocio: la Narrativa B puede romper la tesis de inversión al precio pagado sin romper la tesis empresarial."
+  - "Kill switches por evento (8.2): Airbus o Boeing eligen para el sucesor del A320 o del 737 un motor exclusivo que no es de CFM; una directiva de aeronavegabilidad (FAA/EASA) deja en tierra >10% de la flota LEAP durante más de 6 meses; o cambian los acuerdos de CFM con GE (reparto de trabajo o de aftermarket, exclusividad en fuselaje estrecho) en contra de Safran."
+  - "Adelantados: entregas LEAP, retirada del CFM56 frente al supuesto de la dirección, tráfico RPK de IATA y cuota del LEAP-1A. Confirman: aftermarket, margen de Propulsion, conversión a caja, ROIC y FCF/share."
+  - "Valoración por múltiplos (8.3): EV/EBIT recurrente a 12 meses barata <14x · razonable 14–19x · cara 19–24x · muy cara >24x; rentabilidad de FCF normalizado barata >5,5% · razonable 4–5,5% · cara 3–4% · muy cara <3%. Se sigue por separado de la calidad del negocio: la Narrativa B puede romper la tesis de inversión sin romper la empresarial. La tesis no fija precios de compra ni pesos."
 master_questions:
-  - "¿Sigue creciendo el aftermarket de Propulsion por encima del 8% y cuánto viene ya del LEAP frente al CFM56?"
-  - "¿Se sostiene el ritmo de entregas LEAP (objetivo 2026 > 2.100) tras el +5% del Q3?"
-  - "¿Mantiene Propulsion un margen ≥22% con el ramp del LEAP?"
-  - "¿Crece el FCF/acción ≥8% y cuánto aportan las recompras?"
-  - "¿Se normaliza el inventario o sigue creciendo más que el negocio?"
-  - "¿Hay señales de pérdida de competitividad de CFM/LEAP en nuevos programas o arquitecturas (open fan, híbridos)?"
-  - "¿Cumple Collins Flight Control las sinergias y el ROCE > WACC previstos para 2028?"
-  - "¿Qué evidencia favorece a la Narrativa B (el mercado ha adelantado el crecimiento)?"
+  - "¿Va la retirada del CFM56 al ritmo supuesto (3% en 2027, 4% en 2028) y cuánto aguantan las visitas a taller (~2.400)?"
+  - "¿Cuándo pasan las visitas LEAP de «quick turns» a restauración completa y se acerca su ingreso por visita al del CFM56?"
+  - "¿El frenazo de servicios es solo mezcla de trabajos y contabilidad de los contratos por hora de vuelo (beneficio del LEAP-1B en 2027) o demanda?"
+  - "¿Rinde el capex por encima del 6% de las ventas: suben la conversión a caja y el ROIC?"
+  - "¿Cómo va RISE / open fan y quién parte con ventaja para el sucesor del A320 (CFM, Pratt & Whitney, Rolls-Royce)?"
+  - "¿Cambia algo en la relación con GE dentro de CFM?"
+  - "¿Logra Collins las sinergias (~$50M) y el ROCE > WACC en 2028? ¿A qué precio se venden las cabinas?"
+  - "¿Qué evidencia nueva favorece a la Narrativa B (guía de piezas, consenso, múltiplo)?"
 valuation:
-  question: "Base normalizada: FCF 2026E ~€4,8bn (punto medio de la guía) / ~413M acciones ≈ €11,6 de FCF/acción; caja neta ~€1,7bn (≈€4/acción)."
+  question: "Base normalizada: FCF 2026E ~€4,8bn (punto medio de la guía; más ~€0,5bn de recargo fiscal si se normaliza) / ~413M acciones ≈ €11,6 de FCF/acción; caja neta ~€1,7bn (≈€4/acción). Los escenarios son supuestos de sensibilidad, no predicciones."
   target_year: 2036
   columns:
     - {key: name, label: Escenario}
     - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: multiple, label: Múltiplo terminal}
+    - {key: prob, label: Prob., format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/FCF)}
     - {key: note, label: Lectura}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 5, multiple: "20x", note: "Narrativa B: crecimiento en zona Watch (4–8%) y múltiplo comprimido"}
-    - {name: Base, fcf_ps_cagr: 9, multiple: "26x", note: "Ambición 2028 (ingresos ~10% CAGR 2024–2028) y múltiplo actual"}
-    - {name: Bull, fcf_ps_cagr: 11, multiple: "30x", note: "Aftermarket LEAP y defensa por encima de lo previsto"}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 1.5, multiple: "14x",
+       note: "Directiva de durabilidad del LEAP + precipicio del CFM56 + choque de tráfico; CFM pierde el sucesor del A320"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 5, multiple: "18x", note: "Narrativa B: aftermarket de un dígito medio, capex >7% y múltiplo comprimido"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 8, multiple: "22x", note: "Ambición 2028 y crecimiento más lento después; recompras ~1% al año"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 11, multiple: "27x", note: "Paridad del LEAP antes de tiempo, defensa al ~20%, venta de cabinas y RISE bien encaminado"}
 events:
   - date: "2026-07-28"
     type: earnings
@@ -71,109 +82,113 @@ events:
     type: earnings
     impact: positive
     title: "Ingresos Q3 2026"
-    body: "Ingresos ajustados €9.003M (+14,7%; +13,4% orgánico). Propulsion +13,2% orgánico, aftermarket +18,7% (piezas +17,0% y servicios +19,0% en USD), equipo original +3,5%. Equipment & Defense +15,7%. 535 LEAP (+5%; 9M 1.565, +26%; objetivo 2026 > 2.100). Guía 2026 mantenida, sin subida: la acción cae ~8% (~€302 → ~€278)."
+    body: "Ingresos ajustados €9.003M (+14,7%; +13,4% orgánico). Propulsion +13,2% orgánico, aftermarket +18,7% (piezas +17,0% y servicios +19,0% en USD), equipo original +3,5%. Equipment & Defense +15,7%. 535 LEAP (+5%; 9M 1.565, +26%; objetivo 2026 > 2.100). Guía 2026 mantenida, sin subida: la acción cae ~8%."
   - date: "2026-10-23"
     type: thesis
     impact: neutral
-    title: "Tesis v2.6 · precio de referencia ~€278"
+    title: "Tesis v2.6 · estado INTACT"
     body: "Estado INTACT (el documento original decía STRENGTHENING / INTACT). «Safran seguirá siendo excelente; el riesgo es que el múltiplo que pagamos no permita capturar suficiente rentabilidad.» Lo que más hay que vigilar: aftermarket → margen Propulsion → ROIC → FCF/share."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: relevo CFM56 → LEAP, cuadro de mando de 10 KPIs y valoración por múltiplos"
+    body: "Matriz de riesgos con probabilidad, impacto y señal de alarma (retirada del CFM56, ingreso por visita del LEAP, durabilidad, JV con GE, fiscalidad, divisa); 11 KPIs (10 puntúan, 4 adelantados; la caja neta es solo control) y kill switches medibles y por evento; catalizadores con fecha; opciones de futuro; escenario bajista severo y probabilidades; valoración por múltiplos (EV/EBIT y rentabilidad de FCF). Ver los bloques «Actualización» de 1.4, 3.3, 4.3, 4.7, 6.4, 7.1, 7.2, 8.1–8.4, 9.1 y 9.6."
 
 pillars:
   - key: leap
-    name: LEAP deliveries
-    description: "H3 — ¿Crece la base instalada? Es el indicador adelantado del aftermarket futuro. El dashboard no da cifra: semáforo manual."
+    name: LEAP y relevo del CFM56
+    description: "H3 — ¿Crece la base instalada LEAP al ritmo que exige el relevo del CFM56? Son los indicadores adelantados del aftermarket de 2027–2030."
     kpis:
-      - {key: leap_deliveries, name: LEAP deliveries growth, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento YoY de las entregas de motores LEAP (trimestral) y frente al objetivo anual",
-         green_text: "Crecimiento sólido", amber_text: "Ralentización", red_text: "Caída estructural",
+      - {key: leap_deliveries, name: Entregas LEAP (12 meses) YoY, unit: "%", green_threshold: 10, red_threshold: 0,
+         how_to_measure: "Entregas de motores LEAP de los últimos 12 meses frente a los 12 meses anteriores (comunicado trimestral de Safran/CFM). Verde = senda a ~2.600 en 2028 y ~3.000 en 2030",
+         green_text: "≥+10% (senda a 2.600 en 2028)", amber_text: "0–10%", red_text: "<0% (cae la base instalada futura)",
          baseline: "Q3 2026: 535 (+5%); 9M 1.565 (+26%); objetivo 2026 > 2.100", frequency: Trimestral, source: Safran,
          observations: [{period: Q3 2026, date: "2026-09-30", value: 5.0, status: green,
                          note: "535 LEAP (+5% frente a 511). 9M +26% y objetivo > 2.100 mantenido: el +5% del trimestre es base comparable, no ralentización. (Safran, ingresos Q3 2026)"}]}
+      - {key: cfm56_retirement, name: Retirada del CFM56 frente al supuesto, unit: " pp", direction: lower, green_threshold: 0, red_threshold: 1.5,
+         how_to_measure: "Tasa de retirada anualizada de la flota CFM56 que da la dirección en la call menos su propio supuesto (1,5–2% en 2026, 3% en 2027, 4% en 2028); anotar también las visitas a taller CFM56 (~2.400)",
+         green_text: "≤ supuesto de la dirección", amber_text: "Hasta +1,5 pp", red_text: "> supuesto + 1,5 pp (precipicio del aftermarket)",
+         frequency: Trimestral, source: Call de Safran (Q1/Q3) y presentaciones}
 
   - key: aftermarket
     name: Aftermarket Propulsion
-    description: "H2 — ¿Funciona la máquina de aftermarket? Es el KPI esencial número 1: piezas y servicios explican de dónde viene."
+    description: "H2 — ¿Funciona la máquina de aftermarket? KPI esencial número 1. Se mide sobre 4 trimestres: los servicios (contratos por hora de vuelo) son ruidosos y van a preguntas maestras."
     kpis:
-      - {key: aftermarket_growth, name: Aftermarket Propulsion growth, unit: "%", green_threshold: 8, red_threshold: 3,
-         how_to_measure: "Crecimiento orgánico YoY del aftermarket de Propulsion (trimestral)",
-         green_text: "≥8% a largo plazo", amber_text: "3–8%", red_text: "<3% estructural",
+      - {key: aftermarket_growth, name: Aftermarket Propulsion (4 trimestres), unit: "%", green_threshold: 8, red_threshold: 3,
+         how_to_measure: "Crecimiento orgánico del aftermarket de Propulsion en los últimos 4 trimestres frente a los 4 anteriores (comunicado trimestral)",
+         green_text: "≥8% a largo plazo", amber_text: "3–8%", red_text: "<3%",
          frequency: Trimestral, source: Safran,
-         is_kill_switch: true, kill_rule: "8.2: aftermarket persistentemente bajo sin explicación cíclica",
+         is_kill_switch: true, kill_rule: "Aftermarket orgánico de 4 trimestres <3% en dos semestres seguidos mientras el RPK de IATA de 12 meses crece >+3% (sin explicación cíclica)",
          observations: [{period: Q3 2026, date: "2026-09-30", value: 18.7}]}
-      - {key: spare_parts_growth, name: Spare parts growth, unit: "%", green_threshold: 8, red_threshold: 3,
-         how_to_measure: "Crecimiento YoY de la venta de piezas de motores civiles, en USD",
-         green_text: "≥8–10%", amber_text: "3–8%", red_text: "<3%",
+      - {key: spare_parts_growth, name: Piezas de repuesto en USD (4 trimestres), unit: "%", green_threshold: 8, red_threshold: 3,
+         how_to_measure: "Crecimiento de la venta de piezas de motores civiles en USD, últimos 4 trimestres. Es el dato más limpio: no depende de la contabilidad de los contratos por hora de vuelo",
+         green_text: "≥8% (exigente con el volumen CFM56 plano en 2027)", amber_text: "3–8%", red_text: "<3%",
          frequency: Trimestral, source: Safran,
          observations: [{period: Q3 2026, date: "2026-09-30", value: 17.0}]}
-      - {key: services_growth, name: Services / RPFH growth, unit: "%", green_threshold: 8, red_threshold: 3,
-         how_to_measure: "Crecimiento YoY de servicios de motores civiles (sobre todo contratos LEAP por hora de vuelo), en USD",
-         green_text: "≥8–10%", amber_text: "3–8%", red_text: "<3% estructural",
-         frequency: Trimestral, source: Safran,
-         observations: [{period: Q3 2026, date: "2026-09-30", value: 19.0}]}
+
+  - key: demand
+    name: Tráfico aéreo
+    description: "H2 — ¿Sigue volando la flota? Distingue un frenazo cíclico del aftermarket de uno estructural."
+    kpis:
+      - {key: iata_rpk, name: Tráfico mundial RPK (3 meses) YoY, unit: "%", green_threshold: 4, red_threshold: 0,
+         how_to_measure: "RPK de IATA de los últimos 3 meses frente a un año antes (IATA Air Passenger Market Analysis, mensual)",
+         green_text: "≥+4%", amber_text: "0–4%", red_text: "<0% (choque de tráfico)",
+         frequency: Mensual, source: IATA}
 
   - key: margin
     name: Propulsion margin
-    description: "H4 — ¿Propulsion conserva sus economics con el ramp del LEAP? KPI esencial número 2."
+    description: "H4 — ¿Propulsion conserva sus economics con el ramp del LEAP? KPI esencial número 2. 2026 sale algo penalizado porque parte del beneficio del LEAP-1B pasa a 2027."
     kpis:
       - {key: propulsion_margin, name: Propulsion margin, unit: "%", green_threshold: 22, red_threshold: 19,
          how_to_measure: "Resultado operativo recurrente / ingresos de Propulsion (semestral)",
-         green_text: "≥22%", amber_text: "19–22%", red_text: "<19% sostenido",
+         green_text: "≥22%", amber_text: "19–22%", red_text: "<19%",
          baseline: "2025: 23,0% (€3,60bn de EBIT recurrente sobre €15,67bn)", frequency: Semestral, source: Safran,
-         is_kill_switch: true, kill_rule: "8.2: Propulsion permanentemente por debajo de ~19%",
+         is_kill_switch: true, kill_rule: "Margen de Propulsion <19% en dos publicaciones semestrales seguidas (H1 y FY), salvo un único cargo identificado y no recurrente",
          observations: [{period: FY2025, date: "2025-12-31", value: 23.0}]}
 
   - key: roic
     name: ROIC
-    description: "H5 — ¿El crecimiento crea valor o requiere demasiado capital? KPI esencial número 3. Estimación normalizada, no reportada."
+    description: "H5 — ¿El crecimiento crea valor o requiere demasiado capital? KPI esencial número 3. Fórmula fija para que sea comparable año a año."
     kpis:
-      - {key: roic, name: ROIC, unit: "%", green_threshold: 15, red_threshold: 10,
-         how_to_measure: "ROIC normalizado (anual); depende del tratamiento de anticipos de clientes, JV y capital empleado",
-         green_text: ">15%", amber_text: "10–15%", red_text: "<10%",
-         baseline: "~14–15% en 2021 → ~32% en 2025 (estimación)", frequency: Anual, source: Estimación propia,
-         is_kill_switch: true, kill_rule: "8.2: ROIC estructuralmente <10%",
+      - {key: roic, name: ROIC, unit: "%", green_threshold: 20, red_threshold: 12,
+         how_to_measure: "Resultado operativo recurrente × (1 − 25%) / (patrimonio neto + deuda neta) al cierre (anual; la caja neta resta)",
+         green_text: "≥20%", amber_text: "12–20%", red_text: "<12%",
+         baseline: "~14–15% en 2021 → ~32% en 2025 (estimación)", frequency: Anual, source: Safran (cálculo propio),
+         is_kill_switch: true, kill_rule: "ROIC <12% en dos cierres anuales seguidos",
          observations: [{period: FY2025, date: "2025-12-31", value: 32.0}]}
 
   - key: fcf_share
-    name: FCF/share growth
-    description: "H6 — ¿El accionista se está enriqueciendo? KPI esencial número 4: no basta con que crezca el FCF total."
+    name: FCF/share y conversión
+    description: "H6 — ¿El accionista se está enriqueciendo? KPI esencial número 4. La conversión a caja recoge circulante, inventario y el capex >6% de las ventas."
     kpis:
       - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 8, red_threshold: 4,
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado)",
-         green_text: "≥8% a largo plazo", amber_text: "4–8%", red_text: "<4% estructural",
+         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado). El automático no normaliza: si el recargo fiscal francés (2026–2027) lo distorsiona, anotar el normalizado a mano",
+         green_text: "≥8% a largo plazo", amber_text: "4–8%", red_text: "<4%",
          baseline: "€3,94 (2021) → €9,41 (2025): ~24% CAGR; 2026E ~€11,6", frequency: Anual, source: Safran,
          auto_metric: fcf_per_share_cagr_3y,
-         is_kill_switch: true, kill_rule: "8.2: FCF/share estancado, sobre todo si a la vez sube el capex"}
-
-  - key: balance
-    name: Net cash / debt
-    description: "¿Balance resistente? La caja neta reduce mucho el riesgo financiero."
-    kpis:
-      - {key: net_cash, name: Caja neta, unit: " M€", green_threshold: 0,
-         how_to_measure: "Caja neta (M€, semestral)",
-         green_text: "Caja neta", amber_text: "Deuda moderada", red_text: "Deuda problemática",
-         frequency: Semestral, source: Safran,
-         observations: [{period: FY2025, date: "2025-12-31", value: 1740},
-                        {period: H1 2026, date: "2026-06-30", value: 1670}]}
-
-  - key: working_capital
-    name: Inventory / working capital
-    description: "¿Hay tensión financiera? El inventario se ha duplicado desde 2021: parte lo explica el crecimiento. Semáforo manual."
-    kpis:
-      - {key: inventory, name: Inventory / WC, kind: qualitative,
-         how_to_measure: "Inventario frente al crecimiento de ingresos, rotación/DSO y anticipos de clientes",
-         green_text: "Normalización", amber_text: "Aumento", red_text: "Deterioro persistente",
-         baseline: "Inventario ~€5,1bn (2021) → ~€10,3bn (2025) → ~€11,5bn (LTM)", frequency: Semestral, source: Safran,
-         observations: [{period: H1 2026, date: "2026-06-30", status: amber,
-                         note: "~€11,5bn LTM: sigue subiendo, aunque el inventario/DSO ha mejorado y los anticipos ayudan."}]}
+         is_kill_switch: true, kill_rule: "CAGR a 3 años del FCF/acción normalizado <4% en dos cierres anuales seguidos, o <6% con capex/ventas >7%"}
+      - {key: cash_conversion, name: Conversión a caja (FCF / EBIT recurrente), unit: "%", green_threshold: 70, red_threshold: 55,
+         how_to_measure: "FCF / resultado operativo recurrente, sumando el recargo fiscal francés al FCF (semestral, comunicado de resultados)",
+         green_text: "≥70%", amber_text: "55–70%", red_text: "<55%",
+         baseline: "2025 ~75%; 2026E ~74%", frequency: Semestral, source: Safran}
 
   - key: competitive
     name: Competitive position
-    description: "H1/H7 — ¿Mantiene CFM/LEAP su ventaja? Se mide por programas ganados, cuota y nuevas arquitecturas. Semáforo manual."
+    description: "H1/H7 — ¿Mantiene CFM/LEAP su ventaja? La cuota en pedidos es el dato medible; el sucesor del A320, la durabilidad del LEAP y la JV con GE son kill switches por evento (8.2)."
     kpis:
-      - {key: competitive_position, name: Competitive position, kind: qualitative,
-         how_to_measure: "Programas nuevos ganados o perdidos, cuota frente a Pratt & Whitney, GE y Rolls-Royce, avance de arquitecturas alternativas",
-         green_text: "Liderazgo", amber_text: "Señales de pérdida", red_text: "Pérdida estructural",
-         frequency: Trimestral, source: Safran,
-         is_kill_switch: true, kill_rule: "8.2: pérdida estructural de competitividad de CFM/LEAP, sobre todo en nuevos programas",
-         observations: [{period: Q3 2026, date: "2026-09-30", status: green,
-                         note: "Más de 10.000 LEAP entregados y red de talleres en expansión; sin pérdida de programas."}]}
+      - {key: leap1a_share, name: Cuota del LEAP-1A en pedidos de A320neo, unit: "%", green_threshold: 55, red_threshold: 45, weight: 0.5,
+         how_to_measure: "% de LEAP-1A frente a GTF en las nuevas selecciones de motor de A320neo de los últimos 12 meses (comunicados de CFM/Airbus, Cirium). Opcional: el dato es irregular",
+         green_text: "≥55%", amber_text: "45–55%", red_text: "<45% en 12 meses",
+         frequency: Semestral, source: CFM / Airbus / Cirium}
+
+  - key: balance
+    name: Control · caja neta
+    weight: 0
+    description: "No puntúa: Safran tiene caja neta y rating A de S&P. Solo avisa si el balance cambia de naturaleza."
+    kpis:
+      - {key: net_cash, name: Caja neta, unit: " M€", green_threshold: 0, red_threshold: -6500,
+         how_to_measure: "Caja neta (M€, semestral); negativo = deuda neta",
+         green_text: "Caja neta", amber_text: "Deuda neta moderada", red_text: "Deuda neta > ~1x resultado operativo recurrente",
+         frequency: Semestral, source: Safran,
+         observations: [{period: FY2025, date: "2025-12-31", value: 1740},
+                        {period: H1 2026, date: "2026-06-30", value: 1670}]}

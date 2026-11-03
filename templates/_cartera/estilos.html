@@ -19,13 +19,24 @@
     #activeTable th:nth-child(4) { width: 9%; }  #activeTable th:nth-child(5) { width: 7%; }  #activeTable th:nth-child(6) { width: 9%; }
     #activeTable th:nth-child(7) { width: 10%; } #activeTable th:nth-child(8) { width: 10%; } #activeTable th:nth-child(9) { width: 6%; }
     #activeTable th:nth-child(10) { width: 10%; } #activeTable th:nth-child(11) { width: 8%; }
-    /* Seguimiento, 13 columnas (suman el 100 %): Activo · Empresa · Último · Var. % · Contrib. · Máx. 52s · Máx. hist. · PER fwd ·
-       CAGR est. · Ampliar · Prev. 90 d · Resultados · Tesis. Son por posición: al añadir o quitar una columna, rehacer el reparto */
-    .tbl-pt th:nth-child(1) { width: 6%; } .tbl-pt th:nth-child(2) { width: 9%; }   .tbl-pt th:nth-child(3) { width: 8.5%; }
-    .tbl-pt th:nth-child(4) { width: 8%; }   .tbl-pt th:nth-child(5) { width: 7%; }   .tbl-pt th:nth-child(6) { width: 7.5%; }
-    .tbl-pt th:nth-child(7) { width: 8%; }   .tbl-pt th:nth-child(8) { width: 7%; }   .tbl-pt th:nth-child(9) { width: 7.5%; }
-    .tbl-pt th:nth-child(10) { width: 7.5%; } .tbl-pt th:nth-child(11) { width: 7.5%; } .tbl-pt th:nth-child(12) { width: 8.5%; }
+    /* Recortar: lo que falta para recortar y, debajo y en pequeño, para salir (como «Último») */
+    .tbl-pt .pt-x { font-size: .72rem; line-height: 1.1; }
+    /* Seguimiento, 14 columnas (suman el 100 %): Activo · Empresa · Último · Var. % · Contrib. · Máx. 52s · Máx. hist. · PER fwd ·
+       CAGR est. · Ampliar · Recortar · Salir · Prev. 90 d · Resultados · Tesis. Son por posición: al añadir o quitar una columna, rehacer el reparto */
+    .tbl-pt th:nth-child(1) { width: 5.5%; }
+    .tbl-pt th:nth-child(2) { width: 6%; }
+    .tbl-pt th:nth-child(3) { width: 7.5%; }
+    .tbl-pt th:nth-child(4) { width: 7.5%; }
+    .tbl-pt th:nth-child(5) { width: 6.5%; }
+    .tbl-pt th:nth-child(6) { width: 7%; }
+    .tbl-pt th:nth-child(7) { width: 7.5%; }
+    .tbl-pt th:nth-child(8) { width: 6.5%; }
+    .tbl-pt th:nth-child(9) { width: 7%; }
+    .tbl-pt th:nth-child(10) { width: 7.5%; }
+    .tbl-pt th:nth-child(11) { width: 9%; }
+    .tbl-pt th:nth-child(12) { width: 7%; }
     .tbl-pt th:nth-child(13) { width: 8%; }
+    .tbl-pt th:nth-child(14) { width: 7.5%; }
     /* Último: precio y, debajo y en pequeño, su movimiento en su moneda */
     .price-main { font-weight: 600; line-height: 1.15; }
     .price-move { font-size: .72rem; line-height: 1.1; }
@@ -39,14 +50,17 @@
     #cashModal .cash-parts { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; font-size: .82rem; }
     #cashModal .cash-recent { max-height: 220px; overflow-y: auto; font-size: .8rem; }
     /* Resumen: dos filas de tarjetas y la franja de atención; el alto lo ajusta fitResumen() a la ventana */
-    .res-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
-    .res-h a { text-transform: none; letter-spacing: 0; font-weight: 600; }
-    .res-grid > * { grid-column: span 2; } .res-grid > .res-main { grid-column: span 4; } 
-    .res-stack { display: flex; flex-direction: column; gap: .5rem; min-width: 0; } .res-stack > .res-card { flex: 1 1 auto; } .res-stack > .res-quality { flex: 0 0 auto; }   /* el alto que sobra se reparte entre las tarjetas de la columna */
-    .res-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; flex: 1 1 auto; align-content: center; }
-    .res-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; padding: .3rem .2rem; border-radius: .4rem; background: rgba(128,128,128,.07); }
-    .res-tile-v { font-size: 1.15rem; line-height: 1.1; } .res-tile-l { font-size: .62rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); font-weight: 600; text-align: center; }
-    .res-line { font-size: .8rem; padding: .05rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: .5rem; }
+    .res-h a, .res-kpi-l a { text-transform: none; letter-spacing: 0; font-weight: 600; }
+    .res-kpi-l a { font-size: .7rem; }
+    .res-grid > * { grid-column: span 14; } .res-grid > .res-main { grid-column: span 23; } .res-grid > .res-dist { grid-column: span 11; }   /* de 48: izquierda 14 · gráfica 23 · reparto 11 */
+    .res-line { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .res-grid > .res-next { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 1.5rem; padding-top: .35rem; padding-bottom: .35rem; } .res-next .res-h { margin: 0; white-space: nowrap; }
+    .res-risk .res-cols, .res-quality .res-cols { column-gap: .8rem; } .res-risk .res-row, .res-quality .res-row { white-space: nowrap; }
+    #resDonut { position: absolute; inset: 0; } .res-donut { flex: 1 1 0; min-height: 170px; } .res-donut-legend { font-size: .78rem; padding-top: .2rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; }
+    .res-dl { display: flex; align-items: center; gap: .4rem; padding: .06rem 0; } .res-dl .dot { width: .6rem; height: .6rem; border-radius: 50%; flex: none; } .res-dl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .res-dist > .res-card { flex: 1 1 auto; }
+    .res-stack { display: flex; flex-direction: column; gap: .5rem; min-width: 0; } .res-stack > .res-card { flex: 1 1 auto; }    /* el alto que sobra se reparte entre las tarjetas de la columna */
     .res-grid > .res-kpis { grid-column: 1 / -1; display: flex; background: var(--fin-card-bg); border-radius: .5rem; padding: .4rem 0; }
     .res-kpi { flex: 1 1 0; min-width: 0; padding: 0 1rem; border-left: 1px solid var(--bs-border-color); display: flex; flex-direction: column; }
     .res-kpi:first-child { border-left: 0; flex-grow: 1.3; }
@@ -70,12 +84,22 @@
     .res-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
     .res-sub { font-size: .66rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--bs-secondary-color); margin-bottom: .1rem; }
     .res-table { font-size: .82rem; width: auto; --bs-table-bg: transparent; } .res-table td, .res-table th { padding: .3rem .5rem; }
-    #resChart { flex: 1 1 0; min-height: clamp(220px, 39vh, 460px); }   /* llena la tarjeta, que se estira con la columna de al lado */
-    .res-att-items { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .res-attention { display: flex; align-items: center; flex-wrap: nowrap; margin-bottom: .6rem; padding: .4rem 1rem; border-radius: .5rem;
-                     background: var(--fin-card-bg); border-left: 3px solid var(--bs-warning); color: var(--bs-body-color); font-size: .85rem; }
-    .res-attention:hover { filter: brightness(1.15); }
-    @media (max-width: 992px) { .res-grid > .res-kpis { flex-wrap: wrap; row-gap: .4rem; } .res-kpi { flex-basis: 50%; } .res-tiles { grid-template-columns: repeat(2, 1fr); } .res-grid { grid-template-columns: 1fr; } .res-grid > * { grid-column: auto !important; } }
+    #resChart { flex: 1 1 0; min-height: clamp(200px, 52vh, 600px); }   /* llena la tarjeta, que se estira con la columna de al lado */
+    /* franja superior: avisos y próximos 30 días, cada chip abre su detalle */
+    .res-top { display: flex; gap: .5rem; margin-bottom: .6rem; font-size: .85rem; }   /* dos fichas: avisos | calendario */
+    .res-top-g { flex: 1 1 0; display: flex; align-items: center; gap: .4rem; min-width: 0; flex-wrap: nowrap; padding: .35rem 1rem; border-radius: .5rem; background: var(--fin-card-bg); }
+    .res-top-g:first-child { flex: 0 1 auto; max-width: 50%; }   /* la de la izquierda se ajusta a su contenido; la otra ocupa el resto */
+    .res-chip-wrap { position: relative; }
+    .res-chip { background: transparent; border: 1px solid transparent; border-radius: 1rem; padding: .1rem .6rem; color: inherit; font-size: inherit; white-space: nowrap; cursor: pointer; }
+    .res-peek { color: var(--bs-secondary-color); font-size: .78rem; margin-left: .15rem; }
+    .res-chip:hover, .res-chip-wrap.open .res-chip { background: rgba(128,128,128,.14); border-color: var(--bs-border-color); }
+    .res-pop { display: none; position: absolute; top: calc(100% + .3rem); left: 0; z-index: 30; min-width: 14rem; max-width: 22rem; padding: .45rem .6rem; border-radius: .5rem;
+               background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: .8rem; }
+    .res-chip-wrap.hov .res-pop, .res-chip-wrap.open .res-pop { display: block; } .res-pop.flip { left: auto; right: 0; }
+    .res-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -.4rem; height: .4rem; }   /* puente: el ratón pasa del chip al desplegable sin cerrarlo */
+    .res-pop-h { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: .25rem; }
+    .res-pop-r { display: flex; justify-content: space-between; gap: 1rem; padding: .12rem 0; color: inherit; text-decoration: none; } .res-pop-r:hover b { text-decoration: underline; }
+    @media (max-width: 992px) { .res-grid > .res-kpis { flex-wrap: wrap; row-gap: .4rem; } .res-kpi { flex-basis: 50%; } .res-grid { grid-template-columns: 1fr; } .res-grid > * { grid-column: auto !important; } }
     /* filas más bajas para que quepan más posiciones (el estilo común pone 10 px arriba y abajo) */
     #activeTable tbody td, .tbl-pt tbody td { padding-top: .25rem; padding-bottom: .25rem; }
     #activeTable thead th, .tbl-pt thead th { padding-top: .4rem; padding-bottom: .4rem; }

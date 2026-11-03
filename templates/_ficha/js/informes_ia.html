@@ -147,8 +147,7 @@
     }
     window.markReportDone = key => { REPORT_DONE.add(key); refreshReportDeps(); refreshSummarySoon(); };
 
-    // El Resumen ejecutivo (veredicto, matriz de calidad, pros/contras) y la insignia «Calidad» de la cabecera los pinta
-    // el servidor: al terminar un informe se vuelven a pedir y se sustituyen, sin recargar la página
+    // El Resumen ejecutivo (veredicto, matriz de calidad, pros/contras) lo pinta el servidor: al terminar un informe se vuelven a pedir y se sustituyen, sin recargar la página
     let summaryTimer = null;
     function refreshSummarySoon() { clearTimeout(summaryTimer); summaryTimer = setTimeout(refreshSummary, 800); }
     async function refreshSummary() {
@@ -156,10 +155,8 @@
             const r = await fetch(location.pathname + location.search, {cache: 'no-store'});
             if (!r.ok) return;
             const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-            ['nav-dashboard', 'hdr-quality'].forEach(id => {
-                const fresh = doc.getElementById(id), cur = document.getElementById(id);
-                if (fresh && cur) cur.innerHTML = fresh.innerHTML;
-            });
+            const fresh = doc.getElementById('nav-dashboard'), cur = document.getElementById('nav-dashboard');
+            if (fresh && cur) cur.innerHTML = fresh.innerHTML;
             window.fitAll?.();
         } catch (e) { console.warn('No se pudo refrescar el resumen', e); }
     }

@@ -1638,6 +1638,17 @@ La pregunta es:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Cuándo | Qué | Qué mirar |
+> |---|---|---|
+> | Noviembre 2026 (fecha por confirmar) | Ignite | Precios de agentes y Copilot; chips Maia |
+> | Finales de enero 2027 | Resultados Q2 FY2027 | Azure frente a la guía; margen de Microsoft Cloud |
+> | Finales de abril 2027 | Resultados Q3 FY2027 | Asientos de M365; capex |
+> | Mayo 2027 | Build | Foundry, agentes, GitHub |
+> | Finales de julio 2027 | Resultados Q4 FY2027 y guía de capex FY2028 | Si el capex/revenue toca techo; primer cálculo anual del ROIC incremental |
+> | Sin fecha | Cambios en el acuerdo con OpenAI; expedientes FTC, CMA y CE | Exclusividad, compromisos, remedios |
+
 ## 6.5 Opcionalidad
 
 No incluimos en el caso base:
@@ -1653,6 +1664,16 @@ Son opcionalidad.
 No son la tesis base.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Cómo se sigue cada opción (ninguna entra en la valoración; si se convierte en ingresos visibles, aparecerá en Azure, en el diferencial M365 o en el margen):
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Agentes con cobro propio (Agent 365) | Clientes de pago por uso; diferencial M365 |
+> | Foundry como plataforma de modelos | Pregunta maestra de monetización |
+> | Fabric y Security | Pregunta maestra de cross-sell |
+> | Chips propios (Maia, Cobalt) | Margen bruto de Microsoft Cloud; radar |
+> | Cuántica | Radar |
 
 # 7. HIPÓTESIS, KPIs Y CONTRA-TESIS
 
@@ -2095,6 +2116,22 @@ Debemos monitorizar:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila. Completa 8.1–8.7 con los riesgos que faltaban.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | **Dependencia de OpenAI** (8.5): concentración en el RPO y en Azure; OpenAI reparte su cómputo con otras nubes o recorta compromisos | Media | Alto | Cuentas por cobrar al alza, cambios en la exclusividad, bookings negativos, compromisos de OpenAI con otras nubes | KPI *Exposición a OpenAI*; radar |
+> | **Disrupción del modelo por usuario** (8.4): la IA reduce empleados de oficina o el cobro pasa a consumo/agentes y canibaliza licencias | Media (3–7 años) | Muy alto | Asientos de M365 Commercial <0% dos trimestres; diferencial ingresos − asientos <2 pp | KPIs *Asientos M365* y *Diferencial M365* |
+> | **Retorno del capex de IA** (8.1) y depreciación (vida útil de 15 a 25 años, 3.8) | Media | Muy alto | Capex/ingresos >55% con Azure desacelerando; ROIC incremental <10% dos años; D&A creciendo más que el beneficio bruto de cloud | KPIs *Capex/revenue* y *ROIC incremental* (kill switch) |
+> | **Compresión del margen de cloud** por la IA | Media | Alto | Margen bruto de Microsoft Cloud <64% varios trimestres | KPI (kill switch) |
+> | **Commoditización de modelos** (8.2) y guerra de precios de inferencia | Alta | Medio | Recortes de precio por token >30% sostenidos frente a AWS, Google o modelos abiertos | Radar; pregunta maestra de márgenes |
+> | **Chips: dependencia de Nvidia** y retrasos de Maia/Cobalt | Media | Medio | Retrasos de Maia; el margen bruto no mejora con chips propios | Radar |
+> | **Energía y capacidad** de centros de datos | Media | Medio | Se retrasa el fin de las restricciones de capacidad o hay cancelaciones | Pregunta maestra de demanda y capacidad |
+> | **Ciberseguridad propia**: un ataque grave contra Microsoft daña el pilar de Security | Media | Alto | Incidente grave, informe del CSRB o sanción pública | Radar |
+> | **Regulación** (8.7): FTC (cloud, licencias e IA), CMA (posible estatus estratégico en cloud), CE/DMA, empaquetado de Teams | Media | Medio | Remedios que obliguen a separar productos o cambiar las licencias de cloud | Radar; pregunta maestra |
+> | **Valoración y tipos**: el múltiplo comprime aunque el negocio vaya bien | Media | Medio | PER >32x sin aceleración del BPA; subida de tipos reales | Valoración por múltiplos (9) |
+> | **Ejecución y sucesión** (Nadella), Xbox, divisa | Baja | Bajo | Salida de directivos clave; Xbox sigue cayendo | Radar |
+
 # 9. VALORACIÓN
 
 ## 9.1 Precio de referencia
@@ -2300,6 +2337,24 @@ Es:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenarios con probabilidad (se añade un bajista severo) y valoración por múltiplos.
+> 
+> | Escenario | Prob. | BPA CAGR | PER terminal | Valor 2031 | CAGR 5a |
+> |---|---|---|---|---|---|
+> | Bajista severo (margen cloud <60%, capex sin retorno, OpenAI recorta, asientos caen) | 10% | 5% | 18x | $412 | −4,3% |
+> | Bear | 25% | 9% | 20x | $552 | 1,5% |
+> | Base | 45% | 12% | 25x | $791 | 9,1% |
+> | Bull | 20% | 15% | 28x | $1.011 | 14,5% |
+> 
+> **Cuándo está barata o cara** (PER sobre el BPA de los próximos 12 meses, sin el efecto de OpenAI, que Microsoft publica aparte):
+> 
+> | Zona | PER | Lectura |
+> |---|---|---|
+> | Barata | <22x | Margen de seguridad aunque el crecimiento se normalice hacia el Bear |
+> | Razonable | 22–28x | Se paga el caso Base (25x terminal), no las opciones |
+> | Cara | 28–32x | Exige el Bull: Azure >30% y margen cloud estable varios años |
+> | Muy cara | >32x | Exige más que el Bull; cualquier tropiezo de Azure o del margen comprime el múltiplo |
+
 # 10. ESTADO DE TESIS Y SISTEMA DE ACTUALIZACIÓN
 
 ## 10.1 Estado actual
@@ -2424,6 +2479,22 @@ indicadores auxiliares de capital allocation.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando reducido a 9 KPIs: solo entra lo que mueve la tesis, tiene cifra y fuente cada trimestre y no repite a otro.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Crecimiento de Azure | Motor de la tesis (H1) | >20% / <15% | **Kill switch** |
+> | RPO comercial YoY | Adelanta Azure | ≥20% / <10% | Adelantado |
+> | Exposición a OpenAI | Riesgo n.º 1 de concentración | Reglas cualitativas | Adelantado |
+> | Diferencial M365 (ingresos − asientos) | Monetización de Copilot por usuario (H2/H3) | >5 pp / <2 pp | Resultado |
+> | Asientos de M365 Commercial | Disrupción del modelo por usuario | ≥4% / <0% | Adelantado |
+> | Capex / revenue | Intensidad de la inversión | ≤40% / >55% | Resultado |
+> | ROIC incremental | Hipótesis crítica (H5) | ≥15% / <10% dos años | **Kill switch** |
+> | Margen bruto de Microsoft Cloud | Economía del cloud (H6) | >67% / <64% | **Kill switch** |
+> | FCF por acción YoY | Lo que llega al accionista (H7) | ≥10% / <0% | Resultado final |
+> 
+> Salen del cuadro de mando: adopción de Copilot (queda en el diferencial M365 y en las preguntas), economics de la IA (lo recogen el diferencial, el margen y el ROIC), cross-sell y relevancia entre desarrolladores (preguntas maestras) y SBC. Las acciones en circulación se siguen calculando solas, sin puntuar.
+
 # 12. THESIS BREAKERS
 
 ## 🔴 Breaker 1 — Azure
@@ -2476,6 +2547,14 @@ Los clientes comienzan a desacoplar estructuralmente:
 GitHub/Azure pierden relevancia estructural entre developers y empresas.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Los kill switches del cuadro de mando pasan de 7 a 3, todos medibles:
+> 
+> 1. **Azure <15%** varios trimestres (Breaker 1).
+> 2. **Margen bruto de Microsoft Cloud <64%** varios trimestres sin compensación por crecimiento (Breaker 3).
+> 3. **ROIC incremental <10%** dos años seguidos (Breaker 5): variación del beneficio operativo después de impuestos frente a hace 3 años ÷ variación del capital invertido (inmovilizado neto + arrendamientos financieros).
+> 
+> Un kill switch en rojo pasa la tesis a WATCH; dos durante dos trimestres, a WEAKENING. Los Breakers 2, 4, 6 y 7 siguen valiendo como señales de la matriz de riesgos (8).
 
 # 13. CONCLUSIÓN DE LA TESIS
 
@@ -2594,6 +2673,8 @@ Nunca confundir:
 **calidad del negocio → valoración atractiva.**
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Regla del cuadro de mando: un KPI solo entra si mueve la tesis, tiene cifra y fuente cada trimestre y no repite a otro. Lo cualitativo va a las preguntas maestras y los riesgos sin número a la matriz de riesgos (8), que vigila el radar semanal. Los resultados de cada trimestre se analizan en su revisión (pestaña Resultados) y solo se añaden aquí si cambian algo importante.
 
 # FUENTES PRINCIPALES
 

@@ -129,9 +129,94 @@
             }));
         }
     });
+    // Resumen: rosco del reparto por activo (los mismos datos y colores que Distribución): 5 mayores y el resto en «Otros»
+    document.getElementById('res-tab')?.addEventListener('shown.bs.tab', () => {
+        const el = document.getElementById('resDonut'), raw = document.getElementById('distData');
+        if (!el || !raw || !window.Plotly) return;
+        const d = JSON.parse(raw.textContent), pal = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5',
+                          '#0d9488', '#ca8a04', '#9333ea', '#e11d48', '#0284c7', '#84cc16', '#c2410c', '#6366f1', '#059669', '#a21caf'];   // los mismos colores que Distribución
+        const name = r => r.ticker ? r.label.replace(/\.[A-Z]+$/, '') : r.label;
+        // por debajo de la mitad de lo que pesaría cada posición si fueran iguales (100 / n / 2) no cabe ni el logo: va a «Otros», si son al menos dos
+        const clean = x => x.replace(/\.[A-Z]+$/, ''), MIN = 50 / d.concentration.positions;
+        const real = d.assets.filter(r => r.label !== 'Otros'), small = real.filter(r => r.pct < MIN).concat(d.assets.filter(r => r.label === 'Otros'));
+        const keep = small.length >= 2 ? d.assets.filter(r => !small.includes(r)) : d.assets;
+        let k = 0;
+        const rows = keep.map(r => r.label === 'Otros' ? {l: 'Otros', v: r.value, p: r.pct, c: '#9ca3af', m: (r.members || []).map(clean).join(', ')}
+                                                      : {l: name(r), v: r.value, p: r.pct, c: pal[k++ % pal.length], t: r.ticker});
+        if (keep !== d.assets) rows.push({l: 'Otros', v: small.reduce((a, r) => a + r.value, 0), p: small.reduce((a, r) => a + r.pct, 0), c: '#9ca3af',
+                                          m: small.flatMap(r => r.members || [r.ticker ? clean(r.label) : r.label]).map(clean).join(', ')});
+        const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark' || document.body.classList.contains('dark-mode');
+        Plotly.react(el, [{type: 'pie', hole: 0.58, direction: 'clockwise', rotation: 0, sort: false, labels: rows.map(r => r.l), values: rows.map(r => r.v), textinfo: 'none',
+            marker: {colors: rows.map(r => r.c), line: {color: dark ? '#161b22' : '#fff', width: 2}}, hoverinfo: 'text',
+            hovertext: rows.map(r => `<b>${r.l}</b><br>${fmtNum(r.p, 1)}% · ${fmtNum(r.v, 0)} €` + (r.m ? `<br><span style="font-size:11px">${r.m}</span>` : ''))}],
+            {margin: {t: 4, b: 4, l: 4, r: 4}, separators: ',.', showlegend: false, paper_bgcolor: 'rgba(0,0,0,0)', hoverlabel: plotHover(),
+             annotations: [{text: `<b>${fmtNum(d.total, 0)} €</b><br><span style="font-size:10px">${d.concentration.positions} posiciones</span>`, showarrow: false,
+                            font: {size: 13, color: getComputedStyle(document.body).color}}]},
+            {displayModeBar: false, responsive: true});
+        // logo de cada empresa sobre su porción (si cabe), como en Distribución
+        const box = document.getElementById('resDonutLogos'), hole = 0.58;
+        const place = () => {
+            const tr = el.querySelector('.pielayer .trace'); if (!box || !tr) return;
+            const pie = tr.getBoundingClientRect(), base = box.getBoundingClientRect(); if (!pie.width) return;
+            const cx = pie.left - base.left + pie.width / 2, cy = pie.top - base.top + pie.height / 2;
+            const r = Math.min(pie.width, pie.height) / 2, mid = r * (1 + hole) / 2, ring = r * (1 - hole);
+            box.innerHTML = ''; let acc = 0;
+            rows.forEach(row => {
+                const a = 2 * Math.PI * (acc + row.p / 2) / 100; acc += row.p;
+                if (!row.t || 2 * Math.PI * mid * row.p / 100 < 26 || ring < 26) return;
+                const img = document.createElement('img'); img.src = '/logo/' + encodeURIComponent(row.t); img.alt = ''; img.className = 'dist-logo'; img.title = `${row.l} · ${fmtNum(row.p, 1)}%`;
+                img.onerror = () => img.remove();
+                const d = document.createElement('div'); d.className = 'dist-tag';
+                Object.assign(d.style, {left: (cx + mid * Math.sin(a)) + 'px', top: (cy - mid * Math.cos(a)) + 'px'});
+                d.appendChild(img); box.appendChild(d);
+            });
+        };
+        if (!el._logosHooked) { el._logosHooked = true; el.on('plotly_afterplot', place); if (window.ResizeObserver) new ResizeObserver(() => Plotly.Plots.resize(el)).observe(el); }
+        place();
+        document.getElementById('resDonutLegend').innerHTML = rows.map(r => `<div class="res-dl"${r.m ? ` title="${r.m}"` : ''}><span class="dot" style="background:${r.c}"></span>` +
+            `<span class="nm">${r.l}</span><b class="num-font">${fmtNum(r.p, 1)}%</b></div>`).join('');
+    });
+    // Resumen: si las empresas de los chips no caben en su ficha, se enseñan las que caben y «+N»
+    function resFitPeeks() {
+        document.querySelectorAll('.res-top-g').forEach(g => {
+            const peeks = [...g.querySelectorAll('.res-peek[data-all]')].map(el => ({el, all: el.dataset.all ? el.dataset.all.split(',') : []}));
+            const show = (o, k) => { o.k = k; o.el.textContent = k ? o.all.slice(0, k).join(', ') + (k < o.all.length ? ' +' + (o.all.length - k) : '') : ''; };
+            peeks.forEach(o => show(o, o.all.length));
+            while (g.scrollWidth > g.clientWidth + 1) {
+                const o = peeks.filter(x => x.k > 0).sort((a, b) => b.k - a.k)[0];   // quita una del chip que más enseña
+                if (!o) break;
+                show(o, o.k - 1);
+            }
+        });
+    }
+    document.getElementById('res-tab')?.addEventListener('shown.bs.tab', resFitPeeks);
+    window.addEventListener('resize', resFitPeeks);
+    document.addEventListener('DOMContentLoaded', () => setTimeout(resFitPeeks, 0));
+    // Resumen: los chips de la franja superior abren su propio detalle; se cierran al pulsar fuera o con Escape
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-res-pop]'), wrap = btn && btn.parentElement;
+        document.querySelectorAll('.res-chip-wrap.open').forEach(w => { if (w !== wrap) w.classList.remove('open'); });
+        if (!wrap) return;
+        wrap.classList.toggle('open');   // al pulsar se queda fijo; al pasar el ratón se enseña mientras esté encima
+        resFlipPop(wrap);
+    });
+    function resFlipPop(wrap) {
+        const pop = wrap.querySelector('.res-pop'); pop.classList.remove('flip');
+        requestAnimationFrame(() => { if (pop.getBoundingClientRect().right > window.innerWidth - 8) pop.classList.add('flip'); });
+    }
+    // al pasar el ratón: se abre tras una pausa breve (que no salte al cruzar la ficha) y se cierra con otra, para poder llegar al desplegable
+    document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.res-chip-wrap').forEach(wrap => {
+        let t;
+        wrap.addEventListener('mouseenter', () => { clearTimeout(t); t = setTimeout(() => { wrap.classList.add('hov'); resFlipPop(wrap); }, 350); });
+        wrap.addEventListener('mouseleave', () => { clearTimeout(t); t = setTimeout(() => wrap.classList.remove('hov'), 250); });
+        wrap.querySelector('[data-res-pop]').addEventListener('click', () => { clearTimeout(t); wrap.classList.add('hov'); });   // al pulsar, al instante
+    }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.res-chip-wrap.open').forEach(w => w.classList.remove('open')); });
     // bootstrap.bundle se carga después del contenido: las pestañas, cuando ya está disponible
     document.addEventListener('DOMContentLoaded', () => {
-        const tab = location.hash.startsWith('#informes') ? 'rep-tab' : {'#distribucion': 'dist-tab', '#dividendos': 'div-tab', '#decisiones': 'dec-tab', '#tramos': 'dec-tab',
+        const rep = location.hash.match(/^#informes(?:-(.+))?$/);   // los enlaces de antes: Informes ya no es una pestaña
+        if (rep) { location.replace('/informes' + (rep[1] ? '?key=' + rep[1] : '')); return; }
+        const tab = {'#distribucion': 'dist-tab', '#dividendos': 'div-tab', '#decisiones': 'dec-tab', '#tramos': 'dec-tab',
                      '#fundamentales': 'fund-tab', '#rendimiento': 'perf-tab', '#historial': 'closed-tab', '#resumen': 'res-tab'}[location.hash];
         if (tab) setTimeout(() => pfShow(tab));   // después de que cada pestaña prepare su arranque (también en DOMContentLoaded)
     });

@@ -326,11 +326,25 @@
         };
         window.refreshSidebarNewsBadge();
         // Resultados nuevos sin revisar / revisiones con IA listas
-        fetch('/api/theses/notices').then(r => r.json()).then(d => {
+        window.refreshThesisNotices = () => fetch('/api/theses/notices').then(r => r.json()).then(d => {
             thesisBadge.notices = d.count || 0;
             thesisBadge.noticesTitle = (d.notices || []).map(n => `${n.ticker}: ${n.text}`).join('\n');
             renderThesisBadge();
         }).catch(() => {});
+        window.refreshThesisNotices();
+        // ✕ de un aviso de resultados pendientes (Tesis y ficha de la tesis): se quita también del Centro, Avisos y la
+        // campana; la marca de «sin revisar» de las fichas sigue hasta que se revise
+        window.dismissThesisNotice = async (ev, btn, thesisId, type) => {
+            ev.preventDefault(); ev.stopPropagation();
+            btn.disabled = true;
+            try {
+                const r = await fetch(`/api/theses/${thesisId}/notices/dismiss`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type})});
+                if (!r.ok && r.status !== 404) throw new Error((await r.json()).detail || r.status);
+                btn.closest('.alert')?.remove();
+                window.refreshThesisNotices();
+                window.refreshNotificationBadges?.();
+            } catch (e) { btn.disabled = false; alert('No se pudo quitar el aviso: ' + e.message); }
+        };
 
         window.refreshNotificationBadges();
 

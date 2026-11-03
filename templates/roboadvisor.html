@@ -26,7 +26,7 @@
     .rb-s { font-size: .75rem; color: var(--bs-secondary-color); }
     .rb-band { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-top: .6rem;
                background: var(--fin-card-bg, var(--bs-tertiary-bg)); border-radius: .6rem; }
-    .rb-band-i { display: flex; align-items: baseline; gap: .5rem; padding: .45rem .85rem; border-left: 1px solid var(--bs-border-color); white-space: nowrap; overflow: hidden; }
+    .rb-band-i { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .45rem; padding: .45rem .7rem; border-left: 1px solid var(--bs-border-color); white-space: nowrap; overflow: hidden; }
     .rb-band-i:first-child { border-left: 0; }
     /* liquidativo de días atrás: atenuado y con borde discontinuo, como lo que aún no ha abierto */
     .rb-band-i.rb-stale { opacity: .6; outline: 1px dashed var(--bs-border-color); outline-offset: -3px; border-radius: .6rem; }
@@ -137,16 +137,16 @@
             <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
                 <span class="rb-h me-1">Evolución</span>
                 <div class="btn-group rb-seg" role="group" aria-label="Unidades">
-                    <input type="radio" class="btn-check" name="rbMode" id="rbModeEur" value="eur" checked>
+                    <input type="radio" class="btn-check" name="rbMode" id="rbModeEur" value="eur">
                     <label class="btn btn-outline-secondary" for="rbModeEur" title="Valor frente a lo aportado">Valor</label>
-                    <input type="radio" class="btn-check" name="rbMode" id="rbModeGain" value="gain">
+                    <input type="radio" class="btn-check" name="rbMode" id="rbModeGain" value="gain" checked>
                     <label class="btn btn-outline-secondary" for="rbModeGain" title="Lo ganado (valor − aportado)">Ganado</label>
                     <input type="radio" class="btn-check" name="rbMode" id="rbModePct" value="pct">
                     <label class="btn btn-outline-secondary" for="rbModePct" title="Rentabilidad sin el efecto de las aportaciones">%</label>
                 </div>
                 <div class="btn-group rb-seg" role="group" aria-label="Periodo">
-                    {% for k, l in [('6m', '6M'), ('ytd', 'YTD'), ('1y', '1A'), ('3y', '3A'), ('all', 'Todo')] %}
-                    <input type="radio" class="btn-check" name="rbRange" id="rbRange{{ k }}" value="{{ k }}" {{ 'checked' if k == 'all' }}>
+                    {% for k, l in ([('1w', '1S'), ('1m', '1M'), ('3m', '3M')] if daily.dates else []) + [('6m', '6M'), ('ytd', 'YTD'), ('1y', '1A'), ('3y', '3A'), ('all', 'Todo')] %}
+                    <input type="radio" class="btn-check" name="rbRange" id="rbRange{{ k }}" value="{{ k }}" {{ 'checked' if k == ('3m' if daily.dates else 'all') }}>
                     <label class="btn btn-outline-secondary" for="rbRange{{ k }}">{{ l }}</label>{% endfor %}
                 </div>
                 <input type="checkbox" class="btn-check" id="rbLog" autocomplete="off">
@@ -341,7 +341,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const $ = id => document.getElementById(id);
-    const st = {{ st|tojson }}, cmp = {{ charts|tojson }}, fd = {{ fd|tojson }};
+    const st = {{ st|tojson }}, cmp = {{ charts|tojson }}, fd = {{ fd|tojson }}, D = {{ daily|tojson }};
 
     // --- Pestañas en la dirección (#meses, #fondos…) ---
     const tabOf = h => document.querySelector(`#rbTabs [data-hash="${h}"]`);
@@ -405,6 +405,14 @@ document.addEventListener('DOMContentLoaded', function () {
         return {showgrid: false, fixedrange: true, tickangle: 0, tickfont: {color: ink}, tickvals: t.map(m => m + '-28'), ticktext: t.map(lbl),
                 showspikes: true, spikemode: 'across', spikethickness: 1, spikecolor: ink, spikedash: 'dot'};
     };
+    // 1S · 1M · 3M: sesión a sesión, con el día en el eje
+    const dayLbl = d => +d.slice(8, 10) + ' ' + MES[+d.slice(5, 7) - 1];
+    const xaxisDays = dates => {
+        const step = Math.max(1, Math.ceil(dates.length / 7));
+        const t = dates.filter((d, i) => (dates.length - 1 - i) % step === 0);
+        return {showgrid: false, fixedrange: true, tickangle: 0, tickfont: {color: ink}, tickvals: t, ticktext: t.map(dayLbl), hoverformat: '%d/%m/%Y', rangebreaks: [{bounds: ['sat', 'mon']}],
+                showspikes: true, spikemode: 'across', spikethickness: 1, spikecolor: ink, spikedash: 'dot'};
+    };
     const yaxis = suffix => ({gridcolor: grid, zeroline: false, ticksuffix: suffix, separatethousands: true, fixedrange: true, tickfont: {color: ink}});
     const fitTo = (el, foot = 0) => { el.style.height = Math.max(220, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 30 - foot)) + 'px'; };
 
@@ -422,48 +430,65 @@ document.addEventListener('DOMContentLoaded', function () {
         for (let d = Math.pow(10, Math.floor(Math.log10(lo))); d <= hi * 10; d *= 10) [1, 2, 5].forEach(k => { if (d * k >= lo * .8 && d * k <= hi * 1.25) t.push(d * k); });
         return {tickvals: t, ticktext: t.map(v => fmtNum(v, 0) + ' €'), ticksuffix: ''};
     };
+    // 1S · 1M · 3M, con la serie diaria: desde la última sesión anterior o igual al inicio
+    const DAYS = {'1w': 7, '1m': 30, '3m': 91};
+    const dailyFrom = k => {
+        const last = new Date(D.dates[D.dates.length - 1]); last.setDate(last.getDate() - DAYS[k]);
+        const from = last.toISOString().slice(0, 10), i = D.dates.findLastIndex(d => d <= from);
+        return D.dates[Math.max(0, i)];
+    };
+    const DR = (D.dates || []).map((d, i) => ({month: d, value: D.value[i], invested: D.invested[i]}));
     function drawEvolution() {
         const el = $('rbChart'), mode = document.querySelector('input[name=rbMode]:checked').value;
-        const from = startFor(document.querySelector('input[name=rbRange]:checked').value);
+        const range = document.querySelector('input[name=rbRange]:checked').value, days = range in DAYS && DR.length > 0;
+        const from = days ? dailyFrom(range) : startFor(range);
+        // en días, la «month» de cada fila es la fecha
+        const xOf = r => days ? r.month : r.month + '-28', name = days ? dayLbl : lbl, xax = days ? xaxisDays : xaxisFor;
         $('rbLog').nextElementSibling.classList.toggle('d-none', mode !== 'eur');
         fitTo(el, 22);
         let keys, foot = '';
         if (mode === 'eur') {
             const log = $('rbLog').checked;
-            const rows = (log ? S : [{month: cmp.months[0], value: 0, invested: 0}, ...S]).filter(r => r.month >= from && (!log || r.invested > 0));
-            const x = rows.map(r => r.month + '-28');
+            const rows = (days ? DR : log ? S : [{month: cmp.months[0], value: 0, invested: 0}, ...S]).filter(r => r.month >= from && (!log || r.invested > 0));
+            const x = rows.map(xOf);
+            // lo aportado sale desde el valor del primer día y sube en escalón con cada aportación: el hueco es lo ganado
+            // en el periodo y la escala no se aplasta (en «Todo» parte de 0: lo aportado de siempre)
+            const v0 = rows[0].value - rows[0].invested, total = Math.abs(v0) < 0.5;
+            const base_ = rows.map(r => r.invested + v0);
             const traces = [
-                {x, y: rows.map(r => r.invested), type: 'scatter', mode: 'lines', line: {color: ink, width: 1.5, shape: 'hv', dash: 'dot'},
-                 hovertemplate: 'Aportado %{customdata}<extra></extra>', customdata: rows.map(r => eur(r.invested))},
+                {x, y: base_, type: 'scatter', mode: 'lines', line: {color: ink, width: 1.5, shape: 'hv', dash: 'dot'},
+                 hovertemplate: (total ? 'Aportado %{customdata}' : 'Aportado en el periodo %{customdata}') + '<extra></extra>',
+                 customdata: rows.map(r => total ? eur(r.invested) : fmtNum(r.invested - rows[0].invested, 0, true) + ' €')},
                 {x, y: rows.map(r => r.value), type: 'scatter', mode: 'lines', line: {color: C.robo, width: 2.4}, fill: 'tonexty',
                  fillcolor: dark ? 'rgba(57,135,229,.14)' : 'rgba(42,120,214,.10)',
                  hovertemplate: '<b>%{customdata[0]}</b><br>Valor %{customdata[1]} · ganado %{customdata[2]}<extra></extra>',
-                 customdata: rows.map(r => [lbl(r.month), eur(r.value), fmtNum(r.value - r.invested, 0, true) + ' €'])},
+                 customdata: rows.map((r, i) => [name(r.month), eur(r.value), fmtNum(r.value - base_[i], 0, true) + ' €' + (total ? '' : ' en el periodo')])},
             ];
-            keys = [['Valor', C.robo], ['Aportado', null]];
+            keys = [['Valor', C.robo], [total ? 'Aportado' : 'Valor inicial + aportado', null]];
             const a = rows[0], b = rows[rows.length - 1];
             foot = `En el periodo: aportado ${fmtNum(b.invested - a.invested, 0, true)} € · ganado ${fmtNum((b.value - b.invested) - (a.value - a.invested), 0, true)} €`;
-            Plotly.react(el, traces, {...base, hovermode: 'x unified', margin: {l: 62, r: 12, t: 6, b: 28}, xaxis: xaxisFor(rows.map(r => r.month)),
+            Plotly.react(el, traces, {...base, hovermode: 'x unified', margin: {l: 62, r: days ? 24 : 12, t: 6, b: 28}, xaxis: xax(rows.map(r => r.month)),
                          yaxis: {...yaxis(' €'), type: log ? 'log' : 'linear', ...(log ? logTicks(rows) : {})}}, {displayModeBar: false, responsive: true});
         } else if (mode === 'gain') {
             // solo lo ganado: se lee bien en cualquier periodo (con «Valor», las aportaciones aplastan la escala)
-            const rows = [{month: cmp.months[0], value: 0, invested: 0}, ...S].filter(r => r.month >= from);
+            const rows = (days ? DR : [{month: cmp.months[0], value: 0, invested: 0}, ...S]).filter(r => r.month >= from);
             const g = rows.map(r => r.value - r.invested);
-            Plotly.react(el, [{x: rows.map(r => r.month + '-28'), y: g, type: 'scatter', mode: 'lines', line: {color: C.port, width: 2.4},
-                fill: 'tozeroy', fillcolor: dark ? 'rgba(25,158,112,.16)' : 'rgba(27,175,122,.12)',
+            Plotly.react(el, [{x: rows.map(xOf), y: g, type: 'scatter', mode: 'lines', line: {color: C.port, width: 2.4},
+                fill: days ? 'none' : 'tozeroy', fillcolor: dark ? 'rgba(25,158,112,.16)' : 'rgba(27,175,122,.12)',
                 hovertemplate: '<b>%{customdata[0]}</b><br>Ganado %{customdata[1]}<extra></extra>',
-                customdata: rows.map((r, i) => [lbl(r.month), fmtNum(g[i], 0, true) + ' €'])}],
-                {...base, hovermode: 'x unified', margin: {l: 62, r: 12, t: 6, b: 28}, xaxis: xaxisFor(rows.map(r => r.month)),
+                customdata: rows.map((r, i) => [name(r.month), fmtNum(g[i], 0, true) + ' €'])}],
+                {...base, hovermode: 'x unified', margin: {l: 62, r: days ? 24 : 12, t: 6, b: 28}, xaxis: xax(rows.map(r => r.month)),
                  yaxis: {...yaxis(' €'), zeroline: true, zerolinecolor: grid}}, {displayModeBar: false, responsive: true});
             keys = [['Ganado (valor − aportado)', C.port]];
             foot = `En el periodo: ${fmtNum(g[g.length - 1] - g[0], 0, true)} € · ganado en total ${fmtNum(g[g.length - 1], 0, true)} €`;
         } else {
-            const idx = cmp.months.map((m, i) => i).filter(i => cmp.months[i] >= from);
-            const months = idx.map(i => cmp.months[i]), x = months.map(m => m + '-28');
+            const src = days ? {months: D.dates, robo: D.robo, index: D.index, port: D.port} : cmp;
+            const idx = src.months.map((m, i) => i).filter(i => src.months[i] >= from);
+            const months = idx.map(i => src.months[i]), x = months.map(m => days ? m : m + '-28');
             const rebase = arr => { const vals = idx.map(i => arr[i]); const b = vals.find(z => z != null); return vals.map(z => z == null || !b ? null : 100 * (z / b - 1)); };
-            const robo = rebase(cmp.robo), index = rebase(cmp.index);
+            const robo = rebase(src.robo), index = rebase(src.index);
             // la cartera empieza más tarde: sale desde el nivel del robo en su primer mes, para comparar desde ahí
-            const pv = idx.map(i => cmp.port[i]), p0 = pv.findIndex(z => z != null);
+            const pv = idx.map(i => src.port[i]), p0 = pv.findIndex(z => z != null);
             const port = pv.map(z => z == null || p0 < 0 ? null : (100 + robo[p0]) * z / pv[p0] - 100);
             const tr = (y, name, color, width) => ({x, y, name, type: 'scatter', mode: 'lines', line: {color, width},
                 hovertemplate: `${name} %{y:+.1f} %<extra></extra>`});
@@ -472,21 +497,24 @@ document.addEventListener('DOMContentLoaded', function () {
             if (p0 >= 0) { traces.push(tr(port, 'Tu cartera', C.port, 1.8)); keys.push(['Tu cartera de acciones', C.port]); }
             const last = a => a.filter(z => z != null).slice(-1)[0];
             const f = (n, val) => val == null ? '' : `${n} <b class="${val >= 0 ? 'text-success' : 'text-danger'}">${fmtNum(val, 1, true)} %</b>`;
-            foot = 'Desde ' + lbl(months[0]) + ': ' + [f('robo', last(robo)), f('MSCI World', last(index)),
-                    p0 >= 0 ? f('tu cartera', 100 * ((100 + last(port)) / (100 + robo[p0]) - 1)) + (p0 > 0 ? ` <span class="text-muted">(desde ${lbl(months[p0])})</span>` : '') : ''].filter(Boolean).join(' · ');
-            Plotly.react(el, traces, {...base, hovermode: 'x unified', margin: {l: 52, r: 12, t: 6, b: 28}, xaxis: xaxisFor(months),
+            foot = 'Desde ' + name(months[0]) + ': ' + [f('robo', last(robo)), f('MSCI World', last(index)),
+                    p0 >= 0 ? f('tu cartera', 100 * ((100 + last(port)) / (100 + robo[p0]) - 1)) + (p0 > 0 ? ` <span class="text-muted">(desde ${name(months[p0])})</span>` : '') : ''].filter(Boolean).join(' · ');
+            Plotly.react(el, traces, {...base, hovermode: 'x unified', margin: {l: 52, r: days ? 24 : 12, t: 6, b: 28}, xaxis: xax(months),
                          yaxis: {...yaxis(' %'), zeroline: true, zerolinecolor: grid}}, {displayModeBar: false, responsive: true});
         }
-        Plotly.Plots.resize(el);
         $('rbKeys').innerHTML = keys.map(([n, c]) => `<span class="rb-key"><i class="${c ? '' : 'dot'}" style="${c ? 'background:' + c : ''}"></i>${n}</span>`).join('');
         $('rbFoot').innerHTML = foot;
+        fitTo(el, $('rbFoot').offsetHeight + 10);   // otra vez: la leyenda puede bajar de línea
+        Plotly.Plots.resize(el);
     }
     // el modo y el periodo van en la dirección (?modo=pct&periodo=1y)
     const pick = (name, val) => { const r = document.querySelector(`input[name=${name}][value="${val}"]`); if (r) r.checked = true; };
-    pick('rbMode', urlState.get('modo')); pick('rbRange', urlState.get('periodo')); $('rbLog').checked = urlState.get('log') === '1';   // de serie: Valor, Todo y lineal (como las plataformas)
+    const dflt = n => document.querySelector(`input[name=${n}]:checked`).value;
+    const DEF_MODE = dflt('rbMode'), DEF_RANGE = dflt('rbRange');
+    pick('rbMode', urlState.get('modo')); pick('rbRange', urlState.get('periodo')); $('rbLog').checked = urlState.get('log') === '1';   // de serie: Ganado, 3M y lineal
     document.querySelectorAll('input[name=rbMode], input[name=rbRange], #rbLog').forEach(r => r.addEventListener('change', () => {
         const mode = document.querySelector('input[name=rbMode]:checked').value, range = document.querySelector('input[name=rbRange]:checked').value;
-        urlState.set({modo: mode === 'eur' ? '' : mode, periodo: range === 'all' ? '' : range, log: $('rbLog').checked});
+        urlState.set({modo: mode === DEF_MODE ? '' : mode, periodo: range === DEF_RANGE ? '' : range, log: $('rbLog').checked});
         drawEvolution();
     }));
 

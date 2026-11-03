@@ -36,7 +36,7 @@ tesis de inversión con radar semanal de noticias, Centro de mando (avisos, agen
 - **Textos de ayuda breves y profesionales:** globos y leyendas de una línea (≈ 80 caracteres), sin explicar lo
   obvio ni repetir reglas internas («no cuenta en las cifras de hoy», «pulsa para…»).
 - **Destacado sutil:** color solo en las cifras clave. Nada de barras, fondos ni leyendas pesadas, salvo que el usuario
-  lo pida (p. ej. el fondo suave de la Var. día € de mercado abierto).
+  lo pida.
 - **Mantener la documentación al día:** al terminar algo importante, actualizar lo que toque, dejarlo en stage y decirlo
   en el resumen final:
   - el `docs/pantallas/*.md` de la pantalla;
@@ -68,12 +68,13 @@ Vistas en `app/interfaces/views/`; servicios en `app/application/services/`.
 | Pantalla | Ruta | Vista | Plantillas | Servicios | Detalle |
 |---|---|---|---|---|---|
 | Portada (Mercado + Centro de mando) | `/mercado`, `/`, `/portada/bandeja`, `/portada/agenda`, `/api/centro/pulso`, `/mercado/centro` | `market_views.py`, `portada_views.py` | `index.html`, `_portada_bandeja.html`, `_portada_agenda.html`, `_mercado_centro.html`, `_agenda.html` | `market_cache`, `price_monitor_service`, `agenda_service`, `notification_service` | `portada.md` |
-| Cartera | `/portfolio`, `/portfolio/seguimiento`, `/portfolio/decisiones`, `/portfolio/informes` | `portfolio_views.py`, `seguimiento_views.py` | `portfolio.html` (partida en `_cartera/`), `_positions_tracking.html`, `_decisions.html`, `_reports.html` | `portfolio_service`, `performance_service`, `distribution_service`, `dividend_forecast`, `decision_review_service`, `report_service`, `cash_service`, `robo_service` | `cartera.md`, `informes.md` |
+| Cartera | `/portfolio`, `/portfolio/seguimiento`, `/portfolio/decisiones` | `portfolio_views.py`, `seguimiento_views.py` | `portfolio.html` (partida en `_cartera/`), `_positions_tracking.html`, `_decisions.html` | `portfolio_service`, `performance_service`, `distribution_service`, `dividend_forecast`, `decision_review_service`, `cash_service`, `robo_service` | `cartera.md` |
+| Informes (semanal, mensual, trimestral, anual) | `/informes`, `/portfolio/informes`, `/portfolio/informes/{key}` | `portfolio_views.py` | `informes.html`, `_informes_js.html`, `_reports.html` | `report_service` | `informes.md` |
 | Ficha de una posición | `/portfolio/ticker/{t}` | `portfolio_views.py` | `portfolio_ticker.html` | | |
 | Ficha de una empresa | `/ticker/{t}` y subrutas; Diario: `/ticker/{t}/diario`, `/api/ticker/{t}/notas`, `/api/notas/{id}` | `ticker_views.py`, `diary_views.py` | `ticker.html` (partida en `_ficha/`), `_insiders.html`, `_my_position.html`, `_diario.html` | `company_notes_service`, `financials_update_service`, `base_valuation_service`, `key_figures_service`, `insider_service`, `estimate_revisions_service`, `position_review_service`, `financial_trends_service`, `financial_labels`, `market_cap_service` | `ficha.md` |
-| Diario (notas de todas las empresas y operaciones sin porqué) | `/diario?ticker=…` | `diary_views.py` | `diario.html` | `company_notes_service` | `ficha.md` |
+| Diario (notas de todas las empresas, operaciones sin porqué, Lecciones y Descartadas) | `/diario?ticker=…`, `/diario#lecciones`, `/diario#descartadas`, `/api/lecciones…`, `/api/descartadas…` | `diary_views.py` | `diario.html` | `company_notes_service`, `lessons_service`, `discarded_service` | `ficha.md` |
 | Watchlist | `/watchlist`, `/watchlist/tabla` | `watchlist_views.py` | `watchlist.html`, `_watchlist.html`, `_watchlist_table.html` | `alerts_service`, `tier_service` | `watchlist.md` |
-| Tesis | `/tesis`, `/tesis/{id}` | `thesis_views.py` | `theses.html`, `thesis_detail.html`, `_thesis_macros.html`, `_thesis_review.html` | `thesis_service`, `thesis_review_service`, `thesis_ai_service` | |
+| Tesis | `/tesis`, `/tesis/{id}` | `thesis_views.py` | `theses.html`, `thesis_detail.html`, `_thesis_macros.html`, `_thesis_review.html` | `thesis_service`, `thesis_review_service`, `thesis_ai_service`, `exit_plan_service` | |
 | Noticias (radar) | `/noticias?ticker=…&semana=…` | `thesis_views.py` | `news.html` | `thesis_news_runner`, `news_summary_service` | `noticias.md` |
 | Calendario (ventana sobre Mercado) | `/api/calendario` | `calendar_views.py` | (en `base.html`) | `results_calendar` | `noticias.md` |
 | Comparar | `/comparar` | `comparar_views.py` | `comparar.html` | | |

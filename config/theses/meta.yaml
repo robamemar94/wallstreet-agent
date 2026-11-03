@@ -3,12 +3,18 @@
 # con los umbrales de la propia tesis. Donde la tesis da un rango («>8–10%»), el borde alto es el verde y el bajo el rojo;
 # donde solo da un mínimo («>10%») no hay rojo automático: por debajo queda en vigilancia y se juzga a mano.
 # Regla de la tesis: el semáforo detecta, no decide (mecanismo económico, duración, reversibilidad).
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 2.3, 3.1, 6.5, 7.2, 7.4, 7.6, 7.7,
+# 8.1, 8.2 y 9.1): 10 KPIs con disrupción medida en el disruptor (ingresos publicitarios de ChatGPT) y comparación con
+# Google; retorno del CapEx medido con el margen operativo incremental; FCF por acción después del SBC (misma definición
+# que Uber y Booking); Reality Labs como guardrail. 6 kill switches comprobados con los datos de hoy. Salen ingresos (lo
+# explican impresiones × precio), ARPP (≈ ingresos/DAP), FCF total y los cualitativos (retorno IA, WhatsApp). Sin precios.
+# Copia anterior en config/theses/history/meta-20261029-130128.*
 # El documento completo está en config/theses/meta.md.
 ticker: META
 title: META Platforms · Tesis de inversión
-version: "Framework v3.2"
+version: "Framework v3.2 · revisión 29/10/2026"
 reference_date: "2026-10-02"
-reference_price: 725.93
+reference_price: null
 source_document: "data/theses/META_Tesis_Inversion_Framework_v3.2_Completa_KPI_Semaforo.md"
 document: config/theses/meta.md
 verdict: VIGILANCIA
@@ -18,7 +24,7 @@ summary: >-
   +12%, DAP +3%) y WhatsApp, Business AI, Meta One/Muse y las gafas son nuevos motores u opcionalidad. La cuestión
   decisiva es el retorno del CapEx de IA (guía 2026 $130–145B frente a $72,2B en 2025; FCF Q2 de solo $0,8B).
   Estado: INTACT / WATCH.
-hypothesis: "Meta puede seguir compoundeando durante años porque su red de distribución permite aumentar la monetización por usuario y lanzar nuevas capas de producto a un coste de distribución muy bajo. La IA refuerza publicidad y recomendaciones y puede crear nuevos pools de ingresos. La inversión es atractiva desde el precio actual si el BPA/FCF por acción crece lo suficiente y el CapEx de IA genera retornos altos."
+hypothesis: "Meta puede seguir compoundeando durante años porque su red de distribución permite aumentar la monetización por usuario y lanzar nuevas capas de producto a un coste de distribución muy bajo. La IA refuerza publicidad y recomendaciones y puede crear nuevos pools de ingresos. La inversión es atractiva si el BPA/FCF por acción crece lo suficiente y el CapEx de IA genera retornos altos."
 hypotheses:
   H1: "El negocio publicitario continúa creciendo estructuralmente"
   H2: "La monetización por usuario mantiene recorrido con una base de usuarios sana"
@@ -34,31 +40,37 @@ rules:
   - "El margen operativo se lee junto al ciclo de inversión: señal favorable = crecimiento fuerte + recuperación del margen; adversa = crecimiento decreciente + gasto elevado persistente."
   - "Los catalizadores (6.5) son rangos de modelización para entender materialidad, no guidance ni ingresos que se puedan sumar."
   - "Valoración: crecimiento de BPA/FCF por acción, no expansión obligatoria del múltiplo."
+  - "Una sola definición: FCF por acción = (FCF TTM − SBC TTM) / acciones diluidas medias (como Uber y Booking); FCF con los pagos de arrendamientos financieros, como lo publica Meta. Margen operativo e incremental sin cargos extraordinarios (p. ej. el cargo legal de $9,9B del 3T 2026), anotando el GAAP."
+  - "Valoración por múltiplos (8.2): PER a 12 meses vista barata <16x · razonable 16–22x · cara 22–27x · muy cara >27x; EV/EBITDA TTM barata <11x · razonable 11–16x · cara 16–20x · muy cara >20x. Mientras dure el ciclo de CapEx el P/FCF no sirve (FCF − SBC ≈ 0). Rango histórico del PER adelantado ~9x (2022) a ~28x, mediana ~21x (aprox.); pares: Alphabet ~20x, Microsoft ~28x (aprox.). La tesis no fija precios de compra ni pesos."
+  - "KS5 por evento: (a) un regulador obliga a dejar la publicidad personalizada por defecto en la UE o EE. UU. con impacto >10% de los ingresos; (b) desinversión forzada de Instagram o WhatsApp. Estado: KS1, KS2, KS3 o KS6 → DEBILITADA; dos de ellos a la vez, o KS5, → ROTA."
   - "Actualización: resultado → cambio observado → hipótesis afectada → KPI → mecanismo económico → impacto en FCF/share → valoración → estado de la tesis."
 master_questions:
-  - "¿Ha cambiado la trayectoria de revenue y alguno de sus motores?"
-  - "¿Qué ocurrió con impresiones y price/ad?"
-  - "¿Se está recuperando el margen?"
-  - "¿Qué ocurrió con CapEx y FCF/share?"
-  - "¿Hay evidencia nueva sobre WhatsApp/Business AI/Meta One?"
-  - "¿La nueva infraestructura está produciendo más beneficio por dólar invertido?"
+  - "¿Siguen creciendo a la vez impresiones y precio por anuncio, o el precio tapa un inventario que frena?"
+  - "¿Cuándo empieza a ingresar Muse (comisión por compra, suscripciones) y baja más de 10x su coste de servir?"
+  - "¿Qué gasto y CapEx guía Meta para 2027 y cuánto beneficio operativo incremental trae?"
+  - "¿Se usa la clase C sin voto para financiarse o pagar compras (dilución) o solo para empleados?"
+  - "¿Se va presupuesto publicitario a ChatGPT y otros asistentes, y a qué precio frente a Meta?"
+  - "¿Pierde tiempo de uso frente a TikTok, YouTube o los asistentes de IA (datos de Meta y de eMarketer/Sensor Tower)?"
+  - "¿Cuánto aportan WhatsApp (mensajes de pago, click-to-message), Meta One y Partnership Ads, y a qué ritmo?"
+  - "¿Cumple Reality Labs la pérdida de ~$15B en 2027 y el camino a la rentabilidad?"
+  - "¿Qué cambia en regulación (DMA, menores, publicidad personalizada) y cuánto ingreso pone en riesgo?"
   - "¿Qué evidencia nueva favorece a Bull y qué evidencia favorece a Bear?"
-  - "¿Muse empieza a ingresar (suscripciones, comisiones por compras) y baja más de 10x su coste de servir?"
 valuation:
-  target_year: 2036
-  question: "Parte del BPA 2026E ≈ $31,2 (consenso, solo como punto de partida). El retorno depende mucho más del crecimiento sostenible del BPA que del múltiplo. Escenarios ilustrativos, no predicciones."
+  question: "PER a 12 meses vista como múltiplo principal (EV/EBITDA de contraste); el P/FCF no sirve mientras dure el ciclo de CapEx. Escenarios a 10 años: crecimiento anual del BPA y PER terminal; rentabilidad = crecimiento + cambio de múltiplo + dividendo (~0,3%). Supuestos de sensibilidad, no predicciones."
   columns:
     - {key: name, label: Escenario}
+    - {key: prob, label: Prob., format: pct}
     - {key: eps_cagr, label: BPA CAGR, format: pct}
-    - {key: multiple, label: P/E terminal}
-    - {key: price_5y, label: Precio 5 años, format: usd}
-    - {key: cagr_5y, label: CAGR precio 5a, format: pct}
-    - {key: price, label: Precio 10 años, format: usd}
-    - {key: cagr_doc, label: CAGR precio 10a, format: pct}
+    - {key: multiple, label: PER terminal}
   scenarios:
-    - {name: Bear, eps_cagr: 8, multiple: "18x", price_5y: 825, cagr_5y: 2.6, price: 1212, cagr_doc: 5.3}
-    - {name: Base, eps_cagr: 14, multiple: "22x", price_5y: 1322, cagr_5y: 12.7, price: 2545, cagr_doc: 13.4}
-    - {name: Bull, eps_cagr: 18, multiple: "25x", price_5y: 1784, cagr_5y: 19.7, price: 4082, cagr_doc: 18.9}
+    - {name: Bajista severo, prob: 10, eps_cagr: 3, multiple: "12x",
+       metrics: "La atención y el presupuesto publicitario migran a los asistentes de IA, el CapEx no rinde y la regulación limita la publicidad personalizada"}
+    - {name: Bear, prob: 25, eps_cagr: 8, multiple: "15x",
+       metrics: "Core sano pero la amortización del CapEx comprime el margen de forma duradera; Muse no monetiza"}
+    - {name: Base, prob: 45, eps_cagr: 12, multiple: "18x",
+       metrics: "Precio por anuncio e impresiones sostienen ~15% de ingresos, el margen se recupera desde 2028 y Muse/WhatsApp suman"}
+    - {name: Bull, prob: 20, eps_cagr: 16, multiple: "22x",
+       metrics: "Muse se convierte en una nueva superficie de comercio y publicidad y el CapEx normaliza con margen ≥40%"}
 events:
   - date: "2026-07-29"
     type: earnings
@@ -69,97 +81,92 @@ events:
     type: thesis
     impact: neutral
     title: "Tesis de inversión (framework v3.2) · estado INTACT / WATCH"
-    body: "INTACT porque el core presenta crecimiento, pricing y monetización fuertes. WATCH porque el salto de CapEx y la caída temporal del FCF hacen que la variable decisiva —retorno incremental de la inversión en IA— todavía no esté demostrada. Precio de referencia $725,93."
+    body: "INTACT porque el core presenta crecimiento, pricing y monetización fuertes. WATCH porque el salto de CapEx y la caída temporal del FCF hacen que la variable decisiva —retorno incremental de la inversión en IA— todavía no esté demostrada."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: disrupción medida en ChatGPT, retorno del CapEx con margen incremental y valoración por múltiplos"
+    body: "Sigue INTACTA / VIGILANCIA. 10 KPIs: impresiones, precio por anuncio y DAP (adelantados), Meta frente a Google, ingresos publicitarios de ChatGPT (disrupción, medida en el disruptor), margen operativo e incremental sin extraordinarios, CapEx/ingresos TTM, (FCF − SBC) por acción y acciones; Reality Labs como guardrail. 6 kill switches comprobados con los datos de hoy. Bandas de PER y EV/EBITDA sin precios; 4 escenarios con probabilidad. Ver los bloques «Actualización» de 2.3, 3.1, 6.5, 7.2, 7.4, 7.6, 7.7, 8.1, 8.2 y 9.1."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 22
+  trim1_multiple: 29
+  trim2_multiple: 35
+  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~23x, rango 12-29x: muy volátil. Crecimiento ~15 %: justo en la mediana; cortes separados por su volatilidad.'
 
 pillars:
   - key: ads_growth
     name: Crecimiento publicitario
-    description: "H1 — ¿El negocio publicitario sigue creciendo estructuralmente, con más inventario y más valor por impresión? La combinación clave es impresiones + precio/anuncio."
+    description: "H1 — ¿El negocio publicitario sigue creciendo con más inventario y más valor por impresión? Adelantados del core: si las impresiones frenan y el precio no compensa, el ingreso lo dirá un trimestre después."
     kpis:
-      - {key: revenue_growth, name: Ingresos YoY, unit: "%", green_threshold: 10,
-         how_to_measure: "Crecimiento interanual de los ingresos del trimestre (autocompletado); no separa volumen, precio, mix ni divisa",
-         green_text: ">10% (zona compatible con la tesis)", amber_text: "<10%: vigilar si es desaceleración estructural", red_text: "Desaceleración estructural junto a menor monetización (contra-tesis)",
-         frequency: Trimestral, source: Meta, auto_metric: revenue_yoy,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 28, note: "+28% (Q1 +33%)"}]}
-      - {key: impressions_growth, name: Impresiones publicitarias YoY, unit: "%", green_threshold: 10, red_threshold: 8,
-         how_to_measure: "Crecimiento interanual de las impresiones publicitarias; más impresiones no garantizan mayor rentabilidad",
-         green_text: "≥10% (más inventario monetizable)", amber_text: "8–10%", red_text: "<8%",
-         frequency: Trimestral, source: Meta,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 14, note: "+14% (Q1 +19%)"}]}
+      - {key: impressions_growth, name: Impresiones publicitarias YoY, unit: "%", green_threshold: 10, red_threshold: 6,
+         how_to_measure: "Crecimiento interanual de las impresiones publicitarias de la familia de apps (comunicado trimestral)",
+         green_text: "≥10% (más inventario monetizable)", amber_text: "6–10%", red_text: "<6%",
+         baseline: "Q3 2026 +10% (Q2 +14%, Q1 +19%): frenando", frequency: Trimestral, source: Meta (comunicado),
+         is_kill_switch: true, kill_rule: "KS1: impresiones <8% y precio por anuncio <5% en el mismo trimestre, dos trimestres seguidos (hoy +10% / +14%: no se cumple)"}
       - {key: price_per_ad_growth, name: Precio medio por anuncio YoY, unit: "%", green_threshold: 7, red_threshold: 5,
-         how_to_measure: "Crecimiento interanual del precio medio por anuncio; no demuestra causalidad exclusiva de la IA",
-         green_text: "≥7% (fuerte monetización por impresión)", amber_text: "5–7%", red_text: "<5% (deterioro del pricing si persiste: contra-tesis)",
-         frequency: Trimestral, source: Meta,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 12, note: "+12% (Q1 +12%)"}]}
+         how_to_measure: "Crecimiento interanual del precio medio por anuncio (comunicado trimestral)",
+         green_text: "≥7%", amber_text: "5–7%", red_text: "<5%",
+         baseline: "Q3 2026 +14% (Q2 +12%)", frequency: Trimestral, source: Meta (comunicado)}
+      - {key: ad_growth_vs_google, name: Meta frente a Google (crecimiento publicitario), unit: "pp", green_threshold: 5, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de los ingresos de Meta menos el de Google advertising (Search + YouTube + Network) del mismo trimestre, en pp: ¿gana cuota del presupuesto digital?",
+         green_text: "≥+5 pp (gana cuota)", amber_text: "0 a +5 pp", red_text: "<0 pp dos trimestres (pierde cuota)",
+         baseline: "Q3 2026: +26% frente a +10,6% de Google advertising ($82,0B vs $74,2B) ≈ +15 pp", frequency: Trimestral, source: Meta / Alphabet (10-Q)}
 
-  - key: monetization
-    name: Usuarios y monetización
-    description: "H2 — ¿Cada usuario genera más? La tesis puede sostenerse con monetización aunque los DAP crezcan despacio."
+  - key: engagement
+    name: Atención y disrupción
+    description: "H2 / disrupción — ¿Se mantiene la atención y el presupuesto publicitario? DAP mide la base propia; los ingresos publicitarios de ChatGPT miden al disruptor: los asistentes de IA como nueva superficie de atención y publicidad."
     kpis:
-      - {key: arpp_growth, name: ARPP mundial YoY, unit: "%", green_threshold: 10, red_threshold: 8,
-         how_to_measure: "Crecimiento interanual del ingreso medio por persona (ARPP); sensible a geografía y mix",
-         green_text: "≥10% (el ingreso por usuario sube con fuerza)", amber_text: "8–10%", red_text: "<8% (menor monetización por usuario)",
-         baseline: "$16,86 en Q2 2026", frequency: Trimestral, source: Meta,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 24, note: "$16,86; +24%"}]}
-      - {key: dap_growth, name: DAP YoY, unit: "%", green_threshold: 0, red_threshold: 0,
-         how_to_measure: "Crecimiento interanual de las personas activas diarias en la familia de apps; métrica estimada y de metodología revisable",
-         green_text: ">0% y sin deterioro persistente", amber_text: "—", red_text: "Cae (erosión del engagement si persiste)",
-         baseline: "3,60B en Q2 2026 (Q1 3,56B)", frequency: Trimestral, source: Meta,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 3, note: "3,60B; +3%"}]}
+      - {key: dap_growth, name: DAP YoY, unit: "%", green_threshold: 2, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de las personas activas diarias de la familia de apps (comunicado trimestral; métrica estimada)",
+         green_text: "≥2%", amber_text: "0–2%", red_text: "<0% (la base cae)",
+         baseline: "Q3 2026 3,64B, +3%", frequency: Trimestral, source: Meta (comunicado)}
+      - {key: chatgpt_ads_runrate, name: Ingresos publicitarios anualizados de ChatGPT, unit: "$B", direction: lower, green_threshold: 5, red_threshold: 15,
+         how_to_measure: "Run-rate anualizado de la publicidad de ChatGPT según OpenAI o prensa (Adweek, The Information); sumar otros asistentes si publican cifra. Mide cuánto presupuesto empieza a ir a los asistentes de IA",
+         green_text: "≤$5B (nicho)", amber_text: "$5–15B", red_text: ">$15B: el presupuesto ya migra; mirar precio por anuncio y Meta frente a Google",
+         baseline: "Sep-2026: ~$1B anualizado en <200 días, >40 países; >1.000M de usuarios semanales de ChatGPT", frequency: Trimestral, source: OpenAI / prensa,
+         is_kill_switch: true, kill_rule: "KS6: precio por anuncio de Meta <5% dos trimestres seguidos con la publicidad de ChatGPT por encima de $10B anualizados (hoy +14% y ~$1B: no se cumple)"}
 
   - key: profitability
-    name: Rentabilidad
-    description: "H3 — ¿El crecimiento se convierte en rentabilidad? La caída del margen se lee dentro del ciclo de CapEx: ni deterioro estructural automático ni algo que normalizar sin comprobar."
+    name: Rentabilidad y retorno del CapEx
+    description: "H3/H4 — ¿El crecimiento se convierte en beneficio y el CapEx de IA rinde? El margen incremental es la prueba: si el beneficio incremental por dólar de ingreso incremental cae muy por debajo del margen actual, la amortización y la infraestructura se comen el crecimiento."
     kpis:
-      - {key: operating_margin, name: Margen operativo, unit: "%", green_threshold: 35,
-         how_to_measure: "Beneficio operativo / ingresos del trimestre (autocompletado); 41% en 2025",
-         green_text: ">35% (recupera tras la fase inversora)", amber_text: "<35%: presión transitoria, debe recuperar progresivamente", red_text: "Persistentemente deprimido con crecimiento decreciente (contra-tesis)",
-         frequency: Trimestral, source: Meta, auto_metric: operating_margin,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 31, note: "31% (41% en 2025)"}]}
-
-  - key: ai_capex
-    name: Retorno del CapEx de IA
-    description: "H4 — Hipótesis central aún no demostrada: el capital invertido en IA debe generar suficiente crecimiento, productividad y monetización. Sobreinversión: potencial thesis breaker."
-    kpis:
-      - {key: capex_to_revenue, name: CapEx / ingresos, kind: qualitative, unit: "%",
-         how_to_measure: "CapEx del trimestre / ingresos y guía anual; sin umbral mecánico (un ratio alto puede ser racional durante la expansión)",
-         green_text: "Se normaliza con retorno visible", amber_text: "Muy por encima del histórico, retorno aún por demostrar", red_text: "CapEx creciente sin retorno observable",
-         baseline: "~51% en Q2 2026; guía 2026 $130–145B vs $72,2B en 2025", frequency: Trimestral, source: Meta / guía FY,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 51, status: amber, note: "~51%"}]}
-      - {key: ai_incremental_return, name: ROIC / retorno incremental del CapEx de IA, kind: qualitative,
-         how_to_measure: "Beneficio/FCF incremental atribuible a la capacidad añadida frente al capital invertido; no hay separación contable limpia: debe aparecer en engagement, precio, ARPP, nuevos productos, costes de inferencia, beneficio y FCF",
-         green_text: "Retorno visible en monetización, margen y FCF", amber_text: "Todavía no demostrable", red_text: "CapEx/amortización ↑ sin beneficio proporcional",
-         frequency: Semestral / anual, source: Meta / análisis propio,
-         is_kill_switch: true, kill_rule: "Sobreinversión en IA: CapEx y amortización suben sin beneficio proporcional (potencial thesis breaker)",
-         observations: [{period: Q2 2026, date: "2026-06-30", status: amber, note: "N/D: aún no demostrable"}]}
+      - {key: operating_margin, name: Margen operativo TTM (sin extraordinarios), unit: "%", green_threshold: 38, red_threshold: 32,
+         how_to_measure: "Beneficio operativo de los últimos 12 meses sin cargos extraordinarios / ingresos TTM (comunicados). Las observaciones de Q2/Q3 2026 son trimestrales (definición anterior; Q3 sin el cargo legal)",
+         green_text: "≥38%", amber_text: "32–38%", red_text: "<32%",
+         baseline: "TTM a Q3 2026 ~37% sin el cargo legal (41% en 2025), aprox.", frequency: Trimestral, source: Meta (comunicado)}
+      - {key: incremental_op_margin, name: Margen operativo incremental TTM, unit: "%", green_threshold: 35, red_threshold: 10,
+         how_to_measure: "Δ beneficio operativo TTM (sin extraordinarios) / Δ ingresos TTM, frente a un año antes; cálculo propio con los comunicados",
+         green_text: "≥35% (el crecimiento no diluye el margen)", amber_text: "10–35%", red_text: "<10%",
+         baseline: "TTM a Q3 2026 ≈ 14% (Δ beneficio ~$7B / Δ ingresos ~$52B), aprox.", frequency: Trimestral, source: Meta (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS2: margen incremental TTM <10% dos cierres trimestrales seguidos con ingresos creciendo <15% (hoy ~14% y +26%: no se cumple)"}
+      - {key: capex_to_revenue, name: CapEx / ingresos (TTM), unit: "%", direction: lower, green_threshold: 40, red_threshold: 55,
+         how_to_measure: "CapEx con pagos de arrendamientos financieros de los últimos 12 meses / ingresos TTM (comunicados). Las observaciones de Q2/Q3 2026 son trimestrales (definición anterior)",
+         green_text: "≤40%", amber_text: "40–55%", red_text: ">55%",
+         baseline: "TTM a Q3 2026 ~43%; guía 2026 $135–145B (~55% de los ingresos del año); 2027 sin guía («inversión agresiva»)", frequency: Trimestral, source: Meta (comunicado)}
 
   - key: shareholder
     name: Llega al accionista
-    description: "H5 — ¿El crecimiento acaba en caja y en FCF por acción? Lo relevante para el accionista es el FCF/share, no el FCF total."
+    description: "H5 — ¿El crecimiento acaba en caja por acción? En el ciclo de CapEx estará en rojo: lo que se vigila es cuándo y cuánto se recupera."
     kpis:
-      - {key: fcf, name: FCF, kind: qualitative, unit: "$B",
-         how_to_measure: "CFO − CapEx del trimestre; un trimestre aislado puede distorsionar",
-         green_text: "Recuperación sostenida tras el pico de inversión", amber_text: "Comprimido por el CapEx", red_text: "Sin recuperación con el CapEx normalizado",
-         baseline: "2025 $43,6B; Q1 2026 $12,4B", frequency: Trimestral, source: Meta / SEC,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 0.8, status: amber, note: "$0,8B (CFO $31,9B)"}]}
-      - {key: fcf_per_share, name: FCF por acción YoY, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento del FCF por acción (autocompletado); depende del FCF y de las acciones",
-         green_text: "Vuelve a crecer con fuerza", amber_text: "Deprimido en 2026 por la fase inversora", red_text: "Deterioro persistente",
-         frequency: Trimestral, source: yfinance, auto_metric: fcf_per_share_yoy,
-         is_kill_switch: true, kill_rule: "Contra-tesis: crecimiento ↓ + monetización ↓ + CapEx ↑ + margen ↓ + FCF/share ↓ a la vez",
-         observations: [{period: Q2 2026, date: "2026-06-30", status: amber, note: "Deprimido en 2026"}]}
-      - {key: share_count, name: Acciones en circulación YoY, unit: "%", direction: lower, green_threshold: 0.5, red_threshold: 2,
-         how_to_measure: "Acciones diluidas YoY (autocompletado); sin recompras en H1 2026",
-         green_text: "Planas o bajan (≤ +0,5%): sin dilución neta", amber_text: "+0,5% a +2%: dilución leve, vigilar", red_text: "> +2%: dilución material",
+      - {key: fcf_per_share, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 10, red_threshold: 0, weight: 0,
+         how_to_measure: "(FCF TTM − SBC TTM) / acciones diluidas medias frente a un año antes; FCF con arrendamientos financieros, como lo publica Meta (antes cualitativo). NO PUNTÚA (peso 0) mientras FCF − SBC TTM ≈ 0 por el ciclo de CapEx: estaría siempre en rojo; vuelve a puntuar cuando FCF − SBC TTM supere el 10% de los ingresos. El retorno del CapEx lo miden el margen incremental y CapEx/ingresos",
+         green_text: "≥10%", amber_text: "0–10%", red_text: "<0% (cae)",
+         baseline: "TTM a Q3 2026: FCF ~$27B y SBC ~$27B → ≈ $0 por acción, frente a ~$9 en FY2025 (aprox.)", frequency: Trimestral, source: Meta (10-Q, cálculo propio),
+         is_kill_switch: true, kill_rule: "KS3: FCF TTM (antes del SBC) negativo en dos cierres trimestrales seguidos: Meta tendría que financiar el CapEx con deuda o acciones (hoy ~+$27B: no se cumple)"}
+      - {key: share_count, name: Acciones diluidas YoY, unit: "%", direction: lower, green_threshold: 0, red_threshold: 1.5,
+         how_to_measure: "Acciones diluidas medias YoY (autocompletado). Vigila la nueva clase C sin voto (dividendo 1:1 a finales de enero de 2027): comparar siempre ajustado por ese reparto",
+         green_text: "≤0% (bajan)", amber_text: "0 a +1,5%", red_text: ">+1,5% (dilución)",
          frequency: Trimestral, source: yfinance, auto_metric: diluted_shares_yoy,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: -1.1, note: "~−1,1%"}]}
+         is_kill_switch: true, kill_rule: "KS4: acciones diluidas >+2% YoY por emisión para financiarse o pagar compras (hoy +0,04%: no se cumple)"}
 
-  - key: new_engines
-    name: Nuevos motores
-    description: "H6 — ¿WhatsApp y los nuevos formatos se convierten en motores materiales? Business AI, Meta One/Muse y gafas son sobre todo opcionalidad."
+  - key: guardrails
+    name: Guardrails
+    weight: 0
+    description: "No puntúan, pero cambian la lectura de la tesis."
     kpis:
-      - {key: whatsapp_business, name: Monetización WhatsApp / Business, kind: qualitative,
-         how_to_measure: "Run-rate de paid messaging, click-to-message y adopción de Business AI; todavía es una parte pequeña",
-         green_text: "Crecimiento sostenido y aceleración", amber_text: "Crece pero se estanca", red_text: "No escala desde el run-rate actual",
-         baseline: ">$2B de run-rate anual en paid messaging (Q4 2025); click-to-message >50% YoY en EE. UU.", frequency: Trimestral / anual, source: Meta,
-         observations: [{period: Q2 2026, date: "2026-06-30", status: green, note: ">$2B run-rate, en expansión"}]}
+      - {key: reality_labs_loss, name: Pérdida operativa de Reality Labs (TTM), unit: "$B", direction: lower, green_threshold: 15, red_threshold: 20,
+         how_to_measure: "Pérdida operativa del segmento Reality Labs de los últimos 12 meses (comunicado)",
+         green_text: "≤$15B (guía 2027)", amber_text: "$15–20B", red_text: ">$20B",
+         baseline: "Guía: $18–19B en 2026 y ~$15B en 2027; Q3 2026 −$4,1B", frequency: Trimestral, source: Meta (comunicado)}

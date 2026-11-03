@@ -1,7 +1,7 @@
 # ROLLINS (ROL)
 *Investment Research — Master Thesis v2.8*
 
-> **Actualización:** 7 de octubre de 2026. Q3 2026 aún no incorporado al momento de esta versión; el próximo resultado es el principal evento de verificación.
+> **Actualización:** 7 de octubre de 2026; revisada el 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis»). Los resultados del 3T 2026 van en su revisión de resultados.
 
 > **Arquitectura:** 0–9, exactamente alineada con la plantilla conceptual del Investment Research Framework.
 
@@ -69,6 +69,8 @@ si ha cambiado **la economía de adquisición y crecimiento**.
 ------------------------------------------------------------------------
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Sigue en WATCH 🟡. La guía vigente es orgánico 4–6% y margen incremental de ligeramente positivo a ~10%; la de 2027 llega en febrero. El problema está en la captación residencial, no repartido por todo el negocio: comercial y termitas aguantan mejor. Regla de estado: con KS1 (orgánico) o KS3 (margen incremental) activados pasa a DEBILITADA; con KS2 (residencial) + KS4 (FCF/acción), a ROTA.
 
 ### 0.3 Resumen ejecutivo
 
@@ -528,6 +530,16 @@ Conversión de operadores independientes en clientes de la plataforma.
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración base):
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | Ser la marca que recomiendan los LLM (transparencia de precios, reserva online, reseñas): la amenaza se convierte en ventaja de escala | Leads de Rollins frente a Rentokil; publicidad/ventas |
+> | Escalar el puerta a puerta de Saela como canal inmune a la búsqueda | Comentarios de la call; residencial orgánico |
+> | Productividad de rutas con IA: margen incremental del 30–35% a medio plazo | Margen incremental acumulado |
+> | Compra transformadora si un competidor vende activos en Norteamérica (Rentokil separa residencial y comercial; especulativo) | Noticias; ROIC incremental |
+> | Más peso de comercial y termitas, menos dependientes del canal digital | Mezcla por categoría del 8-K |
+
 ## 2. VENTAJA COMPETITIVA, COMPETENCIA Y DISRUPCIÓN
 
 ### 2.1 Moat
@@ -912,6 +924,8 @@ Esto crea una señal importante:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Conclusión de la evidencia de 2026: el deterioro se concentra en la captación residencial (canal digital y búsqueda), no en todo el negocio. Los datos trimestrales concretos van en las revisiones de resultados, no en la tesis.
+
 ### 2.13 Leading vs lagging indicators
 
 #### Leading
@@ -941,6 +955,8 @@ Para detectar AI/search debemos dar mucho más peso a los leading
 indicators.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Indicadores adelantados que entran en el cuadro de mando: leads residenciales (o tráfico orgánico web) de Rollins interanual, según la call, y flujo de leads residenciales de Rentokil en Norteamérica, según su trading update. Si caen los dos, es el sector; si solo Rollins, es la empresa. Publicidad/ventas (anual, 10-K) aproxima el coste de captar.
 
 ## 3. CRECIMIENTO, REINVERSIÓN Y ASIGNACIÓN DE CAPITAL
 
@@ -1512,6 +1528,8 @@ subjetiva.
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Guía vigente (octubre de 2026): orgánico 4–6% (antes «≥6%») y margen EBITDA incremental de ligeramente positivo a ~10% (antes ≥10%). Dos recortes de guía en tres meses: un tercer recorte, o una guía 2027 <5% sin plan, es señal de alarma de credibilidad. Guía 2027: con los resultados del 4T, hacia el 11/02/2027.
+
 ## 6. NARRATIVAS ESTRATÉGICAS QUE COMPITEN
 
 ### 6.1 Narrativa Bull
@@ -1709,6 +1727,22 @@ una hipótesis los activa; no todos deben vivir en el dashboard principal.
 | **M&A ROIC** | **N/D** | >WACC con margen | >WACC | ≈WACC | <WACC persistente | 🟡 |
 | **Net share count** | **N/D actualizado** | ↓ | estable | ↑ leve | ↑ persistente | 🟡 |
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 8 KPIs, 2 de ellos adelantados.
+> 
+> | KPI | Verde / rojo | Frecuencia | Tipo |
+> |---|---|---|---|
+> | Orgánico del grupo (trimestre y TTM) | ≥6% / <4% | Trimestral | Kill switch (KS1) |
+> | Residencial orgánico (el KPI central) | ≥4% / <1% | Trimestral | Kill switch (KS2) |
+> | Comercial orgánico, comparado con Ecolab Pest Elimination | ≥7% / <5% dos trimestres | Trimestral | |
+> | Leads residenciales de Rollins YoY (call) | ≥0% / <−5% | Trimestral | Adelantado |
+> | Leads residenciales de Rentokil Norteamérica YoY | ≥0% / <−5% | Trimestral | Adelantado (sector) |
+> | Publicidad / ventas frente a FY2025 | ≤0 pb / >+50 pb | Anual | Coste de captar |
+> | Margen EBITDA incremental acumulado (9 meses / TTM) | ≥15% / <5% | Trimestral | Kill switch (KS3) |
+> | FCF/acción TTM normalizado YoY | ≥7% / <3% | Trimestral | Kill switch (KS4) |
+> | ROIC incremental a 3 años | >12% / <8,5% | Anual | Sustituye al «ROIC del M&A N/D» |
+> 
+> Salen termitas (depende de la captación residencial: pasa al protocolo 9.4), margen EBITDA ajustado (duplica al incremental y no recoge la estacionalidad), ingresos recurrentes (anual y plano, ~75–80%), contribución del M&A (a la matriz de riesgos y a las preguntas), número de acciones y margen FCF (los recoge el FCF/acción).
+
 #### Por qué estos 12 y no 25
 
 Son los KPIs que cubren directamente las piezas de la tesis:
@@ -1823,6 +1857,21 @@ El riesgo actual parece manejable, pero podría aumentar si:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | La búsqueda con IA o los LLM reparten los leads entre más proveedores y sube el coste de captar | Alta | Alto | Leads <−5% YoY dos trimestres; publicidad/ventas +50 pb sin recuperar el residencial | KPIs adelantados; call |
+> | La captación débil contagia a termitas y complementarios (venta cruzada) | Media | Medio | Termitas <5% con la cartera pendiente cayendo | Protocolo 9.4 |
+> | Seguros y siniestros | Media | Medio | >2% de las ventas en coste de servicios dos trimestres | 8-K |
+> | Costes laborales y de flota por encima del precio | Media | Medio | Precio-coste negativo según la call; incremental <5% | Call; margen incremental |
+> | El M&A tapa el orgánico o se paga caro | Media | Medio | M&A >4% del crecimiento con orgánico <5%; una compra >$300M a >15x EBITDA | 8-K; 10-K (asignación del precio de compra) |
+> | Pierde cuota comercial | Baja | Medio | Comercial >3 pp por debajo de Ecolab Pest Elimination dos trimestres | Comparación con pares |
+> | Competencia agresiva en residencial (Rentokil reorganiza Norteamérica; capital riesgo) | Media | Medio | Rentokil Norteamérica reacelera y Rollins no | Trading updates de Rentokil |
+> | Credibilidad de la dirección (dos recortes de guía en tres meses) | Media | Medio | Tercer recorte, o guía 2027 <5% sin plan | 5.2 Guidance tracker |
+> | Recompras a múltiplo alto con deuda | Baja | Bajo | Apalancamiento >2x (hoy ~1,0x) | 8-K |
+> | Gobierno o sucesión (control familiar) | Baja | Bajo | Cambios en el consejo o en el CEO | Proxy |
+
 ### 8.2 Thesis breakers
 
 #### TB1
@@ -1859,6 +1908,16 @@ Pricing deja de compensar inflación/costes.
 La densidad no genera productividad superior.
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles (sustituyen a la lectura de TB1–TB8, que no eran medibles):
+> 
+> 1. **KS1 · Orgánico:** orgánico del grupo TTM <4% en dos cierres trimestrales seguidos (TB1).
+> 2. **KS2 · Residencial:** residencial orgánico <1% dos trimestres seguidos, o negativo en uno: la base de clientes se encoge (TB2).
+> 3. **KS3 · Margen incremental:** margen EBITDA incremental ajustado <10% en FY2026 y también en FY2027, dos años por debajo del suelo de la propia dirección (TB5).
+> 4. **KS4 · FCF/acción:** FCF/acción normalizado de FY2027 ≤ el de FY2025 (~$650M / ~485M acciones): dos años sin crecer.
+> 5. **KS5 · Retención (condicional):** si la compañía publica retención o churn, caída de más de 2 pp interanual (TB3).
+> 
+> Con KS1 o KS3 la tesis pasa a DEBILITADA; con KS2 + KS4, a ROTA.
 
 ### 8.3 Valoración — principio
 
@@ -1898,7 +1957,6 @@ Primero:
 
 Referencia de trabajo:
 
-- precio de referencia: **~$30,35** (6-oct-2026);
 - shares: **~481M**;
 - FCF normalizado: **~$620M**;
 - FCF/share normalizado: **~$1,29**;
@@ -1909,24 +1967,35 @@ El objetivo es valorar el **FCF por acción**, no simplemente el FCF total.
 
 ### 8.5 Valoración por FCF
 
-| Escenario | CAGR FCF/share | Descuento | Terminal P/FCF | Valor aprox. | CAGR precio 5y | CAGR precio 10y |
-|---|---:|---:|---:|---:|---:|---:|
-| Bear | 6% | 9% | 23x | **~$34** | ~5,5% | ~5,7% |
-| Base | 7,5% | 8,5% | 28x | **~$45** | ~11,3% | ~9,4% |
-| Bull | 10% | 8% | 32x | **~$64** | ~16,9% | ~13,4% |
+| Escenario | CAGR FCF/share | Descuento | Terminal P/FCF |
+|---|---:|---:|---:|
+| Bear | 6% | 9% | 23x |
+| Base | 7,5% | 8,5% | 28x |
+| Bull | 10% | 8% | 32x |
 
 **Lectura:** el caso base no exige 10–12% de crecimiento de FCF durante una
 década. Exige aproximadamente high-single-digit en FCF/share y que Rollins
 conserve una prima de calidad razonable.
 
-#### Zona de valor razonable
-
-- **<$25:** muy atractiva si la tesis no se deteriora.
-- **$25–30:** atractiva.
-- **$30–35:** interesante.
-- **$35–40:** razonable.
-- **$40–50:** aproximadamente valor razonable/base.
-- **>$50:** exige más crecimiento, más margen o un múltiplo terminal alto.
+> **Actualización 29/10/2026 · revisión de la tesis.** La tesis ya no fija precios ni zonas en dólares (se quitan la columna de valor y la «Zona de valor razonable»). Valoración por múltiplos:
+> 
+> | Zona | EV/EBITDA ajustado TTM | P/FCF normalizado |
+> |---|---|---|
+> | Barata | <16x | <22x (FCF yield >4,5%) |
+> | Razonable | 16–21x | 22–28x |
+> | Cara | 21–26x | 28–34x |
+> | Muy cara | >26x (el «normal» de 2016–2025) | >34x |
+> 
+> Referencias (aprox., por verificar): EV/EBITDA a 10 años con mediana ~31x (rango 23–43x); Ecolab ~20x con Pest Elimination creciendo ~8%; Rentokil ~11–12x. La prima histórica pagaba 7–8% orgánico con margen al alza; con 4–6% se comprime hacia Ecolab. A finales de octubre de 2026, ~20x EV/EBITDA TTM y ~26x P/FCF: razonable, en la parte alta, no barata.
+> 
+> Escenarios con probabilidad (el múltiplo terminal es P/FCF):
+> 
+> | Escenario | Prob. | CAGR FCF/acción | P/FCF terminal | Qué tendría que pasar |
+> |---|---|---|---|---|
+> | Bajista severo | 10% | 2–3% | 18x | El coste de captar sube de forma permanente: residencial ≤0–1%, grupo 2–3%, incremental ~0 |
+> | Bear | 30% | 5–6% | 22x | Orgánico estancado en 4–5%, incremental <10% |
+> | Base | 45% | 7–8% | 26x (antes 28x) | Orgánico de vuelta al 5–6% en 2027–28, M&A 2–3%, recompras ~1% |
+> | Bull | 15% | 10% | 32x | Vuelta al 7–8% e incremental del ~30% |
 
 ### 8.6 EBITA como comprobación secundaria
 
@@ -1971,6 +2040,8 @@ coherencia.
 - M&A mantiene retornos altos;
 - Rollins conserva una prima de compounder.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Se añade el **bajista severo** (10%): el coste de captar clientes sube de forma permanente; residencial ≤0–1%, grupo 2–3%, margen incremental ~0, P/FCF terminal ~18x. Las probabilidades y el múltiplo base (26x) están en 8.5.
+
 ### 8.8 Sensibilidades realmente importantes
 
 El valor depende especialmente de:
@@ -1984,7 +2055,7 @@ El valor depende especialmente de:
 El error más peligroso sería asumir simultáneamente crecimiento alto, expansión
 de margen y múltiplo terminal alto. Debemos exigir evidencia para cada uno.
 
-### 8.9 ¿Qué estamos comprando a ~$30?
+### 8.9 ¿Qué estamos comprando?
 
 No estamos comprando simplemente "una acción barata".
 
@@ -2151,6 +2222,20 @@ Responder:
 
 ------------------------------------------------------------------------
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Fecha | Catalizador |
+> |---|---|
+> | Hacia el 11/02/2027 | 4T y FY2026 + **guía 2027**: el evento decisivo; pone a prueba KS1 y KS3 |
+> | Finales de febrero de 2027 | 10-K: publicidad, % recurrente, clientes; primer cálculo del ROIC incremental |
+> | Principios de marzo de 2027 | Resultados anuales de Rentokil (leads de Norteamérica) |
+> | Finales de abril de 2027 | 1T 2027 y temporada de primavera: la prueba real de la captación residencial; trading update del 1T de Rentokil; junta |
+> | Finales de julio de 2027 | 2T 2027: temporada alta |
+> | Finales de octubre de 2027 | 3T 2027 con comparativas fáciles (una reaceleración mecánica no prueba nada); subida del dividendo |
+> | Hasta abril de 2028 | Resultados de los nuevos canales (anuncios en LLM, transparencia de precios, puerta a puerta) |
+> 
+> Termitas y complementarios sale del cuadro de mando pero se sigue aquí: <5% con la cartera pendiente cayendo es señal de contagio de la captación.
+
 ### 9.5 Preguntas maestras
 
 1.  ¿Ha cambiado la trayectoria del crecimiento?
@@ -2163,6 +2248,19 @@ Responder:
 8.  ¿Qué evidencia resolvería la incertidumbre?
 
 ------------------------------------------------------------------------
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Preguntas maestras vigentes (sustituyen a las anteriores):
+> 
+> 1. ¿Se estabilizan los leads residenciales de Rollins y de Rentokil Norteamérica? Si caen en los dos es el sector; si solo en Rollins, es la empresa.
+> 2. ¿Crece el número de clientes residenciales? ¿Publica ya retención, clientes nuevos o coste de captación (CAC)?
+> 3. ¿Captan los nuevos canales (LLM, puerta a puerta, transparencia de precios) sin subir la publicidad sobre ventas?
+> 4. ¿Cuánto del deterioro es búsqueda con IA y cuánto clima, demanda o capacidad?
+> 5. ¿Vuelven seguros y siniestros a ~1,5% de las ventas?
+> 6. ¿La guía 2027 marca un camino creíble al 7–8%? ¿Cumple la dirección lo que guía?
+> 7. M&A: ¿a qué múltiplo compra, y qué aportan Fox, Saela y Romex dos o tres años después?
+> 8. ¿Mantiene comercial el ritmo de Ecolab Pest Elimination?
+> 9. ¿A qué múltiplo recompra y con qué deuda?
+> 10. ¿El problema es ruido, viento en contra, algo material o rompe la tesis? ¿Qué dato lo resolvería?
 
 ### 9.6 Lo que sabemos, lo que inferimos y lo que NO sabemos
 

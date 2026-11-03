@@ -5,13 +5,16 @@ Una sola vista, sin pestañas. `/mercado` y `/` (`/centro` lleva aquí).
 ## Qué se ve
 - Arriba, la cinta de índices.
 - La parte de arriba ocupa el 36 % del alto (`sizeHome`; lo que no cabe en la Agenda va en «+N más»), con tres bloques:
-  - **Mi Cartera:** valor con su minigráfica (valor por participación del Rendimiento, `portfolio_since_start`; recorta
-    el periodo elegido; en «Hoy» no sale: no hay datos del día) y, justo debajo, el resultado de Hoy / 7 d / 30 d / YTD /
-    1 A / Máx frente al índice, con su propio selector (`/api/centro/pulso` → `periods`; «Máx» = «Desde el inicio» de
+  - **Mi Cartera:** el valor total y, debajo, el resultado de Hoy / 7 d / 30 d / YTD / 1 A / Máx (importe apagado y % en
+    negrita, sin «hoy»: lo dice el selector); a la derecha de las dos líneas, la minigráfica (valor por participación del
+    Rendimiento, `portfolio_since_start`; recorta el periodo elegido; en «Hoy» no sale: no hay datos del día). **Alto fijo**
+    (no cambia al cambiar de periodo): debajo hay una fila de 24 px (`#mcSub`) con, a la izquierda, las 2 que más suben y las 2 que más bajan (`MOVERS_TOP`), en una sola línea, sin flechas (el color dice cuáles suben y cuáles bajan); que
+    (solo «Hoy») o el índice (los demás), y a la derecha el pre/post-market (solo «Hoy»). La «sesión» está en el globo
+    de «Valor total»; arriba a la derecha, «N posiciones» abre la ventana con todas (`#portfolioModal`). Resultado del periodo frente al índice, con su propio selector (`/api/centro/pulso` → `periods`; «Máx» = «Desde el inicio» de
     Cartera, del Rendimiento, con lo ganado en € sin contar aportaciones). Debajo, en gris, el contexto: plusvalía de
-    las posiciones abiertas y liquidez del bróker (`portfolio_day()` → `invested`, `cash_service`) y, solo en «Hoy», la
-    que más sube y la que más baja de las ya abiertas (`movers`), en cursiva con su color. Luego, avisos, resultados y cobro (solo dividendos a 30 días; si hay varios, desplegable con quién paga cada uno); «N noticias esta semana», que abre una ventana centrada
-    `#newsModal` con `/api/noticias/semana`. En «Hoy», si hay pre/post-market de EE. UU., al lado va el «hoy» ya sumado con
+    las posiciones abiertas y liquidez del bróker (`portfolio_day()` → `invested`, `cash_service`). Las 2 que más suben y las 2 que más bajan
+    son `movers` (solo las ya abiertas), en cursiva con su color. Luego, avisos, resultados y cobro (solo dividendos a 30 días; si hay varios, desplegable con quién paga cada uno); «N noticias esta semana», que abre una ventana centrada
+    `#newsModal` con `/api/noticias/semana`. En «Hoy», si hay pre/post-market de EE. UU., a la derecha de la fila va el «hoy» ya sumado con
     él, discreto y con su icono (`portfolio_day()` → `ext`, la misma cuenta que debajo del Valor actual de Cartera).
   - **Bandeja de hoy, resumida** (26/10/2026): dentro de cada grupo, una línea por subtipo (`bandeja_subs` /
     `bandeja_compact` en `portada_views.py`: en el día, en 5 sesiones, lejos del máximo, máximo o mínimo de 52 s, pasa a
@@ -24,6 +27,8 @@ Una sola vista, sin pestañas. `/mercado` y `/` (`/centro` lleva aquí).
     a Avisos. Pulsar una línea despliega el detalle y la marca leída; su → abre directamente lo que avisa (también la
     marca leída). Su ✕ solo la quita de la bandeja de hoy, por grupo y empresa, guardado en la BBDD (`settings["bandeja_hidden"]`,
     `/api/portada/bandeja/quitar`).
+    Leído a la vista: «✓ Todo leído» junto al contador (solo lo que se ve con el filtro) y, en el detalle desplegado,
+    «Marcar como no leído» / «Quitar de hoy».
     - **«Hoy presentan»** (`results_today` en `portada_views.py`): arriba de la Bandeja, solo los días con resultados,
       un mensaje (no un aviso: ni leído ni ✕) con las empresas en cartera (negrita) y las que sigues (favoritas, en
       seguimiento, watchlist o con tesis), agrupadas por momento: antes de abrir, en sesión, tras el cierre (con la hora
@@ -31,8 +36,10 @@ Una sola vista, sin pestañas. `/mercado` y `/` (`/centro` lleva aquí).
       no descarga nada. Cada nombre lleva a su tesis o a su ficha. Al día siguiente no se repite: ya salta el aviso
       «Resultados publicados… sin revisar».
   - **Agenda** como plan, en pestañas sin scroll:
-    - «Esta semana»: día a día. Lo ya pasado desde el lunes (quién presentó, con la sorpresa del BPA, y qué se cobró) va
-      resumido y apagado junto al título de cada bloque (`agenda_service.week_done`).
+    - «Esta semana»: día a día, de hoy al domingo (semana natural, `agenda_service.calendar_week`). Lo ya pasado desde el
+      lunes (quién presentó, con la sorpresa del BPA, y qué se cobró) va resumido y apagado junto al título de cada bloque
+      (`agenda_service.week_done`).
+    - «Próxima»: igual, la semana que viene de lunes a domingo; en el globo de la pestaña, cuántas presentan resultados.
     - «30 días»: una línea por semana («Esta semana», «La próxima», «En 2 semanas»…, con las fechas al pasar el ratón;
       `agenda_weeks`), con «+N más» que despliega todas al pasar el ratón.
     - Tu cartera y lo que sigues, por separado.
@@ -68,6 +75,9 @@ Vistas en `portada_views.py`. Cada bloque por su cuenta:
 - `/mercado/centro`: sincroniza los avisos en segundo plano; al terminar se refresca la Bandeja. También lo pide Avisos.
 
 ## Actividad del día
+- **Filas en dos líneas, al estilo de las apps de bróker** (30/10/2026, a prueba): a la izquierda el nombre de la empresa y
+  debajo, en gris, el ticker (`mover_name`); a la derecha el precio y debajo la variación (`mover_quote`), con color solo
+  en la variación. Nombre sin la forma jurídica final (`short_name` en `templates.py`: Limited, Inc., Corporation, S.A., AB (publ), AG, KGaA, Holding(s)…; el completo, en el globo) y un diccionario de excepciones por ticker (`NOMBRES_CORTOS`, vacío a propósito: bastan las reglas; Hermès sale «Hermès International») y a todo el ancho que sobre. Sin código de bolsa (no se guarda). Búsqueda de la lupa: sigue leyendo `.company-name`.
 - **Filtros por sesión y por país** (en la cabecera de la sección, antes del filtro de estados):
   - **Sesión:** `Todos · 🌎 América · 🌍 Europa · 🌏 Asia-Pacífico`, cada uno con cuántas empresas hay (únicas, con el filtro de
     estados puesto). América = EE. UU., Canadá, México y Latinoamérica; Europa = continental, Reino Unido y nórdicos;
@@ -79,30 +89,40 @@ Vistas en `portada_views.py`. Cada bloque por su cuenta:
   - Los dos modos no se mezclan: elegir un país deja sin marcar los botones de sesión, y pulsar una sesión quita los países.
   - En la dirección: `?region=america|europa|asiapac` o `?pais=SE,FR`. Los valores antiguos (`?region=usa|uk|nordicos|oceania|asia`)
     se traducen a país o sesión.
-- Los valores cuyo mercado aún no ha abierto van ocultos en toda la sección (Ganadores, Perdedores,
-  Favoritos/Compra/listas y Mi Cartera).
-- **Excepción: los que ya tienen un pre-market o post-market de ±1,5 % o más** (`tr[data-ext-big]`, EE. UU.;
-  umbral `EXT_BIG_PCT` en `app/infrastructure/templates.py`, el mismo con el que el valor sale en negrita) se ven
-  siempre, sin pulsar nada, atenuados y debajo de los que ya han abierto, con su etiqueta y el icono (amanecer =
-  pre-market; luna con estrellas = post-market de su última sesión, el de madrugada antes de que empiece el pre-market).
-  - **Pre-market:** su cifra principal es la del pre-market (precio y variación frente al último cierre), con el icono
-    en vez de «ayer»; su última sesión va en el globo de la fila (`ext_lead`/`mover_values` en `templates.py`; macros
-    `mover_*` en `index.html`).
-  - **Post-market:** la cifra principal sigue siendo la sesión cerrada, con «ayer» y el post-market al lado. Con menos de ±1,5 % siguen ocultos. El contador del ojo solo cuenta los que siguen ocultos.
-  - **Orden:** primero lo de hoy; debajo, los que tienen pre/post-market grande, por el tamaño de ese movimiento (no
-    por lo que hicieron en su última sesión); al final, el resto de sesiones anteriores (`activity_key` y `ext_move` en
-    `market_views.py`).
-  - **Ganadores / Perdedores:** estos valores van a la lista según el **signo del pre/post-market**
-    (`activity_move`), no el de su última sesión. Con un movimiento pequeño sigue mandando la última sesión.
-- **Post-market de hoy** (tras el cierre de EE. UU.): las filas de hoy llevan, junto al ticker, el icono del
-  post-market de su sesión de hoy y, desde ±1,5 %, el valor (`post_today`). Es un dato secundario: la fila no cambia de
-  lista ni de orden, que siguen siendo los de la sesión. El dato completo, al pasar el ratón por la fila.
-- El botón del ojo «🕒 N sin abrir» enseña el resto (`?ayer=1`). Entonces salen:
-  - con su última sesión, atenuados (`tr[data-not-open]`);
-  - con la etiqueta «ayer»/«vie» (`session_label`);
-  - siempre debajo de lo de hoy.
+- **Botón ⇅ de Favoritos, listas y Mi Cartera:** alterna mejores / peores del día primero. Cada lista empieza en el orden con que
+  llega del servidor (Favoritos y listas, peores primero; Mi Cartera, mejores primero) y el botón parte de ese estado (`isWorstFirst`, uno
+  por lista), así que una pulsación ya lo invierte. En **Objetivo** recorre tres
+  estados, para que una sola pulsación ya invierta lo que se ve: cercanía a tu precio (de serie) → mejores del
+  día primero → peores del día primero → cercanía (`dropSort`).
+- **Lupa** (la última de la cabecera, tras el filtro de estados): filtra las listas por ticker o nombre de la empresa, sin tildes ni mayúsculas
+  (`passActivitySearch`). Se suma al resto de filtros y va en la dirección: `?q=micro`.
+- **Dos modos, nunca mezclados** (el ojo «🕒 N sin abrir», en la dirección `?ayer=1`), en toda la sección (Ganadores,
+  Perdedores, Favoritos/listas y Mi Cartera). Decidido el 28/10/2026: mezclar precios de ayer y de hoy en una
+  misma lista confundía.
+  - **Hoy (de serie):** lo que ya ha abierto, con su sesión de hoy; debajo, los de EE. UU. aún sin abrir con un
+    pre-market de ±1 % o más (`EXT_BIG_PCT`), con el precio del pre-market frente al último cierre. Esos tienen su
+    propia fila (`lead_copy` en `market_views.py`, `tr[data-lead]`); su última sesión va en el globo de la fila.
+  - **Sin abrir (el ojo pulsado):** solo lo que aún no ha abierto, con su última sesión (`tr[data-not-open]`), incluido
+    el que tiene pre-market (otra fila, la de su sesión). Sin etiqueta «ayer» en cada fila: lo dice el botón
+    («Sin abrir · última sesión»). Atenuadas, como las del pre-market en «hoy» (se iluminan al pasar el ratón). Lo que ya ha abierto no sale.
+  - **Lista y orden:** cada fila, por su propia cifra (`activity_move`, `activity_key`): hoy, debajo el pre-market y,
+    en el otro modo, la última sesión.
+  - **Pre/post-market:** en su propia columna estrecha, al final de la fila, a la derecha de la cifra (`td.mv-ext`, macro `mover_ext`):
+    solo el icono con el color del signo (amanecer = pre-market; luna con estrellas = post-market), alineados en vertical
+    y sin ensanchar la tabla. Solo desde ±1 % (`EXT_MIN_PCT`), como en las tablas. El dato, al pasar el ratón por la fila (`ext_title`).
+  - **Post-market de madrugada** (el de la última sesión, antes de que empiece el pre-market): en «sin abrir», con la
+    luna; corrige esa sesión, que sigue siendo la cifra. **Post-market de hoy** (tras el cierre): en «hoy», con la luna;
+    la fila no cambia de lista ni de orden (`post_today`).
 - El mapa de calor y las cifras del día de la cartera siguen siendo solo de hoy.
 - Pre/post-market: el dato sale al pasar el ratón por toda la fila (`ext_title`), en un globo verde o rojo
   (`data-ext-tip`). Ver `templates/CLAUDE.md`.
 - Filtro por niveles (T1, T2, seguimiento, dudas…: el `status` de cada fila es 'T1'/'T2' o el estado); la tarjeta de la
-  derecha sigue con Favoritos (= Tier 1) · Compra. Los filtros van en la dirección.
+  derecha sigue con Favoritos (= Tier 1) · Objetivo. Los filtros van en la dirección.
+- **Objetivo** (30/10/2026; sustituye a la antigua pestaña «Compra»): las que tienen «Mi precio» vigente (`mira_movers`, las
+  mismas que la pestaña Precio objetivo de la Watchlist, también las de cartera), de la más cercana a la más lejana. Fila
+  (`target_row`): nombre · lo que falta hasta tu precio (verde «✓ alcanzado», ámbar a menos del 15 %, gris el resto) ·
+  precio y variación a la derecha, como en las demás listas. Lista fija: usa región, estado y búsqueda, pero no el modo
+  hoy / sin abrir (`activityFilterAnyDay`), y cada empresa sale una vez (sin la copia del pre-market). ⇅ de tres estados
+  (`dropSort`).
+  Todas con el mismo formato (sin atenuar): las que aún no han abierto llevan su icono (`target_ext`): sol o luna con estrellas con su
+  pre/post-market si hay dato, o un reloj gris «sin cambios» si no.

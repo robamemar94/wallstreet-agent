@@ -134,3 +134,40 @@ def test_dismiss_can_be_undone(repo):
     repo.set_dismissed([att[0]["key"]], False)
     att, _, _ = notice_service.track(repo, "watchlist", [a], [])
     assert len(att) == 1 and att[0]["seen"] is True                  # vuelve, ya como leído
+
+
+# Resultados pendientes de revisar: la ✕ de Tesis descarta el mismo aviso del Centro
+
+def _results(ref="2026-10-27", **kw):
+    """Un aviso de compute_notices tal como llega al Centro (portada_views lo pasa con su «ref»)."""
+    return {"thesis_id": 8, "ticker": "OMAB", "type": "new_results", "text": "Resultados publicados sin revisar", "ref": ref, **kw}
+
+
+def _center(n):
+    return {"prio": 1, "ticker": n["ticker"], "text": n["text"], "href": "/tesis/8", "type": n["type"], "ref": n.get("ref")}
+
+
+def test_thesis_notice_key_matches_the_center(repo):
+    n = _results()
+    att, _, _ = notice_service.track(repo, notice_service.CENTER_SCOPE, [_center(n)], [])
+    assert att[0]["key"] == notice_service.thesis_notice_key(n)
+
+
+def test_dismissed_from_theses_stays_dismissed_in_the_center(repo):
+    n = _results()
+    # se quita en Tesis antes de que el Centro lo haya registrado
+    repo.dismiss_attention(notice_service.CENTER_SCOPE, [{"key": notice_service.thesis_notice_key(n), "ticker": "OMAB",
+                                                          "kind": n["type"], "text": n["text"]}])
+    att, _, _ = notice_service.track(repo, notice_service.CENTER_SCOPE, [_center(n)], [])
+    assert att == []
+    assert notice_service.thesis_notice_key(n) in repo.dismissed_keys(notice_service.CENTER_SCOPE)
+
+
+def test_next_results_notify_again_after_dismissing(repo):
+    old = _results("2026-10-27")
+    notice_service.track(repo, notice_service.CENTER_SCOPE, [_center(old)], [])
+    repo.dismiss_attention(notice_service.CENTER_SCOPE, [{"key": notice_service.thesis_notice_key(old), "ticker": "OMAB",
+                                                          "kind": old["type"], "text": old["text"]}])
+    new = _results("2027-02-22")   # sin revisar los anteriores, salen los del trimestre siguiente
+    att, _, _ = notice_service.track(repo, notice_service.CENTER_SCOPE, [_center(new)], [])
+    assert len(att) == 1 and att[0]["key"] == notice_service.thesis_notice_key(new)

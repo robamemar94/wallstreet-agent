@@ -39,7 +39,7 @@ roles:
       - Oportunidad de ganar cuota de mercado
       - Más volatilidad
       - Valoración normalmente más exigente
-    examples: [META, NVDA, MELI, UBER, GOOGL]
+    examples: [META, NVDA, MELI, UBER, GOOG]
 
   - key: QUALITY
     name: Quality / Defensive Growth

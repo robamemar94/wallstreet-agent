@@ -105,15 +105,18 @@ def day_change(shares: float, price: Optional[float], prev: Optional[float], las
 
 def ext_day_eur(shares: float, ext: Optional[Dict[str, Any]], day: Dict[str, Any], rate: float) -> Optional[Dict[str, Any]]:
     """Var. día € con el horario extendido (EE. UU.): el pre-market, solo (su mercado aún no ha abierto hoy), o la sesión
-    corregida con su post-market (de la del cierre anterior al precio del post-market). No entra en las cifras de hoy."""
+    corregida con su post-market (de la del cierre anterior al precio del post-market); de madrugada, solo el post-market.
+    No entra en las cifras de hoy."""
     if not ext:
         return None
     eur = shares * ext["chg"] * rate
     if ext["kind"] == "pre":
         return {**ext, "eur": eur, "session": None, "total": eur}
-    # post-market: la sesión es la de hoy (abierta) o la última, de madrugada (su mercado ya «no ha abierto hoy»)
-    session = day["eur"] if not day["closed"] else shares * (day["last_abs"] or 0.0) * rate
-    return {**ext, "eur": eur, "session": session, "total": session + eur}
+    # post-market de la sesión de hoy: la sesión corregida. De madrugada (su mercado ya «no ha abierto hoy»), como el
+    # pre-market: solo lo que se mueve desde el cierre, para que las filas sumen lo de arriba (la sesión ya no es de hoy)
+    if day["closed"]:
+        return {**ext, "eur": eur, "session": None, "total": eur}
+    return {**ext, "eur": eur, "session": day["eur"], "total": day["eur"] + eur}
 
 
 DROP_FROM_HIGH_PCT = 30.0   # Resumen: posiciones que caen al menos esto desde su máximo de 52 semanas
@@ -1081,9 +1084,18 @@ def decisions_review(portfolio_service: PortfolioService, db_session: Session):
     return review, error, since
 
 
+@router.get("/informes", response_class=HTMLResponse)
+def reports_page(request: Request, db_session: Session = Depends(get_db)):
+    """Pantalla Informes (antes pestaña de la Cartera): la página y su JS; el panel lo pide a /portfolio/informes."""
+    from app.application.services import report_service
+    report_service.warm_live()   # los informes en curso, listos antes de que el panel los pida
+    return templates.TemplateResponse("informes.html", {"request": request,
+                                                        "settings": get_settings_from_db(db_session)})
+
+
 @router.get("/portfolio/informes", response_class=HTMLResponse)
 def portfolio_reports_fragment(request: Request, key: Optional[str] = None, db_session: Session = Depends(get_db)):
-    """Pestaña «Informes» de la Cartera: el archivo (semanal, mensual, trimestral, anual) y el informe elegido (o el último)."""
+    """Panel de Informes: el archivo (semanal, mensual, trimestral, anual) y el informe elegido (o el último)."""
     from app.application.services import report_service as rs
     reports = rs.list_reports(db_session)
     for kind in reversed(rs.LIVE_KINDS):   # el mes, el trimestre y el año en curso, los primeros de su lista

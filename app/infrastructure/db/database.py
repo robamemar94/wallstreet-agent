@@ -61,7 +61,9 @@ def check_and_add_broker_column():
 check_and_add_broker_column()
 
 engine = create_engine(
-    DATABASE_URL, connect_args={"check_same_thread": False}
+    # timeout: cuánto espera una consulta si otro hilo (precarga, informes, copias) está escribiendo; con los 5 s de
+    # serie, un arranque con mucho trabajo en segundo plano daba «database is locked»
+    DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 30}
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

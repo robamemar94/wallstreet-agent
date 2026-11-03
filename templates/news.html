@@ -4,40 +4,64 @@
 
 {% block content %}
 {% macro news_card(n) %}
-            <div class="card news-card {{ 'unread' if not n.seen }} mb-2" data-news="{{ n.id }}"><div class="card-body py-2">
-                <div class="d-flex justify-content-between gap-2 flex-wrap">
-                    <div class="small text-muted">
-                        <a href="/tesis/{{ n.thesis_id }}" class="fw-bold text-decoration-none">{{ n.ticker }}</a>
-                        · {{ n.date or '¿fecha?' }}
-                        {% if n.step_name %}· Paso {{ n.step }}: {{ n.step_name }}{% endif %}
-                        {% if not n.seen %}<span class="badge text-bg-primary ms-1 badge-new">NUEVA</span>{% endif %}
+            <div class="news-card {{ 'unread' if not n.seen }}" data-news="{{ n.id }}">
+                <div class="d-flex gap-3">
+                <a href="/tesis/{{ n.thesis_id }}" class="flex-shrink-0" title="{{ n.ticker }}"><img src="/logo/{{ n.ticker|urlencode }}" alt="" class="nc-logo{{ ' nc-logo-dark' if n.logo_claro }}" loading="lazy" onerror="this.parentNode.classList.add('nc-nologo'); this.remove()"></a>
+                <div class="flex-grow-1 min-w-0">
+                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                    <div class="nc-meta text-truncate">
+                        <a href="/tesis/{{ n.thesis_id }}" class="fw-bold text-decoration-none" title="{{ n.ticker }}">{{ n.ticker.split('.')[0] }}</a>
+                        <span class="text-muted">· {{ n.date|fecha or '¿fecha?' }}{% if n.step_name %} · Paso {{ n.step }}: {{ n.step_name }}{% endif %}</span>
                     </div>
-                    <div class="d-flex gap-2 align-items-center">
-                        <span class="mat-badge {{ 'st-red' if n.materiality >= 5 else 'st-amber' }}" title="{{ 'Puede cambiar la tesis' if n.materiality >= 5 else 'Cambia un KPI de forma concreta' }}">
-                            {{ n.materiality }}/5 {{ 'puede cambiar la tesis' if n.materiality >= 5 else 'afecta a un KPI' }}</span>
-                        {% if n.impact == 'positive' %}<span class="small st-green"><i class="bi bi-arrow-up-right"></i> positiva</span>
-                        {% elif n.impact == 'negative' %}<span class="small st-red"><i class="bi bi-arrow-down-right"></i> negativa</span>
-                        {% else %}<span class="small text-muted"><i class="bi bi-dash"></i> neutral</span>{% endif %}
+                    <div class="nc-level text-nowrap" title="{{ 'Puede cambiar la tesis' if n.materiality >= 5 else 'Cambia un KPI de forma concreta' }}">
+                        <span class="{{ 'st-red fw-bold' if n.materiality >= 5 else 'text-muted' }}">{{ n.materiality }}/5</span>
+                        {% if n.impact == 'positive' %}<i class="bi bi-arrow-up-right st-green" title="Positiva"></i>
+                        {% elif n.impact == 'negative' %}<i class="bi bi-arrow-down-right st-red" title="Negativa"></i>
+                        {% else %}<i class="bi bi-dash text-muted" title="Neutral"></i>{% endif %}
                     </div>
                 </div>
-                <div class="fw-semibold mt-1">{% if n.url %}<a href="{{ n.url }}" target="_blank" rel="noopener" onclick="markRead([{{ n.id }}])">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</div>
-                <div class="small text-muted">{{ n.summary }}</div>
-                <div class="d-flex justify-content-between align-items-center mt-1">
-                    <span class="small text-muted">Detectada por el radar el {{ n.found_at[:10] }}</span>
+                <div class="nc-title">{% if n.url %}<a href="{{ n.url }}" target="_blank" rel="noopener" onclick="markRead([{{ n.id }}])">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</div>
+                </div>
+                </div>
+                <div class="nc-sum text-muted mt-1">{{ n.summary }}</div>
+                <div class="nc-foot d-flex justify-content-between align-items-center text-muted">
+                    <span>{% if n.medio %}<span class="nc-src">{{ n.medio }}</span> · {% endif %}Radar del {{ n.found_at|fecha }}</span>
                     <span class="d-flex gap-3">
-                    {% if not n.seen %}<button class="btn btn-link btn-sm p-0 btn-read" onclick="markRead([{{ n.id }}])"><i class="bi bi-check2 me-1"></i>Leída</button>{% endif %}
-                    {% if n.in_timeline %}<span class="small text-muted"><i class="bi bi-check2"></i> en el timeline</span>
-                    {% else %}<button class="btn btn-link btn-sm p-0" onclick="toTimeline({{ n.id }}, this)"><i class="bi bi-plus-circle me-1"></i>Añadir al timeline</button>{% endif %}
+                    {% if not n.seen %}<button class="nc-act btn-read" onclick="markRead([{{ n.id }}])" title="Marcar como leída"><i class="bi bi-check2"></i> Leída</button>{% endif %}
+                    {% if n.in_timeline %}<span title="Ya está en el timeline de la tesis"><i class="bi bi-check2-circle"></i> En el timeline</span>
+                    {% else %}<button class="nc-act" onclick="toTimeline({{ n.id }}, this)" title="Añadir al timeline de la tesis"><i class="bi bi-plus-circle"></i> Timeline</button>{% endif %}
                     </span>
                 </div>
-            </div></div>
+            </div>
 {% endmacro %}
 
 {% from "_centro_tabs.html" import centro_tabs %}
 {{ thesis_styles() }}
 <style>
-    .news-card.unread { border-left: 3px solid #58a6ff !important; }
-    .mat-badge { font-size: .68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; }
+    .news-card { padding: .55rem .8rem; border-bottom: 1px solid var(--bs-border-color); border-left: 3px solid transparent; }
+    .news-card.unread { border-left-color: #58a6ff; }
+    .nc-logo { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; display: block; }
+    .nc-logo-dark { background: #1b2230; }
+    .nc-nologo { display: none; }
+    .min-w-0 { min-width: 0; }
+    .nc-meta, .nc-level { font-size: .78rem; }
+    .nc-title { font-weight: 600; font-size: .92rem; line-height: 1.3; margin: .15rem 0; }
+    .nc-title a { color: inherit; text-decoration: none; }
+    .nc-title a:hover { color: #58a6ff; text-decoration: underline; }
+    .nc-sum { font-size: .8rem; line-height: 1.38; }
+    .nc-foot { font-size: .72rem; margin-top: .25rem; }
+    .nc-src { color: var(--bs-body-color); font-weight: 500; }
+    .nc-act { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+    .nc-act:hover { color: #58a6ff; }
+    #newsListCol.news-list { border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: 0; }
+    #newsListCol .news-card:last-child { border-bottom: 0; }
+    .nbar .btn-outline-secondary, .nbar .btn-outline-primary { --bs-btn-color: var(--bs-secondary-color); --bs-btn-border-color: var(--bs-border-color);
+        --bs-btn-hover-bg: var(--bs-tertiary-bg); --bs-btn-hover-color: var(--bs-body-color); --bs-btn-hover-border-color: var(--bs-border-color);
+        --bs-btn-active-bg: var(--bs-tertiary-bg); --bs-btn-active-color: var(--bs-body-color); --bs-btn-active-border-color: var(--bs-border-color);
+        font-weight: 500; }
+    .nbar .btn.active { box-shadow: inset 0 -2px 0 #58a6ff; color: var(--bs-body-color); }
+    .nbar-lbl { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); margin-right: -.25rem; }
+    .nbar .badge { font-weight: 600; }
     .wk-menu { max-height: 60vh; overflow-y: auto; }
     .wk-menu .dropdown-item { display: flex; justify-content: space-between; gap: 1rem; font-size: .82rem; }
     .sm-body { padding: .55rem .9rem; font-size: .8rem; line-height: 1.38; }
@@ -48,54 +72,91 @@
 <div class="container-fluid py-3">
     {{ centro_tabs('noticias') }}
     {% set prev = week_options[1] if week_options|length > 1 else none %}
-    {% set base = '/noticias?' ~ ('ticker=' ~ selected ~ '&' if selected else '') %}
-    <div class="d-flex align-items-center flex-wrap gap-3 mb-2" id="weekPick">
-        <h4 class="fw-bold mb-0" title="Radar semanal automático: solo noticias muy relevantes (materialidad ≥{{ min_materiality }}/5) que afectan a algún paso del cuadro de mando"><i class="bi bi-broadcast me-2 text-primary"></i>Noticias de las tesis</h4>
-        <div class="d-flex align-items-center flex-wrap gap-2">
+    <div class="nbar d-flex align-items-center flex-wrap gap-2 mb-2" id="weekPick">
+        <h4 class="fw-bold mb-0 me-2" title="Radar semanal automático: solo noticias muy relevantes que afectan a algún paso del cuadro de mando"><i class="bi bi-broadcast me-2 text-primary"></i>Noticias de las tesis</h4>
+        <div class="btn-group btn-group-sm me-2" role="group" aria-label="Grupo">
+            <a href="{{ url(grupo=None, ticker=None, semana=None) }}" class="btn btn-outline-secondary {{ 'active' if not tracking }}" title="Radar propio de cada empresa, materialidad ≥{{ min_materiality }}/5">
+                <i class="bi bi-briefcase me-1"></i>Cartera{% if unread_held %} <span class="badge rounded-pill text-bg-primary">{{ unread_held }}</span>{% endif %}</a>
+            <a href="{{ url(grupo='seguimiento', ticker=None, semana=None, nivel=None) }}" class="btn btn-outline-secondary {{ 'active' if tracking }}" title="Una consulta conjunta cada sábado, solo noticias 5/5">
+                <i class="bi bi-binoculars me-1"></i>Seguimiento{% if unread_tracking %} <span class="badge rounded-pill text-bg-primary">{{ unread_tracking }}</span>{% endif %}</a>
+        </div>
+        <span class="nbar-lbl">Semana</span>
         <div class="btn-group btn-group-sm" role="group" aria-label="Semana">
-            <a href="{{ base }}" class="btn btn-outline-primary {{ 'active' if week and week.current }}">Última semana</a>
-            {% if prev %}<a href="{{ base }}semana={{ prev.key }}" class="btn btn-outline-primary {{ 'active' if week_key == prev.key }}">Semana anterior</a>{% endif %}
+            <a href="{{ url(semana=None) }}" class="btn btn-outline-secondary {{ 'active' if week and week.current }}">Última</a>
+            {% if prev %}<a href="{{ url(semana=prev.key) }}" class="btn btn-outline-secondary {{ 'active' if week_key == prev.key }}">Anterior</a>{% endif %}
             {% set other = week and not week.current and not (prev and week_key == prev.key) %}
             <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle {{ 'active' if other }}" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-calendar-week me-1"></i>{{ week_text if other else 'Elegir semana' }}</button>
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle {{ 'active' if other }}" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-calendar-week me-1"></i>{{ week_text if other else 'Elegir' }}</button>
                 <ul class="dropdown-menu wk-menu">
-                    {% for o in week_options %}<li><a class="dropdown-item {{ 'active' if o.key == week_key }}" href="{{ base if o.current else base ~ 'semana=' ~ o.key }}">
+                    {% for o in week_options %}<li><a class="dropdown-item {{ 'active' if o.key == week_key }}" href="{{ url(semana=None if o.current else o.key) }}">
                         <span>{{ 'Última semana · ' if o.current }}{{ o.label }}</span>
                         <span class="text-muted">{{ o.count }}{% if o.unread %} · <span class="text-primary">{{ o.unread }} sin leer</span>{% endif %}</span></a></li>{% endfor %}
                 </ul>
             </div>
         </div>
-        {% if week %}<span class="small text-muted">Semana {{ week_text }}{% if week.current %} · radar del sábado {{ week.start.strftime('%d/%m') }}{% endif %} ·
-            {{ items|length }} {{ 'noticia' if items|length == 1 else 'noticias' }}{% if week.unread %} · <span class="text-primary">{{ week.unread }} sin leer</span>{% endif %}</span>{% endif %}
+        {# filtros que se activan y se quitan pulsándolos otra vez #}
+        {% if not tracking %}
+        <span class="nbar-lbl ms-2">Nivel</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Nivel de afectación">
+            <a href="{{ url(nivel=None if nivel == 4 else 4) }}" class="btn btn-outline-secondary {{ 'active' if nivel == 4 }}" title="Cambia un KPI de forma concreta">4/5</a>
+            <a href="{{ url(nivel=None if nivel == 5 else 5) }}" class="btn btn-outline-secondary {{ 'active' if nivel == 5 }}" title="Puede cambiar la tesis">5/5</a>
+        </div>
+        {% endif %}
+        <span class="nbar-lbl ms-2">Impacto</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Impacto">
+            <a href="{{ url(impacto=None if impacto == 'positiva' else 'positiva') }}" class="btn btn-outline-secondary {{ 'active' if impacto == 'positiva' }}"><i class="bi bi-arrow-up-right st-green me-1"></i>Positiva</a>
+            <a href="{{ url(impacto=None if impacto == 'negativa' else 'negativa') }}" class="btn btn-outline-secondary {{ 'active' if impacto == 'negativa' }}"><i class="bi bi-arrow-down-right st-red me-1"></i>Negativa</a>
         </div>
     </div>
-    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
-            {% set qs = ('&semana=' ~ week_key) if week_key and not week.current else '' %}
-            <div class="btn-group btn-group-sm">
-                <a href="/noticias{{ '?' ~ qs[1:] if qs }}" class="btn btn-outline-secondary {{ 'active' if not selected }}" title="Resumen semanal de todas las tesis">Todas</a>
-                {% for t in tickers %}<a href="/noticias?ticker={{ t }}{{ qs }}" class="btn btn-outline-secondary {{ 'active' if selected == t }}">{{ t }}{% if unread_by_ticker.get(t) %} <span class="badge text-bg-primary">{{ unread_by_ticker[t] }}</span>{% endif %}</a>{% endfor %}
-            </div>
-            {% if unread_ids %}<button class="btn btn-outline-secondary btn-sm" id="btnAllRead" onclick="markRead(null)" title="Marcar todas como leídas"><i class="bi bi-check2-all"></i></button>{% endif %}
-            {% if radar_running %}<span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Radar en curso…{% if radar_progress and radar_progress.total %} ({{ radar_progress.done }}/{{ radar_progress.total }}){% endif %}</span>{% endif %}
+    <div class="nbar d-flex align-items-center flex-wrap gap-2 mb-3">
+        <div class="btn-group btn-group-sm">
+            <a href="{{ url(ticker=None) }}" class="btn btn-outline-secondary {{ 'active' if not selected }}">Todas</a>
+            {% for t in tickers %}<a href="{{ url(ticker=t) }}" class="btn btn-outline-secondary {{ 'active' if selected == t }}" title="{{ t }}">{{ t.split('.')[0] }}{% if unread_by_ticker.get(t) %} <span class="badge rounded-pill text-bg-primary">{{ unread_by_ticker[t] }}</span>{% endif %}</a>{% endfor %}
+        </div>
+        {% if radar_running %}<span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Radar en curso…{% if radar_progress and radar_progress.total %} ({{ radar_progress.done }}/{{ radar_progress.total }}){% endif %}</span>{% endif %}
+        <span class="small text-muted ms-auto d-flex align-items-center gap-2">
+            {% if week %}<span>{{ week_text }}{% if week.current %} · radar del {{ week.start.strftime('%d/%m') }}{% endif %} ·
+                <strong class="text-body">{{ items|length }}</strong> {{ 'noticia' if items|length == 1 else 'noticias' }}{% if week.unread %} · <span class="text-primary">{{ week.unread }} sin leer</span>{% endif %}</span>{% endif %}
+            {% if unread_ids %}<button class="btn btn-outline-secondary btn-sm py-0" id="btnAllRead" onclick="markRead(null)" title="Marcar todas como leídas"><i class="bi bi-check2-all"></i></button>{% endif %}
+        </span>
     </div>
 
     <div class="row g-3">
-        <div class="col-12 col-xl-5" data-fit data-fit-fill id="newsListCol">
+        <div class="col-12 col-xl-5 news-list" data-fit data-fit-fill id="newsListCol">
         {% for n in items %}{{ news_card(n) }}{% endfor %}
         {% if not items %}
             <div class="card"><div class="card-body text-center text-muted py-5">
-                <i class="bi bi-broadcast fs-2 d-block mb-2"></i>El radar no encontró noticias muy relevantes {{ 'en la última semana' if week and week.current else 'esa semana' }}{% if selected %} para {{ selected }}{% endif %}.
+                <i class="bi bi-broadcast fs-2 d-block mb-2"></i>{% if nivel or impacto %}Ninguna noticia con esos filtros {{ 'en la última semana' if week and week.current else 'esa semana' }}{% if selected %} para {{ selected }}{% endif %}.
+                <div class="mt-2"><a href="{{ url(nivel=None, impacto=None) }}" class="small">Quitar filtros</a></div>
+                {% else %}El radar{{ ' conjunto no encontró noticias 5/5' if tracking else ' no encontró noticias muy relevantes' }} {{ 'en la última semana' if week and week.current else 'esa semana' }}{% if selected %} para {{ selected }}{% endif %}.{% endif %}
             </div></div>
         {% endif %}
         </div>
 
         <div class="col-12 col-xl-7 d-flex flex-column pb-0" data-fit data-fit-fill id="newsSideCol">
-            {% if not selected %}
+            {% if not selected and tracking %}
+            {% set last = tracking_radars|selectattr('digest')|map(attribute='digest')|map(attribute='created_at')|max if tracking_radars|selectattr('digest')|list else none %}
+            <div class="card flex-grow-1 mb-0">
+                <div class="card-header bg-transparent py-1"><span class="fw-bold"><i class="bi bi-binoculars me-1"></i>Radar conjunto de seguimiento</span>
+                    <span class="small text-muted">· solo 5/5{% if last %} · {{ last|fecha }}{% endif %}</span></div>
+                <ul class="list-group list-group-flush small">
+                {% for r in tracking_radars %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <a href="/noticias?ticker={{ r.ticker }}" class="fw-bold text-decoration-none" title="{{ r.ticker }}">{{ r.ticker.split('.')[0] }}</a>
+                            <span class="text-muted">{% if r.digest %}{{ r.digest.created_at|fecha }}{% if not r.digest.joint %} · radar propio{% endif %}{% else %}sin consultar{% endif %}</span>
+                        </div>
+                        <div class="{{ '' if r.digest and r.digest.summary else 'text-muted' }}">{{ r.digest.summary if r.digest and r.digest.summary else 'Sin noticias 5/5.' }}</div>
+                    </li>
+                {% else %}<li class="list-group-item text-muted">Ninguna tesis en seguimiento.</li>{% endfor %}
+                </ul>
+            </div>
+            {% elif not selected %}
             {% set sm = summary or {} %}
             <div class="card flex-grow-1 mb-0">
                 <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-1">
-                    <span class="fw-bold text-nowrap"><i class="bi bi-journal-text me-1"></i>Resumen semanal de las tesis
+                    <span class="fw-bold text-nowrap"><i class="bi bi-journal-text me-1"></i>Resumen semanal de la cartera
                         {% if sm.created_at %}<span class="small text-muted fw-normal" title="Escrito el {{ sm.created_at[8:10] }}/{{ sm.created_at[5:7] }} a las {{ sm.created_at[11:16] }}">· {% if sm.week %}radar del {{ sm.week[8:10] }}/{{ sm.week[5:7] }} · {{ sm.news_count }} noticias{% else %}{{ sm.news_count }} noticias en {{ sm.window_days }} días{% endif %}</span>{% endif %}</span>
                     {% if summary_running %}<span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Generando…</span>
                     {% else %}<button class="btn btn-sm btn-outline-secondary py-0 text-nowrap" onclick="regenSummary(this)" title="Vuelve a resumir las noticias de esta semana del radar (una llamada a Gemini, sin búsqueda)"><i class="bi bi-arrow-repeat me-1"></i>Regenerar</button>{% endif %}
@@ -127,10 +188,12 @@
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between">
                         <a href="/tesis/{{ r.id }}" class="fw-bold text-decoration-none">{{ r.ticker }}</a>
-                        <span class="text-muted">{% if r.digest %}último {{ r.digest.created_at[:10] }}{% if r.digest.window_days %} ({{ r.digest.window_days }} días){% endif %}{% else %}sin consultar{% endif %}</span>
+                        <span class="text-muted">{% if r.digest %}último {{ r.digest.created_at|fecha }}{% if r.digest.window_days %} ({{ r.digest.window_days }} días){% endif %}{% else %}sin consultar{% endif %}</span>
                     </div>
                     <div class="text-muted">
-                        {% if r.due %}Pendiente: se consultará automáticamente{% else %}Próxima consulta: sábado {{ r.next_run.strftime('%d/%m/%Y') }}{% endif %}
+                        {% if not r.auto %}Tesis cerrada: sin radar automático
+                        {% elif not r.held %}En seguimiento: consulta conjunta de los sábados, solo noticias 5/5{% if not r.due and r.next_run %} (próxima: {{ r.next_run.strftime('%d/%m/%Y') }}){% endif %}
+                        {% elif r.due %}Pendiente: se consultará automáticamente{% else %}Próxima consulta: sábado {{ r.next_run.strftime('%d/%m/%Y') }}{% endif %}
                         {% if r.digest and r.digest.grounded == false %}<div class="st-red"><i class="bi bi-exclamation-octagon"></i> El último radar no llegó a buscar en internet</div>{% endif %}
                     </div>
                     {% if r.digest and r.digest.summary %}<div class="mt-1">{{ r.digest.summary }}</div>{% endif %}

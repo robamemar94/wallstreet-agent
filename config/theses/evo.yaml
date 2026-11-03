@@ -4,20 +4,28 @@
 # (junto al lado cualitativo de Brasil y Asia) y H12 a la valoración.
 # Umbrales: los del dashboard; donde el dashboard solo da una referencia verbal se usa la cifra explícita de la propia
 # tesis (6.5 «Qué cambiaría nuestra interpretación», 8.3 «Thesis breakers», 1.7 «Tesis central»). Ver comentarios.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en el dashboard, 1.4, 1.5, 2.4,
+# 2.6, 3.4, 3.5, 6.4, 7.3, 8.2, 8.3, 8.4, 8.5, 8.6, 9.1, 9.2 y 9.4): 10 KPIs que puntúan + LatAm (peso 0 mientras
+# Brasil esté cerrado) y caja neta como guardrail. Entran Live frente a Playtech (competidor, dato externo), conversión de
+# caja y múltiplo pagado en recompras; salen margen FCF y acciones (los recoge el FCF por acción). 5 kill switches
+# medibles + 1 por evento, comprobados con los datos de hoy. Valoración solo por múltiplos (P/FCF y EV/EBITDA), sin
+# precios. Copia anterior en config/theses/history/evo-20261029-132920.*
 # El documento completo está en config/theses/evo.md.
 ticker: EVO.ST
 title: Evolution AB · Tesis Maestra
-version: "v5.1 (framework v2.8)"
+version: "v5.1 (framework v2.8) · revisión 29/10/2026"
 reference_date: "2026-09-27"
-reference_price: 816
+reference_price: null
 source_document: data/theses/Evolution_Tesis_Maestra_v5.1_Framework_v2.8_KPIs_27-09-2026.pdf
 document: config/theses/evo.md
-verdict: INTACTA
+verdict: VIGILANCIA
 summary: >-
   Contenido diferencial → distribución amplia → utilización por jugadores → ingresos de alta contribución → FCF elevado
   → reinversión + recompras → FCF/share. Evolution puede seguir siendo un compounder aunque ya no crezca como en
   2021–2023 si el moat mantiene la economía del Live, RNG crece, Norteamérica compensa la madurez, Brasil no se convierte
-  en un agujero estructural y el FCF se transforma en FCF/share con recompras a precios razonables. Estado: WATCH / INTACT.
+  en un agujero estructural y el FCF se transforma en FCF/share con recompras a precios razonables. Estado (29/10/2026):
+  VIGILANCIA. Live vuelve a crecer en el 3T 2026 (+2,6%) con comparables fáciles, pero en 12 meses sigue en ~−2% y
+  crece ~11 pp menos que el Live de Playtech (H1 2026): la pérdida de cuota en Live es hoy la principal señal en contra.
 hypothesis: "Caso base: ~3–4% de crecimiento del FCF del negocio y ~1,5–2% anual de reducción de acciones → ~5–6% de crecimiento de FCF/share. No exige volver al 10–15%."
 hypotheses:
   H1: Live mantiene el moat
@@ -38,28 +46,37 @@ rules:
   - "La tesis se debilita cuando varios KPIs de la misma hipótesis se deterioran simultáneamente o cuando cambia la relación económica que sustentaba la hipótesis."
   - "La valoración se actualiza cuando cambia la trayectoria del FCF/acción, la reinversión, el número de acciones o el múltiplo terminal razonable; no por cualquier movimiento trimestral."
   - "No se convierte una ausencia de disclosure en una señal positiva o negativa; cuando el dato no permite precisión suficiente se marca como incertidumbre."
+  - "Una sola definición: ingresos y crecimientos reportados en euros (anotar el crecimiento a tipo constante del grupo, que en 2026 difiere varios puntos); margen = EBITDA ajustado; FCF por acción = (FCF TTM − SBC TTM) / acciones diluidas medias (el SBC de Evolution es pequeño: programas de warrants que pagan los empleados; por verificar)."
+  - "Asia y Europa son riesgos distintos: Asia = distribución ilegal, ciberataques y bloqueos de red (mercados no regulados); Europa = regulación y fiscalidad de los operadores (Reino Unido 40% de Remote Gaming Duty desde abril de 2026, límites en Países Bajos). No se compensan una con otra."
+  - "Valoración por múltiplos (8.6): P/FCF TTM barata <11x · razonable 11–15x · cara 15–20x · muy cara >20x; EV/EBITDA ajustado TTM barata <8x · razonable 8–12x · cara 12–16x · muy cara >16x. Referencias (aprox.): EV/EBITDA >40x en 2021, ~20x en 2023, 7–10x en 2025–2026; Playtech ~5–6x. Con crecimiento de un dígito bajo, el rango razonable es el de un generador de caja maduro, no el de 2021. La tesis no fija precios de compra ni pesos."
+  - "Estado: KS1 (Live) o KS2 (margen) → DEBILITADA; KS1 + KS3 (FCF por acción), o KS6 (regulación) en un mercado >10% de ingresos → ROTA."
 master_questions:
-  - "¿Siguen estabilizando Live y Europa? ¿Cuál es el efecto cuantificado de Brasil?"
-  - "¿Cuál es el impacto real de la MP brasileña desde el 6/10/2026 y su evolución jurídica/regulatoria?"
-  - "¿Cómo evoluciona Asia y qué evidencia hay sobre la redistribución ilegal/cyber?"
-  - "RNG: ¿se mantiene un crecimiento >7–9%?"
-  - "Norteamérica: ¿crecimiento y monetización de los nuevos estudios/estados?"
-  - "¿Cuántas acciones quedan tras la cancelación y las nuevas recompras? ¿A qué precio se recompra frente al valor intrínseco?"
-  - "FCF 2026 completo: ¿se normalizan el working capital y el capex?"
-  - "Competencia: ¿qué señales económicas hay frente a Pragmatic y Playtech?"
-  - "¿Cuánto cae LatAm en el Q4 con el estudio de Brasil cerrado y cuánto coste se recorta?"
+  - "¿Vuelve Live a crecer de forma sostenida cuando dejan de jugar los comparables fáciles (desde el 3T 2027), y recorta la distancia con el Live de Playtech y Pragmatic?"
+  - "¿Cuánto cae LatAm con el estudio de Brasil cerrado, cuánto coste se recorta y qué pasa con la MP 1.394 (ley, caducidad o reapertura)?"
+  - "Asia: ¿la vuelta al crecimiento es participación real y antipiratería, o divisa? ¿Cuántos trimestres seguidos ≥0%?"
+  - "Europa: ¿cuánto pesa la fiscalidad del Reino Unido (40%) y los límites de Países Bajos en el gasto de los operadores, y cuándo vuelve a crecer?"
+  - "RNG: ¿mantiene ≥8% con los nuevos estudios (Spinning Whale) o era el efecto de lanzamientos puntuales?"
+  - "Norteamérica: ¿qué estados nuevos abren iGaming (Maine 2027; Nueva York y Virginia, 2028 como pronto) y a qué ritmo escalan los estudios?"
+  - "¿A qué múltiplo del FCF por acción recompra, y cuánto baja el ritmo ahora que la caja cayó de 1.153 a 656 M€?"
+  - "¿Hay evidencia de pérdida de operadores, de share of wallet o de precio frente a Pragmatic, Playtech o estudios clonados?"
+  - "¿Los crupieres virtuales con IA abaratan el contenido de Evolution o el de sus competidores?"
 valuation:
-  question: "Base normalizada: FCF ~€1,10B, EUR/SEK ~11,2, ~183,1M acciones → ~67,3 SEK de FCF/acción; a 816 SEK ≈12,1x FCF y ≈8,2% FCF yield."
+  question: "Método principal: FCF por acción normalizado (P/FCF TTM); contraste con EV/EBITDA ajustado TTM. Hoy (29/10/2026, aprox.): ~11,7x P/FCF (FCF TTM ~€1,16B) y ~9,5x EV/EBITDA: razonable, en la parte baja. Rentabilidad con dividendo (~3,5%, aprox.); horizonte 10 años. Los escenarios son supuestos de sensibilidad, no predicciones."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF/share CAGR, format: pct}
-    - {key: multiple, label: Múltiplo terminal}
-    - {key: cagr_doc, label: CAGR 10a (tesis), format: pct}
-    - {key: note, label: Fuente}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: FCF/acción CAGR, format: pct}
+    - {key: multiple, label: Múltiplo terminal (P/FCF)}
+    - {key: cagr_doc, label: Rentabilidad anual 10a, format: pct}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 2, multiple: "15x", cagr_doc: 4, note: "«Si el FCF/share solo crece 2% y el múltiplo termina en 15x, el CAGR a 10 años cae hacia ~4%»"}
-    - {name: Base, fcf_ps_cagr: 5.5, multiple: "18x", cagr_doc: 10, note: "Matriz estructural (g 5,5%, terminal 18x); estimación central ~10% a 10 años"}
-    - {name: Bull, fcf_ps_cagr: 7.5, multiple: "22x", cagr_doc: 14, note: "«Si FCF/share crece 7,5% y el múltiplo alcanza 22x, el CAGR supera 14%»"}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: -2, multiple: "8x", cagr_doc: -2.3,
+       metrics: "Live estructuralmente negativo con pérdida de cuota, Brasil cerrado de forma permanente, más mercados europeos con límites y Asia vuelve a caer: margen hacia ~55%"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 2, multiple: "11x", cagr_doc: 4.9,
+       metrics: "Live plano, Europa sigue cayendo y las recompras solo compensan; el múltiplo no se recupera"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 5.5, multiple: "14x", cagr_doc: 10.8,
+       metrics: "Live +0–3%, RNG y Norteamérica ~10%, margen ~65–66%, recompras ~1,5–2% de las acciones al año"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 8, multiple: "17x", cagr_doc: 15.2,
+       metrics: "Live vuelve al 4–6% y recorta distancia con Playtech, nuevos estados en EE. UU. y Brasil reabre"}
 events:
   - date: "2026-07-17"
     type: earnings
@@ -79,117 +96,130 @@ events:
   - date: "2026-09-27"
     type: thesis
     impact: neutral
-    title: "Tesis Maestra v5.1 (framework v2.8) · precio de referencia 816 SEK"
-    body: "Estado WATCH / INTACT. Estimación central: ~14% CAGR precio a 5 años y ~10% a 10 años. «La tesis sigue intacta, pero debe ganarse trimestre a trimestre.»"
+    title: "Tesis Maestra v5.1 (framework v2.8) · estado WATCH / INTACT"
+    body: "Estimación central del modelo: ~14% anual a 5 años y ~10% a 10 años. «La tesis sigue intacta, pero debe ganarse trimestre a trimestre.»"
+  - date: "2026-10-29"
+    type: thesis
+    impact: negative
+    title: "Revisión de la tesis: VIGILANCIA por la cuota en Live, cuadro de mando con dato externo y valoración por múltiplos"
+    body: "Pasa a VIGILANCIA: Live vuelve a crecer en el 3T (+2,6%) con comparables fáciles, pero en 12 meses va ~−2% y en el 1S 2026 creció ~11 pp menos que el Live de Playtech (+8%). 10 KPIs que puntúan (Live, Live frente a Playtech, RNG, Norteamérica, Europa, Asia, margen EBITDA, conversión de caja, (FCF − SBC) por acción y múltiplo pagado en recompras), LatAm sin puntuar mientras Brasil esté cerrado y caja neta como guardrail. 5 kill switches medibles y 1 por evento. Matriz de riesgos (Asia y Europa por separado), catalizadores con fecha, opciones de futuro, escenario bajista severo y probabilidades; bandas P/FCF y EV/EBITDA sin precios."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 14
+  trim1_multiple: 19
+  trim2_multiple: 23
+  rationale: 'P/FCF. Antes cotizaba a 40-70x con hipercrecimiento; ahora crece ~7 % con riesgo regulatorio: justo ~14x; cortes juntos.'
 
 pillars:
   - key: live
     name: Live revenue growth
-    description: "H1 — Live mantiene el moat: estabilización y vuelta a crecimiento."
+    description: "H1 — Live mantiene el moat. Es el ~84% de los ingresos. En 12 meses sigue en ~−2% (4T 2025 −4,5%, 1T −3,1%, 2T −3,6%, 3T +2,6%): desde el 4T 2026 los comparables son fáciles, así que volver a caer sería grave."
     kpis:
-      - {key: live_growth, name: Live revenue growth, unit: "%", green_threshold: 0,
-         how_to_measure: "Crecimiento YoY del revenue de Live Casino (dato por segmento del informe trimestral)",
-         green_text: ">0% sostenido", amber_text: "Negativo puntual", red_text: "Deterioro si cae de forma persistente",
-         baseline: "Revenue del grupo -1,2% en Q2 2026; falta una recuperación sostenida de Live", frequency: Trimestral, source: Evolution,
-         is_kill_switch: true, kill_rule: "Live permanece estructuralmente negativo durante 2–3 años y pierde posición económica frente a competidores"}
+      - {key: live_growth, name: Live revenue growth, unit: "%", green_threshold: 3, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de los ingresos de Live del trimestre, en euros (informe trimestral, tabla por producto); anotar el crecimiento del grupo a tipo constante",
+         green_text: "≥3%", amber_text: "0–3%", red_text: "<0%",
+         baseline: "3T 2026 +2,6% (€443,0M); 12 meses ~−2,2%", frequency: Trimestral, source: Evolution (informe trimestral),
+         is_kill_switch: true, kill_rule: "KS1: Live <0% interanual en dos trimestres seguidos a partir del 4T 2026 (comparables fáciles) y más de 5 pp por debajo del Live de Playtech en ese semestre. Hoy: 3T +2,6% (no se cumple la primera parte)"}
+      - {key: live_vs_playtech, name: Live frente a Playtech Live, unit: "pp", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Crecimiento de Live de Evolution en el semestre menos crecimiento de Live de Playtech en el mismo semestre (resultados semestrales y anuales de Playtech, RNS). Mide cuota frente al principal competidor cotizado; Pragmatic Play es privada y no publica",
+         green_text: "≥0 pp (mantiene o gana cuota)", amber_text: "−5 a 0 pp", red_text: "<−5 pp: pierde cuota en su producto principal",
+         baseline: "1S 2026: Evolution ~−3,3% frente a Playtech +8% (regulados +12%) → ~−11 pp", frequency: Semestral, source: Evolution / Playtech (RNS)}
 
   - key: margin
     name: EBITDA margin
-    description: "H2 — El margen sigue siendo estructural: capacidad de conservar pricing/escala."
+    description: "H2 — El margen sigue siendo estructural. Guía FY2026 ~66%; 9M 2026 65,7% ajustado."
     kpis:
-      - {key: ebitda_margin, name: EBITDA margin, unit: "%", green_threshold: 60,
-         green_text: "≈≥60%", amber_text: "<60% puntual", red_text: "Caída persistente sin explicación",
-         baseline: "65,9% en Q2 2026 (65,6% en 1H)", frequency: Trimestral, source: Evolution,
-         is_kill_switch: true, kill_rule: "EBITDA margin cae de forma persistente por debajo de ~60–62% sin inversión claramente explicativa",
+      - {key: ebitda_margin, name: EBITDA margin (ajustado), unit: "%", green_threshold: 65, red_threshold: 62,
+         how_to_measure: "EBITDA ajustado / ingresos del trimestre (informe trimestral). Las observaciones anteriores al 3T 2026 son EBITDA sin ajustar",
+         green_text: "≥65%", amber_text: "62–65%", red_text: "<62%",
+         baseline: "3T 2026 65,8% (66,4%); guía FY2026 ~66%", frequency: Trimestral, source: Evolution,
+         is_kill_switch: true, kill_rule: "KS2: margen EBITDA ajustado <62% dos trimestres seguidos sin una inversión que lo explique. Hoy: 65,8% (no se cumple)",
          observations: [{period: Q2 2025, date: "2025-06-30", value: 65.9},
                         {period: Q2 2026, date: "2026-06-30", value: 65.9}]}
 
   - key: rng
     name: RNG revenue growth
-    description: "H3 — RNG vuelve a aportar crecimiento por encima del grupo."
+    description: "H3 — RNG vuelve a aportar crecimiento por encima del grupo (~16% de los ingresos)."
     kpis:
-      # Dashboard: «crecimiento alto de un dígito o superior»; 6.5: RNG >8% refuerza la tesis; 8.3: RNG que no crece es breaker
-      - {key: rng_growth, name: RNG revenue growth, unit: "%", green_threshold: 8, red_threshold: 0,
-         how_to_measure: "Crecimiento YoY del revenue de RNG/slots (dato por segmento)",
-         green_text: "Alto de un dígito o superior (>8% refuerza)", amber_text: "0–8%", red_text: "No crece",
-         frequency: Trimestral, source: Evolution,
-         is_kill_switch: true, kill_rule: "RNG no consigue crecer y no compensa el estancamiento de Live"}
+      - {key: rng_growth, name: RNG revenue growth, unit: "%", green_threshold: 8, red_threshold: 3,
+         how_to_measure: "Crecimiento interanual de los ingresos de RNG del trimestre, en euros (tabla por producto)",
+         green_text: "≥8%", amber_text: "3–8%", red_text: "<3%",
+         baseline: "4T 2025 +1,7%; 1T 2026 +8,1%; 2T +14,0%; 3T +10,1%", frequency: Trimestral, source: Evolution}
 
   - key: north_america
     name: NA revenue growth
-    description: "H4 — Norteamérica es runway real: crecimiento sostenido con expansión de contenido/studios."
+    description: "H4 — Norteamérica es runway real (~16% de los ingresos). Depende de que abran estados: hoy 7 con iGaming en marcha (Maine legalizado, lanzamiento previsto en 2027)."
     kpis:
-      # Dashboard: «un dígito alto mientras escala»; 6.5: Norteamérica >8% refuerza; 8.3: que deje de crecer es breaker
-      - {key: na_growth, name: NA revenue growth, unit: "%", green_threshold: 8, red_threshold: 0,
-         how_to_measure: "Crecimiento YoY del revenue de Norteamérica",
-         green_text: "Dígito alto (>8% refuerza)", amber_text: "0–8%", red_text: "Deja de crecer",
-         frequency: Trimestral, source: Evolution,
-         is_kill_switch: true, kill_rule: "Norteamérica deja de crecer y no sustituye la madurez de Europa/Asia"}
+      - {key: na_growth, name: NA revenue growth, unit: "%", green_threshold: 10, red_threshold: 5,
+         how_to_measure: "Crecimiento interanual de los ingresos de Norteamérica del trimestre (tabla por región, por IP del jugador)",
+         green_text: "≥10%", amber_text: "5–10%", red_text: "<5%",
+         baseline: "2T 2026 +9,5%; 3T +13,6% (máximo histórico)", frequency: Trimestral, source: Evolution}
 
-  # Geografías: Europa y Asia son ~3/4 del revenue (1.4). La tesis pide su «estabilización» (tabla «KPIs de producto y
-  # geografía», H6 y 6.5) sin fijar cifra: se interpreta como crecimiento ≥0%; por debajo, amarillo y el rojo es manual.
   - key: europe
     name: Europa revenue growth
-    description: "¿El mercado maduro se estabiliza? Europa y Asia explican ~3/4 del revenue: Norteamérica sola no compensa su debilidad."
+    description: "Riesgo regulatorio y fiscal de los operadores (Reino Unido, Países Bajos, Alemania). Europa es ~1/3 de los ingresos y la única región que sigue cayendo. Adelantado: anticipa la presión de los operadores sobre volumen y precio."
     kpis:
-      - {key: europe_growth, name: Europa revenue growth, unit: "%", green_threshold: 0,
-         how_to_measure: "Crecimiento YoY del revenue de Europa (dato por región del informe trimestral)",
-         green_text: "Se estabiliza (≥0%)", amber_text: "Sigue cayendo", red_text: "Caída persistente/estructural",
-         frequency: Trimestral, source: Evolution}
+      - {key: europe_growth, name: Europa revenue growth, unit: "%", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Crecimiento interanual de los ingresos de Europa del trimestre (tabla por región, por IP del jugador)",
+         green_text: "≥0% (se estabiliza)", amber_text: "−5% a 0%", red_text: "<−5%",
+         baseline: "2T 2026 −4,0%; 3T −4,7%", frequency: Trimestral, source: Evolution}
 
   - key: asia
     name: Asia revenue growth
-    description: "H6 — Asia se estabiliza: menor impacto de cybercrime/redistribución ilegal. Estabilización antes de exigir recuperación."
+    description: "H6 — Riesgo distinto al europeo: distribución ilegal, ciberataques y bloqueos de red en mercados no regulados. Estabilización antes de exigir recuperación."
     kpis:
-      - {key: asia_growth, name: Asia revenue growth, unit: "%", green_threshold: 0,
-         how_to_measure: "Crecimiento YoY del revenue de Asia",
-         green_text: "Se estabiliza (≥0%)", amber_text: "Sigue cayendo", red_text: "Sigue deteriorándose tras normalizar redistribución/cyber",
-         frequency: Trimestral, source: Evolution,
-         is_kill_switch: true, kill_rule: "Asia continúa deteriorándose aun después de normalizar los problemas de redistribución/cyber"}
+      - {key: asia_growth, name: Asia revenue growth, unit: "%", green_threshold: 0, red_threshold: -5,
+         how_to_measure: "Crecimiento interanual de los ingresos de Asia del trimestre (tabla por región, por IP del jugador); anotar el efecto divisa si lo dan",
+         green_text: "≥0% (se estabiliza)", amber_text: "−5% a 0%", red_text: "<−5%",
+         baseline: "2T 2026 −8,9%; 3T +1,6%", frequency: Trimestral, source: Evolution,
+         is_kill_switch: true, kill_rule: "KS4: Asia <−5% interanual dos trimestres seguidos después de haber vuelto a crecer (3T 2026 +1,6%): la piratería y los bloqueos no se han normalizado. Hoy: +1,6% (no se cumple)"}
 
   - key: latam
     name: LatAm revenue growth
-    description: "H5 — LatAm crece sin dependencia excesiva de Brasil. La tesis no fija umbral y Brasil distorsiona la cifra: semáforo manual."
+    weight: 0
+    description: "H5 — LatAm crece sin dependencia excesiva de Brasil. NO PUNTÚA mientras el estudio de Brasil esté cerrado (desde el 5/10/2026, MP 1.394): estaría en rojo por la prohibición, no por el negocio. Vuelve a puntuar cuando Brasil reabra o desde el 4T 2027 (comparable sin Brasil)."
     kpis:
-      - {key: latam_growth, name: LatAm revenue growth, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento YoY del revenue de LatAm y peso de Brasil",
-         green_text: "Crece diversificado", amber_text: "Crece concentrado en Brasil", red_text: "Cae por el efecto regulatorio de Brasil",
-         frequency: Trimestral, source: Evolution}
+      - {key: latam_growth, name: LatAm revenue growth, unit: "%", green_threshold: 10, red_threshold: 0,
+         how_to_measure: "Crecimiento interanual de los ingresos de LatAm del trimestre (tabla por región). Brasil es «bastante menos de la mitad» de LatAm (dirección, 3T 2026). Antes era un KPI cualitativo",
+         green_text: "≥10%", amber_text: "0–10%", red_text: "<0%",
+         baseline: "2T 2026 +26,3%; 3T +23,1%; desde el 4T 2026 sin Brasil", frequency: Trimestral, source: Evolution}
 
   - key: cash_conversion
-    name: FCF margin
-    description: "H8 — La caja se convierte bien: alta conversión con CapEx controlado. La tesis no fija un umbral: semáforo manual."
+    name: Conversión de caja
+    description: "H8 — La caja se convierte bien. Sustituye al margen FCF (siempre ~55–60%, no informaba): mide si el capital circulante (financiación a clientes) y el capex se comen el EBITDA."
     kpis:
-      - {key: fcf_margin, name: FCF margin, kind: qualitative, unit: "%",
-         how_to_measure: "FCF / revenue (autocompletado). La tesis valora con un FCF normalizado de ~€1,10B",
-         green_text: "Alto y estable", amber_text: "Baja por working capital/capex", red_text: "Deterioro estructural de la conversión",
-         auto_metric: fcf_margin}
+      - {key: cash_conversion, name: FCF / EBITDA ajustado (TTM), unit: "%", green_threshold: 80, red_threshold: 70,
+         how_to_measure: "FCF de los últimos 12 meses (flujo operativo − inversiones) / EBITDA ajustado de los últimos 12 meses (informes trimestrales)",
+         green_text: "≥80%", amber_text: "70–80%", red_text: "<70%",
+         baseline: "3T 2026: ~€1,16B / ~€1,38B ≈ 84% (aprox.)", frequency: Trimestral, source: Evolution (cálculo propio)}
 
   - key: fcf_share
     name: FCF/share growth
-    description: "H9 — Las recompras crean valor por acción: FCF/share debe crecer más que el FCF agregado. KPI financiero principal."
+    description: "H9 — Las recompras crean valor por acción: KPI financiero principal. Caso base ~5–6%."
     kpis:
-      # 1.7: el caso base necesita ~5–6%; 6.5: FCF/share >5% refuerza; 8.7: la amenaza es que se acerque a 0–2%
-      - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 5, red_threshold: 2,
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado); la tesis usa ~67,3 SEK normalizado",
-         green_text: ">5% (caso base 5–6%)", amber_text: "2–5%", red_text: "Se acerca a 0–2%",
-         auto_metric: fcf_per_share_cagr_3y,
-         is_kill_switch: true, kill_rule: "FCF/share estancado (0–2%) junto con Live débil y margen <60–62%: la contra-narrativa gana"}
+      - {key: fcf_per_share_growth, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 6, red_threshold: 2,
+         how_to_measure: "(FCF TTM − SBC TTM) / acciones diluidas medias frente a un año antes; cálculo propio con los informes trimestrales. Misma definición que el resto de tesis. La observación de Q2 2026 es el CAGR a 3 años autocompletado (definición anterior)",
+         green_text: "≥6% (caso base)", amber_text: "2–6%", red_text: "<2%",
+         baseline: "FCF TTM 3T 2026 ~€1,16B; ~183M acciones tras la cancelación", frequency: Trimestral, source: Evolution (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS3: (FCF − SBC) por acción TTM crece <2% en dos cierres anuales seguidos. Hoy: ~+10% (aprox.; no se cumple)"}
 
-  - key: shares
-    name: Shares outstanding
-    description: "H9 — Acciones ↓ y FCF/share ↑: el caso base asume ~1,5–2% de reducción anual."
+  - key: buybacks
+    name: Recompras
+    description: "H9/H12 — ¿Recompra por debajo del valor? Sustituye a «acciones en circulación» (la reducción ya está en el FCF por acción) y hace medible el breaker de recomprar caro."
     kpis:
-      - {key: shares_outstanding, name: Shares outstanding, unit: "% YoY", direction: lower, green_threshold: -1.5, red_threshold: 0,
-         how_to_measure: "Acciones diluidas YoY (autocompletado)",
-         green_text: "↓ ≥1,5% anual (caso base)", amber_text: "↓ menos de 1,5%", red_text: "Dilución",
-         baseline: "~183,1M acciones tras cancelar 16,17M el 22/09/2026", auto_metric: diluted_shares_yoy}
+      - {key: buyback_multiple, name: Múltiplo pagado en recompras, unit: "x FCF", direction: lower, green_threshold: 13, red_threshold: 16,
+         how_to_measure: "Precio medio de recompra del trimestre (importe / acciones recompradas) / FCF por acción TTM, en la misma divisa",
+         green_text: "≤13x", amber_text: "13–16x", red_text: ">16x",
+         baseline: "3T 2026: €823,9M por 11,8M acciones ≈ €70 / ~€6,3 de FCF por acción ≈ 11x (aprox.)", frequency: Trimestral, source: Evolution (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS5: recompras a más de 16x el FCF por acción en un año en que los ingresos crecen <3%. Hoy: ~11x (no se cumple)"}
 
   - key: balance
     name: Net cash / debt
-    description: "H10 — El balance permite flexibilidad: mantener caja neta / deuda controlada."
+    weight: 0
+    description: "H10 — Guardrail, no puntúa: el balance permite flexibilidad. La caja bajó de 1.153 a 656 M€ en el 3T por las recompras."
     kpis:
-      - {key: net_cash, name: Caja neta, unit: " M€", green_threshold: 0,
+      - {key: net_cash, name: Caja neta, unit: " M€", green_threshold: 0, red_threshold: -1400,
          how_to_measure: "Caja menos deuda financiera (M€, informe trimestral)",
-         green_text: "Caja neta", amber_text: "Deuda neta controlada", red_text: "Apalancamiento problemático",
-         baseline: "Liquidez relevante y deuda limitada a jun-2026; la recompra de septiembre consume una parte importante"}
+         green_text: "Caja neta", amber_text: "Deuda neta hasta ~1x EBITDA", red_text: "Deuda neta > ~1x EBITDA (>1.400 M€)",
+         baseline: "3T 2026: caja 656,4 M€, sin deuda relevante", frequency: Trimestral, source: Evolution}

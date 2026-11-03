@@ -21,6 +21,7 @@
     .thesis-card .small { font-size: .74rem; }
     /* cabecera: el título se recorta con «…» y el precio nunca se sale de la tarjeta */
     .thesis-card .min-w-0 { min-width: 0; }
+    .card.thesis-card.thesis-pending, [data-bs-theme="dark"] .card.thesis-card.thesis-pending { border: 2px solid var(--bs-warning) !important; box-shadow: 0 0 0 .2rem rgba(var(--bs-warning-rgb), .15) !important; }   /* resultados pendientes de revisar */
     .thesis-head-left { flex: 1 1 auto; overflow: hidden; }
     .thesis-price { flex: 0 0 auto; white-space: nowrap; font-size: .8rem; line-height: 1.25; }
     .thesis-logo { position: relative; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; background: #fff;
@@ -64,11 +65,14 @@
     </div>
 
     {% for n in notices %}
-    <a href="/tesis/{{ n.thesis_id }}{{ '' if n.type == 'portfolio_risk' else '#resultados' }}" class="alert {{ 'alert-danger' if n.type == 'portfolio_risk' else 'alert-primary' }} d-flex align-items-center gap-2 py-2 text-decoration-none">
+    <div class="alert {{ 'alert-danger' if n.type == 'portfolio_risk' else 'alert-primary' }} d-flex align-items-center gap-2 py-2">
+        <a href="/tesis/{{ n.thesis_id }}{{ '' if n.type == 'portfolio_risk' else '#resultados' }}" class="d-flex align-items-center gap-2 flex-grow-1 text-decoration-none text-reset">
         <i class="bi {{ {'new_results': 'bi-bell', 'review_ready': 'bi-check2-square', 'portfolio_risk': 'bi-exclamation-triangle', 'decision_missing': 'bi-journal-plus', 'decision_review': 'bi-journal-check'}.get(n.type, 'bi-bell') }}"></i>
         <span><strong>{{ n.ticker }}</strong>: {{ n.text }}</span>
         <span class="ms-auto small">{{ {'new_results': 'Analizar →', 'review_ready': 'Ver revisión →', 'portfolio_risk': 'Revisar tesis →', 'decision_missing': 'Anotar →', 'decision_review': 'Revisar →'}.get(n.type, 'Ver →') }}</span>
-    </a>
+        </a>
+        {% if n.type in ('new_results', 'review_ready') %}<button type="button" class="btn-close btn-sm ms-1" style="font-size: .6rem;" title="Quitar el aviso: la tarjeta sigue marcada hasta que revises los resultados" aria-label="Quitar el aviso" onclick="dismissThesisNotice(event, this, {{ n.thesis_id }}, '{{ n.type }}')"></button>{% endif %}
+    </div>
     {% endfor %}
     {% if uncovered %}
     <div class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Posiciones de más del 5% de tu cartera sin tesis:
@@ -93,7 +97,8 @@
         {% set t = c.thesis %}{% set ev = c.ev %}
         <div class="col-12 col-md-6 col-xl-4 col-xxl-3">
         <a href="/tesis/{{ t.id }}" class="text-decoration-none text-body">
-        <div class="card thesis-card h-100"><div class="card-body">
+        {% set pending = (c.new_results and not c.new_results.tracking) or c.review_ready %}
+        <div class="card thesis-card h-100{{ ' thesis-pending' if pending }}"><div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
                 <div class="d-flex gap-2 align-items-start min-w-0 thesis-head-left">
                     <div class="thesis-logo" title="Cambiar logo">
@@ -107,7 +112,7 @@
                         {{ verdict_badge(t.verdict) }}
                         {% if t.status == 'EN_REVISION' %}<span class="badge text-bg-warning">EN REVISIÓN</span>{% endif %}
                     </div>
-                    <div class="text-muted small text-truncate">{{ t.title }}{% if t.version %} · {{ t.version }}{% endif %}</div>
+                    <div class="text-muted small text-truncate" title="{{ t.title }}{% if t.version %} · {{ t.version }}{% endif %}">{{ t.title.split(' · ')[0] }}</div>
                 </div>
                 </div>
                 <div class="text-end thesis-price">
@@ -157,12 +162,13 @@
                 {% if c.position %}<span title="Peso en cartera · {{ format_euro(c.position.value_eur, 0) }} €"><i class="bi bi-briefcase me-1"></i><strong class="text-body">{{ num(c.position.weight, 1) }}%</strong>{% if c.position.pnl_pct is not none %} <span class="{{ 'text-success' if c.position.pnl_pct >= 0 else 'text-danger' }}">{{ num(c.position.pnl_pct, 1, sign=True) }}%</span>{% endif %}</span>
                 {% else %}<span title="No está en cartera"><i class="bi bi-briefcase me-1"></i>–</span>{% endif %}
                 {% set watch = ev.kill_switches|selectattr('state', 'equalto', 'watch')|list %}
-                <span title="Kill switches: {{ ev.kill_triggered|length }} disparados · {{ watch|length }} en vigilancia"><i class="bi bi-shield-check me-1"></i>{{ ev.kill_triggered|length }} · {{ watch|length }}</span>
-                {% if c.new_results %}<span class="badge {{ 'bg-secondary-subtle text-body-secondary border' if c.new_results.tracking else 'bg-info-subtle text-info-emphasis border border-info-subtle' }}" style="font-size: .74rem;" title="{{ c.new_results.text }}{{ ' · próximos: ' ~ c.next_earnings.strftime('%d/%m') if c.next_earnings }}"><i class="bi bi-clipboard-check me-1"></i>Resultados sin revisar</span>
+                <span title="Alarmas de salida (kill switches): {{ ev.kill_triggered|length }} disparadas · {{ watch|length }} en vigilancia"><i class="bi bi-shield-check me-1"></i>{{ ev.kill_triggered|length }} · {{ watch|length }}</span>
+                {% if c.new_results %}<span class="badge {{ 'bg-secondary-subtle text-body-secondary border' if c.new_results.tracking else 'text-bg-warning' }}" style="font-size: .74rem;" title="{{ c.new_results.text }}{{ ' · próximos: ' ~ c.next_earnings.strftime('%d/%m') if c.next_earnings }}"><i class="bi bi-exclamation-circle-fill me-1"></i>Sin revisar</span>
+                {% elif c.review_ready %}<span class="badge text-bg-warning" style="font-size: .74rem;" title="{{ c.review_ready.text }}"><i class="bi bi-check2-square me-1"></i>Revisión lista</span>
                 {% else %}<span title="Próximos resultados"><i class="bi bi-calendar-event me-1"></i>{{ earnings_when(c.next_earnings, c.days_to_earnings) }}</span>{% endif %}
                 {% set nitems = (c.news.digest['items'] if c.news.digest else []) or [] %}
                 {% if nitems %}{% set critical = nitems|selectattr('materiality', 'ge', 5)|list %}
-                <span class="{{ 'st-red' if critical else 'st-amber' }}" title="Radar {{ c.news.digest.created_at[8:10] }}/{{ c.news.digest.created_at[5:7] }}: {{ nitems|length }} noticia{{ 's' if nitems|length > 1 }} muy relevante{{ 's' if nitems|length > 1 }}{% if critical %} · {{ critical|length }} puede{{ 'n' if critical|length > 1 }} cambiar la tesis{% endif %}"><i class="bi bi-broadcast me-1"></i>{{ nitems|length }}</span>{% endif %}
+                <span class="{{ 'st-red' if critical else 'st-amber' }}" title="Radar de noticias {{ c.news.digest.created_at[8:10] }}/{{ c.news.digest.created_at[5:7] }}: {{ nitems|length }} noticia{{ 's' if nitems|length > 1 }} muy relevante{{ 's' if nitems|length > 1 }}{% if critical %} · {{ critical|length }} puede{{ 'n' if critical|length > 1 }} cambiar la tesis{% endif %}"><i class="bi bi-broadcast me-1"></i>{{ nitems|length }}</span>{% endif %}
             </div>
 
         </div></div>

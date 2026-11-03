@@ -125,6 +125,15 @@ Las inversiones pueden aumentar capacidad, calidad y potencial de monetización.
 
 Parking, restauración, retail, publicidad, lounges y carga permiten incrementar el ingreso por pasajero.
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Opciones de futuro (no se pagan en la valoración) y cómo se siguen:
+> 
+> | Opción | Cómo se sigue |
+> |---|---|
+> | OMA Carga | Línea de carga del informe trimestral |
+> | Rutas a Europa desde Monterrey | Reparto internacional del tráfico mensual de Monterrey |
+> | Áreas comerciales nuevas del MDP | Ingreso comercial por pasajero desde 2028 |
+> | Hoteles y servicios industriales | Líneas de diversificación del informe trimestral |
+
 ## 1.5 Tesis causal
 
 La tesis completa puede expresarse como:
@@ -474,6 +483,14 @@ La contra-narrativa gana plausibilidad si:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Kill switches medibles:
+> 
+> 1. **Tráfico:** pasajeros totales de 12 meses <0% interanual en dos cierres trimestrales seguidos, con Monterrey también <0%.
+> 2. **FCF por ADS:** CAGR a 3 años <2% al cierre de 2028 con CAPEX/EBITDA >40%: el CAPEX del MDP no llega al accionista.
+> 3. **Moat / regulación:** margen EBITDA ajustado de 12 meses <68% (recorte de tarifas, subida del derecho de concesión o pérdida de poder de precio).
+> 
+> El ROIC incremental deja de ser kill switch hasta tener 3 años de datos (FY2027–FY2029).
+
 # 7. Hipótesis, KPIs y contra-tesis
 
 ## H1 — El tráfico de OMA puede crecer estructuralmente
@@ -633,6 +650,22 @@ La regla sigue siendo:
 
 > **si una métrica no cambia comprensión, hipótesis, valoración o seguimiento, se elimina.**
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Cuadro de mando vigente: 9 KPIs, 3 de ellos adelantados.
+> 
+> | KPI | Por qué | Verde / rojo | Tipo |
+> |---|---|---|---|
+> | Pasajeros totales (3 meses móviles) | Unidad económica (H1) | ≥2% / <0% | Adelantado · **kill switch** (con Monterrey) |
+> | Capacidad de Viva + Volaris | Adelanta el tráfico; recoge los aviones en tierra | ≥3% / <0% dos meses | Adelantado |
+> | Monterrey (3 meses móviles) | Activo clave (H2) | ≥2% / <0% | Adelantado |
+> | Ingreso comercial por pasajero | Monetización no regulada (H3) | ≥4% / <0% | Resultado |
+> | Margen EBITDA ajustado | Moat (H4) | ≥72% / <68% | **Kill switch** |
+> | FCF por ADS (CAGR 3 años) | Llega al accionista (H5) | ≥6% / <4% | **Kill switch** |
+> | CAPEX / EBITDA (12 meses) | Intensidad del MDP (H6) | ≤40% / >50% | Resultado |
+> | ROIC incremental | ¿Crea valor el CAPEX? (H6) | >13,5% / ≤10,5% (WACC) | Resultado (anual desde FY2027) |
+> | Deuda neta / EBITDA | Guardrail | ≤1,5x / >2,5x | Sin puntuar |
+> 
+> Salen: acciones en circulación (lo recoge el FCF por ADS), regulación (matriz de riesgos y pregunta maestra) y ejecución del MDP (la sustituye CAPEX/EBITDA). El umbral de monetización sube del 1% al 4% y pasa a medir solo la parte comercial: con tarifas indexadas a una inflación de ~4%, un +1% nominal era una caída real.
+
 # 8. Riesgos, incertidumbres y valoración
 
 ## 8.1 Incertidumbres principales
@@ -700,6 +733,20 @@ Algunas son simplemente incertidumbres de valoración.
 **Impacto:** material si aumenta de forma estructural.
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Matriz de riesgos: probabilidad, impacto, señal de alarma y dónde se vigila. Completa la lista con los riesgos que faltaban.
+> 
+> | Riesgo | Prob. | Impacto | Señal de alarma | Dónde se vigila |
+> |---|---|---|---|---|
+> | **Regulación / concesión** (tarifas máximas, reconocimiento del CAPEX, derecho de concesión) | Baja | Alto | Recorte de tarifa máxima o subida del derecho de concesión | KPI *Margen EBITDA* (kill switch); pregunta maestra |
+> | **Concentración en Viva Aerobus** (~50% del tráfico) | Media | Alto | Capacidad de Viva <0% dos meses; cambios de flota o de bases | KPI *Capacidad*; pregunta maestra |
+> | **Motores Pratt & Whitney (GTF)**: aviones de Viva y Volaris en tierra | Alta | Medio | Más aviones en tierra o retrasos en las reparaciones | KPI *Capacidad*; pregunta maestra |
+> | **Relación aérea con EE. UU.** (categoría FAA, rutas, bilateral) | Baja-media | Medio | Rebaja de categoría o vetos de rutas | Radar; pregunta maestra |
+> | **Nearshoring / T-MEC** | Media | Medio | Monterrey nacional negativo varios meses; revisión del T-MEC desfavorable | KPI *Monterrey*; radar |
+> | **Tipo de cambio** | Media | Bajo-medio | Movimientos del MXN/USD >15% | Radar |
+> | **Política mexicana** (elecciones de junio de 2027, reformas fiscales o de concesiones) | Media | Medio | Propuestas que toquen concesiones o tarifas | Radar |
+> | **CAPEX sin retorno** (MDP 2026–2030) | Media | Alto | CAPEX/EBITDA >50%; ROIC incremental ≤WACC | KPIs *CAPEX/EBITDA* y *ROIC incremental* |
+> | **Dividendo y deuda** | Baja | Medio | Deuda neta/EBITDA >2x o recorte del dividendo | Guardrail; pregunta maestra |
 
 ## 8.3 Calidad frente a valoración
 
@@ -771,6 +818,26 @@ La valoración debe actualizarse cuando cambien:
 
 ---
 
+> **Actualización 29/10/2026 · revisión de la tesis.** Escenarios con probabilidad (se añade un bajista severo; el múltiplo terminal es P/FCF) y valoración por múltiplos.
+> 
+> | Escenario | Prob. | FCF/ADS CAGR | Múltiplo terminal (P/FCF) |
+> |---|---|---|---|
+> | Bajista severo (recorte de tarifas o del reconocimiento del CAPEX, tráfico estructuralmente negativo) | 10% | 1% | 12x |
+> | Bear | 25% | 4% | 16x |
+> | Base | 45% | 7% | 20x |
+> | Bull | 20% | 9% | 22x |
+> 
+> **Cuándo está barata o cara:**
+> 
+> | Zona | EV/EBITDA | PER |
+> |---|---|---|
+> | Barata | <8x | <13x |
+> | Razonable | 8–11x | 13–17x |
+> | Cara | 11–13x | 17–20x |
+> | Muy cara | >13x | >20x |
+> 
+> A 29/10/2026 cotiza en torno a **15x PER** y **~10x EV/EBITDA** (estimado): razonable.
+
 ## 8.6 Retorno
 
 El análisis debe separar:
@@ -832,6 +899,19 @@ Pero tampoco debemos asumir que todo el CAPEX futuro creará valor.
 ¿El cambio modifica el FCF/ADS futuro o el múltiplo razonable?
 
 ---
+
+> **Actualización 29/10/2026 · revisión de la tesis.** Catalizadores con fecha:
+> 
+> | Cuándo | Qué | Qué mirar |
+> |---|---|---|
+> | Día 5–7 de cada mes | Tráfico mensual | Pasajeros y Monterrey a 3 meses móviles |
+> | Pendiente | Call del 3T 2026 | Revisión de resultados del trimestre |
+> | ~Finales de noviembre 2026 | Segundo tramo del dividendo | Cobertura con FCF |
+> | ~22/02/2027 | Resultados del 4T 2026 y guía 2027 (tráfico y CAPEX) | CAPEX/EBITDA; guía de tráfico |
+> | ~Abril 2027 | Ajuste anual de tarifas | Cumplimiento de las tarifas máximas |
+> | Junio 2027 | Elecciones intermedias en México | Propuestas sobre concesiones |
+> | Junio–julio 2027 | Base de comparación difícil por el Mundial 2026 | No leer como deterioro |
+> | 2030 | Negociación del MDP 2031–2035 | Tarifas y reconocimiento del CAPEX |
 
 # Flujo de actualización
 

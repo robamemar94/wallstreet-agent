@@ -20,7 +20,7 @@ from tools.search_tool import generate_15y_financials_json, generate_fair_pe_jso
 from app.application.services import base_valuation_service, portfolio_roles_service
 from app.application.services.thesis_service import quote_unit_factor
 
-from app.infrastructure.db.models import DBTask
+from app.infrastructure.db.models import DBTask, DBThesis
 from utils.llm_usage import track_usage, month_search_queries
 
 logger = logging.getLogger(__name__)
@@ -840,10 +840,12 @@ async def get_generate_status(
 
 @router.get("/search_suggestions")
 async def search_suggestions(
-    asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository)
+    asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository),
+    db: Session = Depends(get_db),
 ):
-    """Retorna sugerencias de búsqueda (ticker + nombre) para el autocompletado."""
-    return asset_repo.get_all_companies()
+    """Retorna sugerencias de búsqueda (ticker + nombre; `thesis_id` si tiene tesis) para el autocompletado."""
+    theses = {t: i for i, t in db.query(DBThesis.id, DBThesis.ticker).all()}
+    return [{**c, "thesis_id": theses.get(c["ticker"])} for c in asset_repo.get_all_companies()]
 
 @router.get("/recent_searches")
 async def get_recent_searches(

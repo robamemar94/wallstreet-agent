@@ -22,6 +22,13 @@ Todas las notificaciones de la campana, en una lista por días.
 - Cada aviso dice si sigue **vigente**: desde cuándo y, al pasar el ratón, hasta cuándo (`VIGENTE_RULE`).
 - Selector Vigentes / Sin leer / Todo (de serie, Vigentes).
 - En Comprar, Precio y Otros, una línea por empresa: la última, y «×N» despliega las anteriores (`group_by_company`).
+- **Resultados pendientes de revisar** (`new_results`, `review_ready`): la ✕ también está en los banners de Tesis y de la
+  ficha de la tesis (`/api/theses/{id}/notices/dismiss`, misma clave del Centro: `notice_service.thesis_notice_key`, con
+  la fecha de los resultados o el id de la revisión como `ref`: los del trimestre siguiente vuelven a avisar).
+  Quitarlo lo quita en todas partes (Centro, Avisos, campana, globo de Tesis), pero la marca se queda hasta revisarlos:
+  borde ámbar e insignia en la tarjeta de Tesis («Sin revisar» / «Revisión lista»), pestaña Resultados de la tesis, y
+  cabecera y pestaña «Tesis» de la ficha de la empresa (`thesis_review_service.results_notices`). Las tesis en
+  seguimiento (sin acciones) se marcan en gris.
 
 ## Al abrirse
 Recalcula en segundo plano los avisos del Centro y de la Watchlist (sin IA).
@@ -30,3 +37,7 @@ Recalcula en segundo plano los avisos del Centro y de la Watchlist (sin IA).
 Hay que darlo de alta en tres sitios:
 - `KIND_LABEL`, `FILTER_OF_TYPE` y `VIGENTE_RULE` (`notification_service`);
 - `NOTICE_TAG` (`_notices.html`).
+- Los del plan de salida (`exit_trigger`, `exit_review` y `exit_near`, a ≤ 10 % del próximo corte, en Tu cartera; `exit_countdown` en Otros): ver «Plan de salida» en
+  `app/CLAUDE.md`.
+- Los de las lecciones (`lesson_averaging`; `lessons_alerts_service`): ver `app/CLAUDE.md`. Solo salen en
+  «Otros» (apagado de serie): no van a la Bandeja y no suman en la campana ni en los globos (`MUTE_ATTENTION`).

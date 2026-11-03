@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.application.services import agenda_service, base_valuation_service, cache_warmer, market_cache, thesis_review_service
+from app.application.services import agenda_service, base_valuation_service, cache_warmer, exit_plan_service, market_cache, thesis_review_service
 from app.application.services.portfolio_service import PortfolioService
 from app.application.services.thesis_service import (
     fetch_ttm_fcf_per_share, live_valuation,
@@ -102,6 +102,7 @@ def positions_tracking(repo: SqlAlchemyThesisRepository, asset_repo: SqlAlchemyA
             "fwd_pe": ((market_cache.peek("portfolio_raw", t) or {}).get("metrics") or {}).get("forward_pe"),
             "cagr": cagr, "cagr_src": cagr_src, "cagr_flag": cagr_flag, "cagr_anchor": (bval or {}).get("anchor") if (bval and (bval["anchor"] or {}).get("state") == "active") else None,
             "next": results_calendar.next_results(t, company, *(lambda i: (i.get("next"), i.get("next_time")))(_earnings_info(t))),
+            "exit": exit_plan_service.fresh_summary(data),   # último plan de salida guardado, si es reciente
         })
     rows.sort(key=lambda r: -(r["position"] or {}).get("weight", -1))
     today = datetime.date.today()

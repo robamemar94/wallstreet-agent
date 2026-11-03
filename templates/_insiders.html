@@ -45,7 +45,7 @@
     title="Compras y ventas en bolsa de los directivos (sin acciones de sueldo, regalos ni opciones). Lo de los últimos {{ r.recent_days if r else 90 }} días, con su precio medio frente al de hoy. Ventas a vigilar: alguien vende el 25 % o más de lo que ya tenía, fuera de un plan y sin ser lo que cobra en acciones; rutinarias: sobre todo periódicas, lo que cobran en acciones o pequeñas. Yahoo solo da directivos de EE. UU. y Canadá.{{ ' Pulsa para verlo por directivo y operación.' if has }}">
     <span class="sig-dot"></span><span class="sig-name">Directivos</span>
     <span class="sig-word"{% if r %} title="{{ WORD[r.verdict] }}"{% endif %}>{% if not available %}Sin datos{% elif not r %}Quietos{% else %}{{ SHORT[r.verdict] }}{% endif %}</span>
-    <span class="sig-detail sig-wrap"{% if r %} title="{{ reading(r)|striptags|trim|replace('\n', ' ') }}"{% endif %}>{% if not available %}Yahoo no los da para esta empresa{% elif not r %}sin compras ni ventas en 12 meses{% else %}{{ reading_short(r) }}{% endif %}</span>
+    <span class="sig-detail"{% if r %} title="{{ reading(r)|striptags|trim|replace('\n', ' ') }}"{% endif %}>{% if not available %}Yahoo no los da para esta empresa{% elif not r %}sin compras ni ventas en 12 meses{% else %}{{ reading_short(r) }}{% endif %}</span>
     {% if has %}<i class="bi bi-chevron-right sig-go"></i>{% endif %}
 {% if has %}</a>{% else %}</div>{% endif %}
 {# acciones en circulación: la conclusión y, a la vista, las tres ventanas (1, 3 y 5 años) y su evolución #}

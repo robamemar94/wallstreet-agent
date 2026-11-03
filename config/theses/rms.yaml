@@ -5,12 +5,18 @@
 # ~40%, H6 FCF/share base ~8,5% y refutación <5–6%, 6.3 crecimiento <5%). Donde solo hay semáforo sin cifra (Leather
 # Goods, pricing/volumen, ROIC, geografías) el KPI es cualitativo con semáforo MANUAL según la hipótesis y su refutación.
 # Hermès publica cuentas semestrales (ingresos trimestrales): margen y FCF se registran por semestre.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en 2.3, 2.6, 2.7, 3.1, 3.3, 4.2,
+# 6.1, 6.3, 6.4, 6.7, 6.10, 7.1, 7.2, 7.3 y 7.4): 10 KPIs, todos numéricos, con 3 de fuente externa (prima de reventa
+# Birkin/Kelly, mercado de lujo Bain-Altagamma y Hermès frente a la mediana de pares). Salen pricing (a preguntas
+# maestras: orgánico frente a la subida de precios) y los semáforos manuales. 6 kill switches comprobados con los datos
+# de hoy. Valoración solo por múltiplos (PER adelantado y P/(FCF − SBC)), sin precios. Copia anterior en
+# config/theses/history/rms-20261029-132904.*
 # El documento completo está en config/theses/rms.md.
 ticker: RMS.PA
 title: Hermès International · Tesis Maestra
-version: "v2.6"
+version: "v2.6 · revisión 29/10/2026"
 reference_date: "2026-09-28"
-reference_price: 1354
+reference_price: null
 source_document: data/theses/Hermes_Tesis_Maestra_v2.6_updated.md
 document: config/theses/rms.md
 verdict: INTACTA
@@ -18,7 +24,8 @@ summary: >-
   Marca extraordinariamente deseada + oferta deliberadamente limitada + artesanía difícil de escalar + distribución
   controlada + cultura familiar de largo plazo. La demanda crece más rápido que la capacidad → pricing power → margen ~41%
   → FCF → reinversión en talleres. La cuestión no es si el negocio es bueno, sino si puede sostener ~8–9% de crecimiento
-  del FCF/acción durante años y si el precio permite capturar una rentabilidad suficiente. Estado: INTACT — WATCH valoración.
+  del FCF/acción durante años y si la valoración permite capturar una rentabilidad suficiente. Estado: INTACTA — vigilancia en crecimiento
+  (3T 2026: +4,3% el grupo, +10,8% marroquinería, 0% Asia ex-Japón) y en Asia.
 hypothesis: "Si Hermès consigue aumentar capacidad sin destruir exclusividad, puede mantener ~8–9% de crecimiento de FCF por acción a largo plazo; la inversión depende menos de la expansión del múltiplo que de mantener esa economía otra década."
 hypotheses:
   H1: "La marca conserva su poder de pricing (🟢)"
@@ -39,31 +46,38 @@ rules:
   - "No asumir automáticamente que todos los ajustes no-GAAP son económicos: distinguir beneficio, CFO, capex y FCF."
   - "Controles financieros (fuera del cuadro de mando, revisar cuando puedan afectar a la tesis): net cash (resiliencia), shares outstanding (dilución/recompras) y capex/capacidad (que los talleres nuevos generen crecimiento y retornos)."
   - "El KPI detecta → las métricas auxiliares explican: ventas y número de empleados, talleres, tiendas, capex por taller, mix geográfico detallado, FCF total y working capital se consultan solo para diagnosticar un cambio."
+  - "Precio frente a volumen: comparar el orgánico con la subida media de precios del año (2026 ~5–6%; 2027 se habla de 4–5%). Si el grupo crece por debajo de la subida de precio, el volumen cae: aceptable si es prêt-à-porter/relojes; alarma si llega a marroquinería."
+  - "Una sola definición de FCF: FCF ajustado de Hermès (CFO − capex − pagos por arrendamientos) menos SBC (~€130M al año, ~3% del FCF: pequeño pero se resta, como en el resto de tesis). Hermès publica cuentas semestrales: margen, FCF y ROIC son semestrales/anuales; ventas, trimestrales."
+  - "Valoración por múltiplos (6.4): PER a 12 meses vista barata <24x · razonable 24–32x · cara 32–42x · muy cara >42x; P/(FCF − SBC) TTM barata <28x · razonable 28–36x · cara 36–46x · muy cara >46x. El PER de 2016–2025 (~36–67x al cierre de año, mediana ~46x; aprox., cálculo propio) pagaba crecimientos de doble dígito; con 5–8% se acerca a los pares de calidad (Brunello, Ferrari ~40x; LVMH, Moncler ~22–24x; aprox.). La tesis no fija precios de compra ni pesos."
+  - "Estado: KS1, KS2, KS3, KS4 o KS5 → DEBILITADA; dos a la vez o KS6 → ROTA."
 master_questions:
-  - "¿Ha cambiado la trayectoria del crecimiento?"
-  - "¿Ha cambiado el moat?"
-  - "¿La reinversión está generando buenos retornos?"
-  - "¿Ha cambiado la calidad financiera?"
-  - "¿Alguna hipótesis crítica se ha debilitado?"
-  - "¿Qué evidencia favorece a Bull?"
-  - "¿Qué evidencia favorece a Bear?"
-  - "¿Tenemos que modificar la valoración?"
-  - "¿Es la caída del crecimiento del FCF/acción (<5%) un efecto temporal de divisas/capex o un deterioro estructural de la conversión de caja?"
+  - "¿Cuánto del orgánico es precio (~5–6% en 2026) y cuánto volumen? Si el grupo crece por debajo de la subida de precio, ¿es solo prêt-à-porter y relojes o empieza en marroquinería?"
+  - "¿Mantiene Hermès su ventaja de crecimiento frente a LVMH Moda y Marroquinería, Kering, Moncler y Brunello cuando el sector se recupere?"
+  - "¿Sigue la prima de reventa de Birkin y Kelly por encima de ~1,4x, también en tallas grandes (Birkin 35 ya se vende a veces por debajo de retail)?"
+  - "¿Se estabiliza Asia ex-Japón (Gran China) y cuánto pesa el impuesto chino del 20% a las compras de lujo en el extranjero?"
+  - "¿Aguanta América (aranceles trasladados al precio) cuando se normalice tras años de +15%?"
+  - "¿Los talleres nuevos (capacidad de marroquinería +6–7% al año) se venden enteros sin acortar las listas de espera?"
+  - "¿Cae el FCF por acción por inversión deliberada (capex ~7% de las ventas) o por peor economía (margen, circulante)?"
   - "¿Es la caída de prêt-à-porter, relojes y joyería un efecto de China y de la base comparable o una pérdida de deseabilidad fuera de marroquinería?"
+  - "¿Mantiene la familia el control (H51, Émile Hermès SARL) y la disciplina de capital; cómo se prepara la sucesión de Axel Dumas?"
+  - "¿El problema es ruido, viento en contra, algo material o rompe la tesis? ¿Qué dato lo resolvería?"
 valuation:
-  question: "FCF normalizado H1 2026 × 2 ≈ €4.364M / ~105,6M acciones ≈ €41,3 de FCF/acción; caja neta ≈ €122/acción (la tesis la suma al valor terminal, el recálculo vivo no). Valor justo base ≈ €1.700 (WACC 8,5%)."
+  question: "Método principal: PER a 12 meses vista, con P/(FCF − SBC) de contraste. Escenarios a 10 años desde ~29,5x el BPA de los últimos 12 meses (oct-2026); rentabilidad = crecimiento del BPA + cambio del múltiplo + dividendo (~1,4%). Los escenarios son sensibilidades, no predicciones."
   columns:
     - {key: name, label: Escenario}
-    - {key: fcf_ps_cagr, label: FCF CAGR, format: pct}
-    - {key: wacc, label: WACC}
-    - {key: multiple, label: Múltiplo terminal}
-    - {key: price, label: Precio 2036, format: usd}
-    - {key: fair_value, label: Valor justo hoy, format: usd}
-    - {key: cagr_doc, label: CAGR 10a (tesis), format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: fcf_ps_cagr, label: BPA/FCF por acción CAGR, format: pct}
+    - {key: multiple, label: PER terminal}
+    - {key: cagr_doc, label: Rentabilidad anual aprox., format: pct}
   scenarios:
-    - {name: Bear, fcf_ps_cagr: 5, wacc: "9%", multiple: "20x", price: 1470, fair_value: 960, cagr_doc: 0.8}
-    - {name: Base, fcf_ps_cagr: 8.5, wacc: "8,5%", multiple: "30x", price: 2925, fair_value: 1700, cagr_doc: 8.0}
-    - {name: Bull, fcf_ps_cagr: 10.5, wacc: "8%", multiple: "35x", price: 4050, fair_value: 2345, cagr_doc: 11.6}
+    - {name: Bajista severo, prob: 10, fcf_ps_cagr: 2, multiple: "18x", cagr_doc: -1.4,
+       metrics: "Se pierde la escasez: prima de reventa <1,15x, marroquinería <6%, margen hacia 35% y el múltiplo baja al de un grupo de lujo normal"}
+    - {name: Bear, prob: 25, fcf_ps_cagr: 5, multiple: "22x", cagr_doc: 3.5,
+       metrics: "Crecimiento de 4–6% (precio sin volumen fuera de marroquinería), margen ~40%, múltiplo de LVMH"}
+    - {name: Base, prob: 45, fcf_ps_cagr: 8, multiple: "28x", cagr_doc: 8.9,
+       metrics: "Capacidad +6–7% y precio +4–5%: orgánico ~8%, margen ~40% (sin expansión), múltiplo algo por debajo del actual"}
+    - {name: Bull, prob: 20, fcf_ps_cagr: 11, multiple: "35x", cagr_doc: 14.1,
+       metrics: "China y aspiracionales vuelven: orgánico de doble dígito con margen estable; el múltiplo sigue por debajo de su media de 2016–2025"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -74,83 +88,109 @@ events:
     type: thesis
     impact: neutral
     title: "Tesis Maestra v2.6 · estado INTACT — WATCH valoración"
-    body: "A ~€1.354 el escenario base (8,5% FCF CAGR, 30x) da ~8% de CAGR de precio a 10 años más dividendos: razonable para un negocio excepcional, no una ganga. Preocupa: desaceleración, Asia ex-Japón, capacidad vs exclusividad, valoración y sucesión. Próximo evento: Q3 2026 el 22/10/2026."
+    body: "El escenario base (8,5% FCF CAGR, 30x) da ~8% anual a 10 años más dividendos: razonable para un negocio excepcional, no una ganga. Preocupa: desaceleración, Asia ex-Japón, capacidad vs exclusividad, valoración y sucesión. Próximo evento: Q3 2026 el 22/10/2026."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: escasez medida en la reventa, Hermès frente a pares y valoración por múltiplos"
+    body: "Sigue INTACTA con vigilancia en crecimiento y Asia. 10 KPIs numéricos (3 de fuente externa: prima de reventa Birkin/Kelly, mercado de lujo Bain-Altagamma, Hermès frente a la mediana de pares); marroquinería como motor medible y kill switch; (FCF − SBC) por acción; ROIC incremental. 6 kill switches comprobados con los datos de hoy; matriz de riesgos (China e impuesto del 20%, aspiracionales, escasez, precio sin volumen, aranceles, turismo y yen, sucesión); catalizadores; bandas de PER y P/(FCF − SBC) sin precios; 4 escenarios con probabilidad (~7,5% anual ponderado). Ver los bloques «Actualización» de 2.3, 2.6, 2.7, 3.1, 3.3, 4.2, 6.1, 6.3, 6.4, 6.7, 6.10 y 7.1–7.4."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 36
+  trim1_multiple: 45
+  trim2_multiple: 53
+  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~42x, máximo ~49x. Crece ~9 %, menos que su historia (>15 %): justo bajo la mediana; negocio muy estable, cortes juntos.'
 
 pillars:
   - key: organic
     name: Organic revenue growth
-    description: "KPI 1 · H1/H2 — ¿Sigue creciendo la demanda? Se necesitan ~8–9% para el caso base; la contra-narrativa es 4–6%."
+    description: "KPI 1 · H1/H2 — ¿Sigue creciendo la demanda? El caso base necesita ~8%; la contra-narrativa es 4–6%. Comparar siempre con la subida de precios del año (~5–6% en 2026)."
     kpis:
-      - {key: organic_growth, name: Organic revenue growth, unit: "%", green_threshold: 8, red_threshold: 5,
-         how_to_measure: "Crecimiento de ingresos a tipos de cambio constantes (trimestral)",
-         green_text: "≥8% (ritmo del caso base)", amber_text: "5–8%", red_text: "<5% persistente (6.3)",
-         baseline: "2025 +8,9%; H1 2026 +6,1%", frequency: Trimestral, source: Hermès,
-         is_kill_switch: true, kill_rule: "6.3: crecimiento <5% de forma persistente junto con otras señales de deterioro",
+      - {key: organic_growth, name: Organic revenue growth, unit: "%", green_threshold: 7, red_threshold: 4,
+         how_to_measure: "Crecimiento de ingresos del grupo a tipos de cambio constantes del periodo publicado (trimestre o semestre); el kill switch usa los últimos 12 meses",
+         green_text: "≥7% (cerca del caso base)", amber_text: "4–7% (crece con el precio, poco volumen)", red_text: "<4% (por debajo de la subida de precios)",
+         baseline: "2025 +8,9%; H1 2026 +6,1%", frequency: Trimestral, source: Hermès (ventas trimestrales),
+         is_kill_switch: true, kill_rule: "KS1: orgánico del grupo de los últimos 12 meses <4% en dos cierres semestrales seguidos con la ventaja frente a la mediana de pares <+2 pp: pierde la prima de crecimiento (hoy ~6% TTM, aprox., y +4,8 pp: no se cumple)",
          observations: [{period: FY2025, date: "2025-12-31", value: 8.9},
                         {period: H1 2026, date: "2026-06-30", value: 6.1}]}
 
   - key: leather
     name: Leather Goods growth
-    description: "KPI 2 · H3 — ¿Sigue funcionando el principal motor? Refutación: desaceleración estructural respecto al grupo durante varios años."
+    description: "KPI 2 · H2/H3/H4 — El motor y la prueba de la escasez: si la marroquinería crece por encima de la capacidad (+6–7% al año), la demanda sigue superando a la oferta."
     kpis:
-      - {key: leather_goods, name: Leather Goods growth, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento de Marroquinería y Sillería frente al del grupo, con capacidad de talleres",
-         green_text: "Crece en línea o por encima del grupo", amber_text: "Por debajo del grupo puntualmente",
-         red_text: "Desacelera estructuralmente frente al grupo varios años",
-         frequency: Trimestral, source: Hermès}
+      - {key: leather_goods, name: Leather Goods growth, unit: "%", green_threshold: 9, red_threshold: 6,
+         how_to_measure: "Crecimiento de Marroquinería y Sillería a tipos de cambio constantes del periodo (comunicado trimestral). Antes semáforo manual; las observaciones de H1/Q3 2026 ya tenían cifra",
+         green_text: "≥9% (capacidad + precio)", amber_text: "6–9%", red_text: "<6% (la demanda ya no supera a la capacidad)",
+         frequency: Trimestral, source: Hermès (ventas trimestrales),
+         is_kill_switch: true, kill_rule: "KS2: marroquinería <6% en dos semestres seguidos con la capacidad creciendo ~6–7%: se acaba la escasez (hoy +10,8%: no se cumple)"}
 
-  - key: pricing
-    name: Pricing / volumen
-    description: "KPI 3 · H1/H4 — ¿Existe pricing power real? Cuánto del crecimiento viene de precio y cuánto de volumen, sin dañar la demanda."
+  - key: peers
+    name: Hermès frente a pares
+    description: "Prueba de que el moat sigue: Hermès debe crecer claramente por encima del sector, sobre todo cuando el sector está débil."
     kpis:
-      - {key: pricing, name: Pricing / volumen, kind: qualitative,
-         how_to_measure: "Subidas de precio del periodo frente al crecimiento orgánico (reparto precio/volumen) y su efecto en demanda y margen",
-         green_text: "Sube precios y el volumen acompaña", amber_text: "Crecimiento muy dependiente del precio o demanda más floja",
-         red_text: "Las subidas deterioran de forma persistente volumen y margen",
-         frequency: Trimestral/semestral, source: Hermès,
-         is_kill_switch: true, kill_rule: "6.3: pérdida de pricing power"}
+      - {key: peer_growth_gap, name: Orgánico frente a la mediana de pares, unit: "pp", green_threshold: 4, red_threshold: 1,
+         how_to_measure: "Orgánico de Hermès menos la mediana del orgánico del mismo trimestre de LVMH Moda y Marroquinería, Kering (comparable), Moncler, Brunello Cucinelli y Prada Group (comunicados trimestrales)",
+         green_text: "≥+4 pp (gana cuota con claridad)", amber_text: "+1–4 pp", red_text: "<+1 pp dos trimestres (crece como el sector)",
+         baseline: "Q3 2026: Hermès +4,3% frente a mediana ~−0,5% (LVMH M&M −5%, Kering −1%, Moncler 0%, Brunello +13,5%; Prada sin dato) → ~+4,8 pp",
+         frequency: Trimestral, source: Comunicados de Hermès y pares}
+
+  - key: scarcity
+    name: Escasez y demanda de lujo
+    description: "Adelantados medidos fuera de Hermès: la prima de reventa dice si la escasez sigue valiendo dinero; el mercado de lujo de Bain-Altagamma, si el cliente aspiracional vuelve o se va."
+    kpis:
+      - {key: resale_premium, name: Prima de reventa Birkin/Kelly, unit: "x retail", green_threshold: 1.4, red_threshold: 1.15,
+         how_to_measure: "Precio medio de reventa de Birkin 25/30 y Kelly 25/28 / precio retail en EE. UU. del mismo año (informes de Sotheby's, Privé Porter, SACLÀB o The RealReal); anotar si las tallas grandes (Birkin 35) se venden por debajo de retail",
+         green_text: "≥1,4x", amber_text: "1,15–1,4x", red_text: "<1,15x (la escasez ya no vale dinero)",
+         baseline: "Pico ~2,2x (2022); 2025 ~1,6x (Birkin 30: media de reventa $22.300 frente a $13.900 retail, Sotheby's; aprox.)",
+         frequency: Semestral/anual, source: Sotheby's / Privé Porter / SACLÀB,
+         is_kill_switch: true, kill_rule: "KS5: prima de reventa <1,15x en dos informes seguidos mientras Hermès sube precios ≥4%: el precio supera al deseo (hoy ~1,6x: no se cumple)"}
+      - {key: luxury_market, name: Mercado de lujo personal (Bain-Altagamma), unit: "%", green_threshold: 3, red_threshold: 0,
+         how_to_measure: "Crecimiento del mercado mundial de bienes personales de lujo a tipos constantes (Bain-Altagamma: estudio de noviembre y actualización de junio; anotar la estimación vigente del año)",
+         green_text: "≥3%", amber_text: "0–3%", red_text: "<0% (el lujo se contrae)",
+         baseline: "2025 +1% (€358.000M); previsión 2026 +2–4% (junio-2026)", frequency: Semestral, source: Bain & Company / Altagamma}
 
   - key: margin
     name: Operating margin
-    description: "KPI 4 · H5 — ¿El moat sigue convirtiéndose en rentabilidad? No hace falta expansión: basta con ~40% a largo plazo."
+    description: "KPI 4 · H5 — ¿El moat sigue convirtiéndose en rentabilidad? No hace falta expansión: basta con ~40% a largo plazo. Divisa y subidas de precio por debajo de la inflación de costes son los riesgos."
     kpis:
-      - {key: operating_margin, name: Margen operativo recurrente, unit: "%", green_threshold: 40,
+      - {key: operating_margin, name: Margen operativo recurrente, unit: "%", green_threshold: 40, red_threshold: 37,
          how_to_measure: "EBIT recurrente / ingresos (semestral)",
-         green_text: "≥~40%", amber_text: "<40%", red_text: "Descenso persistente muy por debajo sin explicación temporal",
+         green_text: "≥40%", amber_text: "37–40% (divisa o inversión)", red_text: "<37% (pierde poder de precio)",
          baseline: "2025 41,0%; H1 2026 41,0%", frequency: Semestral, source: Hermès,
-         is_kill_switch: true, kill_rule: "6.3: caída material y persistente del margen",
+         is_kill_switch: true, kill_rule: "KS4: margen operativo recurrente <37% en dos semestres seguidos sin un cargo extraordinario identificado (hoy 41,0%: no se cumple)",
          observations: [{period: FY2025, date: "2025-12-31", value: 41.0},
                         {period: H1 2026, date: "2026-06-30", value: 41.0}]}
 
   - key: fcf_share
     name: FCF/share growth
-    description: "KPI 5 · H6 — ¿El crecimiento llega al accionista? Hipótesis base ~8,5%."
+    description: "KPI 5 · H6 — ¿El crecimiento llega al accionista? Hipótesis base ~8%. Un FCF bajo por más capex no rompe la tesis (6.2) si el margen aguanta."
     kpis:
-      - {key: fcf_per_share_growth, name: FCF/share growth, unit: "%", green_threshold: 8.5, red_threshold: 5,
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado)",
-         green_text: "≥8,5% (caso base)", amber_text: "5–8,5%", red_text: "Crecimiento estructural <5–6%",
-         baseline: "FCF ajustado 2025 €3.880M; H1 2026 €2.182M; ~€41,3/acción normalizado", frequency: Semestral/anual,
-         auto_metric: fcf_per_share_cagr_3y,
-         is_kill_switch: true, kill_rule: "H6: crecimiento estructural de FCF/share <5–6%"}
+      - {key: fcf_per_share_growth, name: (FCF − SBC) por acción YoY (TTM), unit: "%", green_threshold: 8, red_threshold: 4,
+         how_to_measure: "(FCF ajustado de los últimos 12 meses − SBC) / acciones diluidas medias, frente a un año antes; semestral (cálculo propio con los resultados H1 y FY). Misma definición que el resto de tesis. La observación de H1 2026 (4,71) es el CAGR a 3 años autocompletado (definición anterior)",
+         green_text: "≥8% (caso base)", amber_text: "4–8%", red_text: "<4%",
+         baseline: "FY2025: FCF ~€4.213M, SBC ~€132M, ~105M acciones → ~€39/acción, ~+3,8% (yfinance; aprox.)",
+         frequency: Semestral, source: Hermès (cálculo propio),
+         is_kill_switch: true, kill_rule: "KS3: (FCF − SBC) por acción TTM <4% en dos cierres anuales seguidos con margen operativo <40% (si el margen aguanta es inversión deliberada, 6.2; hoy FY2025 ~+3,8% pero margen 41%: no se cumple)"}
 
   - key: roic
     name: ROIC / retorno incremental
-    description: "KPI 6 · H7 — ¿La reinversión sigue creando mucho valor? El ROIC incremental de talleres nuevos puede ser inferior al histórico."
+    description: "KPI 6 · H7 — ¿Los talleres y tiendas nuevos rinden? El ROIC total (~50–75% según método) siempre sale alto; lo que informa es el incremental."
     kpis:
-      - {key: roic, name: ROIC / retorno incremental, kind: qualitative, unit: "%",
-         how_to_measure: "ROIC agregado y, cuando sea posible, retorno incremental de las nuevas inversiones (capex en talleres y tiendas)",
-         green_text: "Extraordinario y estable", amber_text: "Baja el retorno incremental", red_text: "ROIC incremental cae sustancialmente mientras sube el capex",
-         baseline: "~50% (terceros, StockAnalysis; depende de la metodología)", frequency: Anual, source: StockAnalysis}
+      - {key: roic, name: ROIC incremental a 3 años, unit: "%", green_threshold: 30, red_threshold: 15,
+         how_to_measure: "ΔEBIT recurrente × (1 − 25%) / Δ capital invertido operativo (patrimonio + arrendamientos − caja neta) en ventana de 3 años; cálculo propio anual con el documento de registro. Antes semáforo manual del ROIC total",
+         green_text: "≥30%", amber_text: "15–30%", red_text: "<15% (la capacidad nueva rinde mucho menos)",
+         frequency: Anual, source: Hermès (cálculo propio)}
 
   - key: geography
     name: Asia ex-Japan + Americas
     description: "KPI 7 · H8 — ¿Dónde funciona o falla el crecimiento? Asia no tiene que volver al doble dígito, pero no puede caer estructuralmente; América no debe normalizarse de golpe."
     kpis:
-      - {key: asia_ex_japan, name: Asia ex-Japan organic, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento orgánico de Asia ex-Japón (trimestral)",
-         green_text: "Se estabiliza o crece", amber_text: "Moderada (H1 2026)", red_text: "Caída estructural prolongada",
-         baseline: "H1 2026: mucho más moderada que América y Japón", frequency: Trimestral, source: Hermès}
-      - {key: americas, name: Americas organic, kind: qualitative, unit: "%",
-         how_to_measure: "Crecimiento orgánico de América (trimestral)",
-         green_text: "Crecimiento fuerte", amber_text: "Se desacelera", red_text: "Normalización del crecimiento en EEUU (riesgo material, 6.1)",
-         baseline: "H1 2026: especialmente fuerte", frequency: Trimestral, source: Hermès}
+      - {key: asia_ex_japan, name: Asia ex-Japan organic, unit: "%", green_threshold: 3, red_threshold: -3,
+         how_to_measure: "Crecimiento de Asia ex-Japón a tipos constantes del periodo (comunicado trimestral). Antes semáforo manual",
+         green_text: "≥3% (se estabiliza)", amber_text: "−3–3%", red_text: "<−3% (caída)",
+         baseline: "H1 2026 +2%; Q3 2026 0%", frequency: Trimestral, source: Hermès}
+      - {key: americas, name: Americas organic, unit: "%", green_threshold: 8, red_threshold: 3,
+         how_to_measure: "Crecimiento de América a tipos constantes del periodo (comunicado trimestral). Antes semáforo manual",
+         green_text: "≥8%", amber_text: "3–8%", red_text: "<3% (normalización brusca)",
+         baseline: "H1 2026 +15%; Q3 2026 +8,8%", frequency: Trimestral, source: Hermès}

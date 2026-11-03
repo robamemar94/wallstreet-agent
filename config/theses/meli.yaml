@@ -1,15 +1,19 @@
 # Transcrito de data/theses/MELI_Tesis_Investment_Research.md (septiembre 2026)
-# Cuadro de mando: los 11 KPIs del «Dashboard KPI maestro» (7.), ordenados como pide «KPIs que deben estar siempre
-# arriba del dashboard». La tesis solo fija cifra para GMV/TPV (Strengthening: >20%) y describe el margen de riesgo
-# (estructuralmente en 6–7%); el resto registra el último dato con el semáforo MANUAL que le da la propia tesis.
-# FCF/share está N/D en la tesis: se autocompleta (CAGR 3 años) pero el semáforo lo decides tú, porque el crecimiento del
-# crédito consume capital y distorsiona el FCF aparente.
+# Revisión del 29/10/2026 (bloques «Actualización 29/10/2026 · revisión de la tesis» en Motores de crecimiento,
+# Competencia, Disrupción, Crédito, Márgenes, FCF, Dashboard KPI maestro, Riesgos principales, Valoración de trabajo,
+# Qué cambiaría la tesis y Próxima revisión): 10 KPIs numéricos + 1 guardrail. Disrupción medida fuera de MELI (cuota de
+# las plataformas asiáticas en el e-commerce de Brasil) y comparación con Shopee (ventaja de crecimiento de GMV). Crédito
+# con umbrales sobre NPL 15-90 (antes mal llamado «50-90d»; misma serie) y NIMAL; FCF ajustado por acción de 12 meses
+# (la definición de MELI ya descuenta el crecimiento de la cartera y el LTRP se paga en efectivo). Salen revenue
+# FX-neutral (lo explican GMV/TPV y el margen) y ecosystemic users (MELI no da la cifra cada trimestre: va a preguntas
+# maestras); credit portfolio pasa a guardrail. 5 kill switches comprobados con los datos de hoy. Valoración solo por
+# múltiplos, sin precios. Q3 2026 se publica el 4/11/2026. Copia anterior en config/theses/history/meli-20261029-135748.*
 # El documento completo está en config/theses/meli.md.
 ticker: MELI
 title: MercadoLibre · Tesis de inversión
-version: "Investment Research"
+version: "Investment Research · revisión 29/10/2026"
 reference_date: "2026-09"
-reference_price: 1820
+reference_price: null
 source_document: data/theses/MELI_Tesis_Investment_Research.md
 document: config/theses/meli.md
 verdict: VIGILANCIA
@@ -17,8 +21,9 @@ summary: >-
   De marketplace líder a ecosistema integrado de comercio y servicios financieros en Latinoamérica: Commerce, Mercado
   Pago, crédito, logística y publicidad. Más usuarios → más frecuencia → más transacciones → más datos → mejor
   experiencia/underwriting → más usuarios ecosistémicos → mayor monetización → operating leverage → más FCF por acción.
-  Q2'26 respalda la primera mitad de la cadena; la vigilancia está en el margen (6,7%) y en el crédito (+75%).
-  Estado: INTACT / WATCH.
+  Q2'26 respalda la primera mitad de la cadena (GMV +36% y TPV +56% FX-neutral); la vigilancia está en el margen (6,7%,
+  desde 12% en 2025), en el crédito (cartera +75%, NIMAL 20,7%) y en un FCF ajustado por acción que baja.
+  Estado: INTACTA / VIGILANCIA.
 hypothesis: "MELI puede aumentar durante muchos años el valor económico de cada usuario mediante un ecosistema cada vez más integrado; si la inversión actual produce operating leverage y el crédito mantiene buenos retornos ajustados al riesgo, el crecimiento de EPS y FCF/share puede mantenerse elevado una década."
 hypotheses:
   H1: "El ecosistema continúa profundizándose (🟢)"
@@ -35,29 +40,37 @@ rules:
   - "Un competidor mejor en una funcionalidad solo importa si provoca pérdida de usuarios, engagement, cuota o economics. La tecnología solo es disrupción si completa la cadena adopción → cambio de comportamiento → pérdida de cuota → deterioro de márgenes/FCF."
   - "El cambio de CEO (Ariel Szarfsztejn; Galperin Executive Chairman) se evalúa por resultados: decisión/promesa → capital empleado → KPI esperado → resultado → impacto económico. Vigilar que los incentivos no fomenten TPV o crédito sin retorno."
   - "La tesis solo cambia cuando cambia la evidencia económica. Cada KPI se actualiza junto con su valor anterior, tendencia y efecto económico."
+  - "Una sola definición de FCF: el «Adjusted FCF» de MELI (CFO − variación de fondos de clientes y caja regulada − capex − aumento neto de préstamos + financiación neta de la fintech), por acción diluida, de los últimos 12 meses. Ya descuenta el crecimiento de la cartera y el incentivo a largo plazo (LTRP) se paga en efectivo, así que no hay SBC que restar. Nunca el FCF de yfinance o stockanalysis: incluye fondos de clientes."
+  - "Valoración por múltiplos (Valoración de trabajo): PER a 12 meses vista barata <25x · razonable 25–35x · cara 35–45x · muy cara >45x; EV/EBIT TTM de contraste barata <25x · razonable 25–35x · cara 35–45x · muy cara >45x (con el margen deprimido, el EV/EBIT TTM exagera). La tesis no fija precios de compra ni pesos."
+  - "Estado: KS1, KS2, KS3, KS4 o KS5 → DEBILITADA; dos a la vez → ROTA."
 master_questions:
-  - "¿Ha cambiado la trayectoria de GMV/TPV?"
-  - "¿Está aumentando el engagement?"
-  - "¿Está aumentando el valor económico del usuario ecosistémico?"
-  - "¿Está mejorando el margen?"
-  - "¿El crédito sigue generando buenos retornos?"
-  - "¿Está creciendo el FCF/share?"
-  - "¿Qué evidencia favorece a Bull y qué evidencia favorece a Bear?"
-  - "¿Ha cambiado la valoración?"
-  - "¿Cuál es el retorno incremental sobre el capital invertido (ROIC) de las nuevas iniciativas (IA, envíos gratis) que justifican la compresión del margen?"
+  - "¿La caída del margen es inversión que se recupera (envío gratis desde 19 R$, tarjetas, IA) o un nuevo nivel estructural? ¿Qué parte explica el crédito y cuál el margen bruto de Commerce?"
+  - "¿Las cosechas de tarjeta llegan al equilibrio de NIMAL en los 12–18 meses que promete la dirección? ¿Cómo evolucionan las de Argentina y México, más jóvenes?"
+  - "¿Siguen creciendo los usuarios ecosistémicos (los que usan Marketplace y Mercado Pago) por encima de los compradores únicos? ¿Cuánto vale más un usuario ecosistémico?"
+  - "¿Qué ROIC tienen las nuevas iniciativas (envío gratis, 1P, IA, chips de TPV) que justifican la compresión del margen?"
+  - "¿Cuánta cuota gana Shopee, Temu, Shein o TikTok Shop en Brasil con la «taxa das blusinhas» a cero, y en México con los aranceles a la paquetería china?"
+  - "¿Cómo compara la morosidad de MELI con la de Nubank por producto (tarjeta, consumo, comerciantes) en Brasil y México?"
+  - "¿Qué cambian las licencias bancarias de México y Argentina en coste de financiación, depósitos y regulación de capital?"
+  - "¿Mantiene el nuevo CEO la disciplina de capital y alinea el LTRP con el retorno, no solo con TPV y cartera?"
+  - "¿Qué evidencia favorece a Bull y qué evidencia favorece a Bear? ¿El problema es ruido, viento en contra, algo material o rompe la tesis?"
 valuation:
   target_year: 2031
-  question: "Valoración por EPS 2031 × P/E terminal (no por FCF: el crédito distorsiona el FCF). CAGR del precio a 5 años desde ~1.820 $; en el escenario Base, 1.600 $ daría ~15,5% y 2.000 $ ~10,5%."
+  question: "Método principal: PER a 12 meses vista (~32x a finales de octubre de 2026, aprox., consenso 2026–2027), con EV/EBIT TTM (~31,7x) de contraste. No por FCF: el crédito distorsiona el FCF. Escenarios a 5 años desde ~45x el BPA de los últimos 12 meses (~36,8 $); rentabilidad = crecimiento del BPA + cambio del múltiplo (sin dividendo). Los escenarios son sensibilidades, no predicciones."
   columns:
     - {key: name, label: Escenario}
-    - {key: eps, label: EPS 2031, format: usd}
-    - {key: multiple, label: P/E terminal}
-    - {key: price, label: Precio 2031, format: usd}
-    - {key: cagr_doc, label: CAGR 5a (tesis), format: pct}
+    - {key: prob, label: Prob., format: pct}
+    - {key: eps_cagr, label: BPA CAGR 5a, format: pct}
+    - {key: multiple, label: PER terminal}
+    - {key: cagr_doc, label: Rentabilidad anual aprox., format: pct}
   scenarios:
-    - {name: Bear, eps: 85, multiple: "22x", price: 1870, cagr_doc: 0.5}
-    - {name: Base, eps: 122, multiple: "27x", price: 3294, cagr_doc: 12.6}
-    - {name: Bull, eps: 165, multiple: "30x", price: 4950, cagr_doc: 22}
+    - {name: Bajista severo, prob: 15, eps_cagr: 8, multiple: "18x", cagr_doc: -10.3,
+       metrics: "El crédito sale mal (NPL 15-90 >9%, NIMAL <15%) y las plataformas asiáticas se quedan con el crecimiento de Brasil: margen ~5% y múltiplo de fintech/marketplace maduro"}
+    - {name: Bear, prob: 25, eps_cagr: 15, multiple: "22x", cagr_doc: -0.5,
+       metrics: "Crece al 20–25% pero el margen se queda en 7–8%: crecimiento caro (contra-narrativa)"}
+    - {name: Base, prob: 45, eps_cagr: 27, multiple: "28x", cagr_doc: 15.3,
+       metrics: "Ingresos ~+25% y margen de vuelta a ~10–11% hacia 2029: BPA 2031 ~120 $ (el ~122 $ de la tesis)"}
+    - {name: Bull, prob: 15, eps_cagr: 33, multiple: "32x", cagr_doc: 24.0,
+       metrics: "Las cosechas de crédito maduran, la publicidad escala y el margen supera el 12% de 2024: BPA 2031 ~150 $"}
 events:
   - date: "2026-06-30"
     type: earnings
@@ -69,91 +82,116 @@ events:
     impact: neutral
     title: "Tesis de inversión (septiembre 2026) · estado INTACT / WATCH"
     body: "La evidencia refuerza crecimiento, engagement, ecosistema, Commerce y Fintech. Falta confirmar: recuperación del margen, retornos del crédito y crecimiento del FCF/share."
+  - date: "2026-10-29"
+    type: thesis
+    impact: neutral
+    title: "Revisión de la tesis: crédito y margen con umbrales, cuota frente a las plataformas asiáticas y valoración por múltiplos"
+    body: "Sigue INTACTA con vigilancia en margen, crédito y FCF por acción. 10 KPIs numéricos + guardrail de crecimiento de la cartera: NPL 15-90 y NIMAL con umbrales, margen operativo, FCF ajustado por acción de 12 meses, ventaja de GMV frente a Shopee y cuota de las plataformas asiáticas en Brasil (disrupción medida fuera de MELI). 5 kill switches comprobados con los datos de hoy; matriz de riesgos («taxa das blusinhas» a cero, morosidad, margen, Argentina, licencias bancarias); catalizadores; bandas de PER y EV/EBIT sin precios; 4 escenarios con probabilidad (~9% anual ponderado, por debajo del 15%). Q3 2026: 4/11/2026."
+
+# Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
+exit:
+  fair_multiple: 35
+  trim1_multiple: 48
+  trim2_multiple: 58
+  rationale: 'PER 12 m. Historia corta y ruidosa (~30-36x en 2024-25). BPA +30-40 % esperado: justo ~35x; cortes amplios por su volatilidad.'
 
 pillars:
   - key: ecosystem
     name: Ecosistema y engagement
-    description: "H1/H3 — ¿El usuario usa cada vez más partes del ecosistema? Es la principal señal del flywheel Commerce ↔ Fintech."
+    description: "H1/H3 — ¿El usuario compra cada vez más? La frecuencia es la señal medible del flywheel; los usuarios ecosistémicos van a preguntas maestras porque MELI no da la cifra cada trimestre."
     kpis:
-      - {key: ecosystemic_users, name: Ecosystemic users, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Crecimiento YoY de los usuarios que usan a la vez Commerce y Fintech",
-         green_text: "Crece", amber_text: "Se frena", red_text: "Deterioro del engagement (Weakening)",
-         frequency: Trimestral, source: MercadoLibre,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 37, status: green, note: "+37% YoY"}]}
-      - {key: items_per_buyer, name: Items/buyer, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Crecimiento YoY de artículos por comprador (frecuencia/profundidad de compra)",
-         green_text: "Sube de forma sostenida", amber_text: "Plano", red_text: "Baja (menos engagement)",
-         frequency: Trimestral, source: MercadoLibre,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 14, status: green, note: "+14% YoY"}]}
+      - {key: items_per_buyer, name: Items/buyer, unit: "% YoY", green_threshold: 8, red_threshold: 0,
+         how_to_measure: "Artículos vendidos / compradores únicos del trimestre, frente al mismo trimestre del año anterior (cálculo propio con el comunicado). Antes semáforo manual",
+         green_text: "≥8% (más frecuencia)", amber_text: "0–8%", red_text: "<0% (menos engagement)",
+         baseline: "Q2 2026: 795M artículos / 89M compradores ≈ +15% (Brasil +19% con el envío gratis desde 19 R$)",
+         frequency: Trimestral, source: MercadoLibre (comunicado),
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 14, note: "+14% YoY"}]}
 
   - key: commerce
     name: Commerce (GMV)
-    description: "H2 — Salud de Commerce: crecimiento del volumen de mercancía sin el efecto divisa."
+    description: "H2 — Salud de Commerce y su posición frente a Shopee y las plataformas asiáticas (Temu, Shein, TikTok Shop)."
     kpis:
-      - {key: gmv_fxn, name: GMV FX-neutral, unit: "% YoY", green_threshold: 20,
-         how_to_measure: "Crecimiento YoY del GMV a tipos de cambio constantes",
-         green_text: ">20% (Strengthening)", amber_text: "<20%", red_text: "Desaceleración simultánea con TPV (Weakening)",
-         frequency: Trimestral, source: MercadoLibre,
+      - {key: gmv_fxn, name: GMV FX-neutral, unit: "% YoY", green_threshold: 25, red_threshold: 15,
+         how_to_measure: "Crecimiento YoY del GMV a tipos de cambio constantes (comunicado)",
+         green_text: "≥25%", amber_text: "15–25%", red_text: "<15% (Weakening si TPV también se frena)",
+         baseline: "Q3'25 +35%; Q4'25 +36,5%; Q1'26 +36%; Q2'26 +36% (BTIG espera ~31% en Q3'26)",
+         frequency: Trimestral, source: MercadoLibre (comunicado),
+         is_kill_switch: true, kill_rule: "KS1: GMV FX-neutral <15% y TPV FX-neutral <20% en el mismo trimestre, dos trimestres seguidos: el crecimiento estructural se acaba (hoy +36% y +56%: no se cumple)",
          observations: [{period: Q2 2026, date: "2026-06-30", value: 36}]}
+      - {key: gmv_gap_shopee, name: Ventaja de GMV frente a Shopee, unit: "pp", green_threshold: 5, red_threshold: 0,
+         how_to_measure: "Crecimiento del GMV FX-neutral de MELI menos el crecimiento YoY del GMV de Shopee (comunicado trimestral de Sea Ltd; Shopee no desglosa Brasil)",
+         green_text: "≥+5 pp (gana cuota)", amber_text: "0 a +5 pp", red_text: "<0 pp (crece menos que Shopee)",
+         baseline: "Q2 2026: MELI +36% frente a Shopee +28,4% → +7,6 pp",
+         frequency: Trimestral, source: Comunicados de MELI y Sea Ltd,
+         is_kill_switch: true, kill_rule: "KS5: ventaja frente a Shopee <0 pp dos trimestres seguidos con la cuota asiática en Brasil >50%: pierde la posición en su mercado principal (hoy +7,6 pp y ~41,5%: no se cumple)",
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 7.6, note: "MELI +36% FXN frente a Shopee +28,4%"}]}
+      - {key: asian_share_brazil, name: Cuota de las plataformas asiáticas en Brasil, unit: "%", direction: lower, green_threshold: 42, red_threshold: 50,
+         how_to_measure: "Cuota de Shopee, Temu, Shein, AliExpress y TikTok Shop en el GMV de e-commerce de Brasil (estudio anual EY/Klavi o Neotrust; anotar la fuente, no mezclarlas). Disrupción medida en el disruptor",
+         green_text: "≤42% (se frena)", amber_text: "42–50%", red_text: ">50% (se quedan con el crecimiento)",
+         baseline: "2025 ~41,5% (desde 32%; MELI + Amazon de 67,5% a 58%; EY/Klavi, aprox.). MELI ~39% con transfronterizo, ~47% sin él (BTG/Neotrust, aprox.)",
+         frequency: Anual, source: EY/Klavi · Neotrust,
+         observations: [{period: FY2025, date: "2025-12-31", value: 41.5, note: "EY/Klavi, aprox."}]}
 
   - key: fintech
     name: Fintech (TPV)
     description: "H2 — Salud de Mercado Pago: volumen total procesado sin el efecto divisa."
     kpis:
-      - {key: tpv_fxn, name: TPV FX-neutral, unit: "% YoY", green_threshold: 20,
-         how_to_measure: "Crecimiento YoY del TPV a tipos de cambio constantes",
-         green_text: ">20% (Strengthening)", amber_text: "<20%", red_text: "Desaceleración simultánea con GMV (Weakening)",
-         frequency: Trimestral, source: MercadoLibre,
+      - {key: tpv_fxn, name: TPV FX-neutral, unit: "% YoY", green_threshold: 30, red_threshold: 20,
+         how_to_measure: "Crecimiento YoY del TPV a tipos de cambio constantes (comunicado)",
+         green_text: "≥30%", amber_text: "20–30%", red_text: "<20% (Weakening si GMV también se frena)",
+         baseline: "Q3'25 +54%; Q4'25 +52,6%; Q1'26 +55%; Q2'26 +56% (101 bn$)",
+         frequency: Trimestral, source: MercadoLibre (comunicado),
          observations: [{period: Q2 2026, date: "2026-06-30", value: 56}]}
 
   - key: leverage
     name: Operating leverage
     description: "H3/H5 — ¿El crecimiento de ingresos se convierte en beneficio operativo? EBIT margin es el KPI financiero más importante ahora mismo."
     kpis:
-      - {key: ebit_margin, name: EBIT margin, kind: qualitative, unit: "%",
-         how_to_measure: "Beneficio operativo / ingresos del trimestre, frente al mismo trimestre del año anterior",
-         green_text: "Se recupera (expansión estructural)", amber_text: "Baja por inversión que se espera temporal",
-         red_text: "Se queda estructuralmente en 6–7% (riesgo MATERIAL)",
-         frequency: Trimestral, source: MercadoLibre,
-         is_kill_switch: true, kill_rule: "Margen sin recuperación: el crecimiento genera menos valor del esperado (Weakening)",
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 6.7, status: amber, note: "↓ frente al periodo comparable"}]}
-      - {key: revenue_fxn, name: Revenue FX-neutral, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Crecimiento YoY de ingresos a tipos de cambio constantes (¿la actividad se convierte en ingresos?)",
-         green_text: "Crecimiento elevado", amber_text: "Crece menos que GMV/TPV", red_text: "Se desacelera con la actividad",
-         frequency: Trimestral, source: MercadoLibre,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 43, status: green, note: "+43%"}]}
+      - {key: ebit_margin, name: EBIT margin, unit: "%", green_threshold: 10, red_threshold: 6,
+         how_to_measure: "Beneficio operativo / ingresos del trimestre (comunicado); el kill switch usa los últimos 12 meses. Antes semáforo manual",
+         green_text: "≥10% (vuelve al nivel de 2025)", amber_text: "6–10% (inversión)", red_text: "<6% (el crecimiento no deja beneficio)",
+         baseline: "Anual: 2022 10,0%; 2024 12,7%; 2025 11,1%. Trimestral: Q3'25 9,8%; Q4'25 10,1%; Q1'26 6,9%; Q2'26 6,7%; TTM jun-26 8,3%",
+         frequency: Trimestral, source: MercadoLibre (comunicado),
+         is_kill_switch: true, kill_rule: "KS2: margen operativo de los últimos 12 meses <6% en dos cierres trimestrales seguidos: la inversión no se recupera (hoy TTM 8,3%: no se cumple)",
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 6.7, note: "↓ frente al periodo comparable"}]}
 
   - key: credit
     name: Crédito
-    description: "H4 — ¿El crédito crece sin destruir valor? Riesgo MATERIAL / potencial thesis breaker: loan book ↑ → deterioro → NPL/provisiones ↑ → beneficio ↓."
+    description: "H4 — ¿El crédito crece sin destruir valor? Riesgo MATERIAL / potencial thesis breaker: loan book ↑ → deterioro → NPL/provisiones ↑ → beneficio ↓. NPL 15-90 es el adelantado; NIMAL, la economía."
     kpis:
-      - {key: npl_50_90, name: NPL 50-90d, kind: qualitative, unit: "%",
-         how_to_measure: "Morosidad de 50 a 90 días sobre la cartera; lo importante es su trayectoria junto al crecimiento de la cartera",
-         green_text: "Estable", amber_text: "Sube", red_text: "Deterioro sostenido del crédito",
-         frequency: Trimestral, source: MercadoLibre,
-         is_kill_switch: true, kill_rule: "Crédito deteriorándose: NPL/provisiones ↑ con el loan book creciendo (potencial thesis breaker)",
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 7.0, status: green}]}
-      - {key: nimal, name: NIMAL, kind: qualitative, unit: "%",
-         how_to_measure: "Margen financiero neto después de pérdidas; leer junto a provisiones y coste de financiación",
-         green_text: "Nivel elevado", amber_text: "Baja", red_text: "Economics del crédito sin retorno suficiente",
-         frequency: Trimestral, source: MercadoLibre,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 21, status: green, note: "~21%"}]}
-      - {key: credit_portfolio, name: Credit portfolio growth, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Crecimiento YoY de la cartera de crédito; por sí solo no demuestra creación de valor",
-         green_text: "Crece con NPL y NIMAL sanos", amber_text: "Crece muy rápido (vigilar)", red_text: "Crece mientras se deteriora la calidad",
-         baseline: "~16,4B $ en Q2 2026", frequency: Trimestral, source: MercadoLibre,
-         observations: [{period: Q2 2026, date: "2026-06-30", value: 75, status: amber, note: "+75% YoY, ↑ muy rápido"}]}
+      - {key: npl_50_90, name: NPL 15-90d, unit: "%", direction: lower, green_threshold: 7, red_threshold: 8.5,
+         how_to_measure: "Morosidad de 15 a 90 días sobre la cartera total (presentación de resultados). La tesis la llamaba «50-90d»: es la misma serie (7,0% en Q2 2026). Leer junto al crecimiento de la cartera",
+         green_text: "≤7%", amber_text: "7–8,5%", red_text: ">8,5% (deterioro)",
+         baseline: "Q3'25 6,8%; Q1'26 8,0%; Q2'26 7,0% (tarjeta 4,6%). Nubank: 4,8% (Q2'26, cartera más larga)",
+         frequency: Trimestral, source: MercadoLibre (presentación),
+         is_kill_switch: true, kill_rule: "KS3: NPL 15-90 >9% o NIMAL <15% dos trimestres seguidos: el crédito destruye valor (hoy 7,0% y 20,7%: no se cumple). Los dos a la vez cuentan como dos kill switches",
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 7.0}]}
+      - {key: nimal, name: NIMAL, unit: "%", green_threshold: 20, red_threshold: 16,
+         how_to_measure: "Margen financiero neto después de pérdidas (presentación de resultados); leer junto a provisiones y coste de financiación. Antes semáforo manual",
+         green_text: "≥20%", amber_text: "16–20%", red_text: "<16% (el crédito no paga su riesgo)",
+         baseline: "Q3'25 21,0%; Q4'25 23,3%; Q1'26 17,8%; Q2'26 20,7%. Las cosechas de tarjeta llegan al equilibrio en 12–18 meses (dirección)",
+         frequency: Trimestral, source: MercadoLibre (presentación),
+         is_kill_switch: true, kill_rule: "KS3: NIMAL <15% dos trimestres seguidos (hoy 20,7%: no se cumple)",
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 21, note: "~21% (20,7%)"}]}
+      - {key: credit_portfolio, name: Credit portfolio growth, unit: "% YoY", direction: lower, green_threshold: 60, red_threshold: 90, weight: 0,
+         how_to_measure: "Crecimiento YoY de la cartera de crédito (comunicado). GUARDRAIL, no puntúa: crecer muy rápido no es malo si NPL y NIMAL aguantan, pero multiplica el riesgo",
+         green_text: "≤60%", amber_text: "60–90%", red_text: ">90% (crecimiento que aún no se ha visto madurar)",
+         baseline: "Q3'25 11,0 bn$ (+83%); Q4'25 12,5 bn$ (+90%); Q1'26 14,6 bn$ (+87%); Q2'26 16,4 bn$ (+75%). Provisiones Q2'26 1.276 M$ (+85%)",
+         frequency: Trimestral, source: MercadoLibre (comunicado),
+         observations: [{period: Q2 2026, date: "2026-06-30", value: 75, note: "+75% YoY, ↑ muy rápido"}]}
 
   - key: shareholder
     name: Llega al accionista
     description: "H6 — ¿El crecimiento operativo se convierte en FCF por acción sin dilución relevante?"
     kpis:
-      - {key: fcf_per_share_growth, name: FCF/share growth, kind: qualitative, unit: "%",
-         how_to_measure: "CAGR del FCF por acción a 3 años (autocompletado). Semáforo manual: el crecimiento del crédito consume capital",
-         green_text: "Acelera", amber_text: "En observación (N/D en la tesis)", red_text: "Decepciona pese al crecimiento (contra-narrativa)",
-         frequency: Trimestral, source: yfinance, auto_metric: fcf_per_share_cagr_3y}
-      - {key: share_count, name: Shares outstanding, kind: qualitative, unit: "% YoY",
-         how_to_measure: "Acciones diluidas YoY (autocompletado)",
-         green_text: "Aproximadamente estable", amber_text: "Sube", red_text: "Expansión material (reduce el EPS/FCF por acción)",
-         baseline: "~50,7M acciones (Q2 2026)", frequency: Trimestral, source: MercadoLibre, auto_metric: diluted_shares_yoy,
+      - {key: fcf_per_share_growth, name: FCF ajustado por acción YoY (TTM), unit: "%", green_threshold: 15, red_threshold: 0,
+         how_to_measure: "Adjusted FCF de MELI de los últimos 12 meses (ya descuenta el aumento neto de préstamos; LTRP en efectivo, sin SBC que restar) / acciones diluidas, frente a un año antes; cálculo propio con los comunicados. La observación de Q2 2026 (63,74) es el CAGR a 3 años autocompletado con el FCF de yfinance, que incluye fondos de clientes (definición anterior, no comparable)",
+         green_text: "≥15%", amber_text: "0–15%", red_text: "<0% (cae)",
+         baseline: "FY2024 1.215 M$; FY2025 1.481 M$ (~29,2 $/acción); TTM jun-26 ~1.127 M$ (~22 $/acción, cálculo propio): baja por el margen y la cartera",
+         frequency: Trimestral, source: MercadoLibre (comunicado, cálculo propio),
+         is_kill_switch: true, kill_rule: "KS4: Adjusted FCF de los últimos 12 meses negativo en dos cierres trimestrales seguidos: el crecimiento consume más caja de la que genera (hoy ~+1.127 M$: no se cumple)"}
+      - {key: share_count, name: Acciones diluidas YoY, unit: "%", direction: lower, green_threshold: 0, red_threshold: 1.5,
+         how_to_measure: "Acciones diluidas medias YoY (autocompletado). Planas desde 2023: las recompras compensan y el LTRP se paga en efectivo",
+         green_text: "≤0% (estables o bajan)", amber_text: "0 a +1,5%", red_text: ">+1,5% (dilución)",
+         baseline: "~50,7M acciones (2023: 51,0M; Q2 2026: 50,697M)", frequency: Trimestral, source: yfinance, auto_metric: diluted_shares_yoy,
          observations: [{period: Q2 2026, date: "2026-06-30", status: green, note: "~50,7M, aproximadamente estable"}]}

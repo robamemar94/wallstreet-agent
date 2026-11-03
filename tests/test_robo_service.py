@@ -128,3 +128,17 @@ def test_periods_last_day_same_date_and_stale(monkeypatch):
     assert "26/10" in d["note"] and "por detrás" in d["note"]
     fresh = {x["key"]: x for x in rs.periods(data, [], 1000.0, D(2026, 10, 26))}["1d"]
     assert not fresh["stale"]                               # el lunes, el del viernes es el último
+
+
+def test_daily_anchors_on_month_end_and_adds_contributions(monkeypatch):
+    """1S · 1M · 3M: el valor parte del fin de mes de la serie y suma las aportaciones; la cesta, sin ellas."""
+    data = dict(_data(weights=(0.5, 0.5)), snapshots=[], contributions=[{"date": "2026-10-03", "amount": 900.0}])
+    idx = pd.to_datetime(["2026-09-30", "2026-10-02", "2026-10-21"])
+    monkeypatch.setattr(rs, "_nav_cache", {"at": 9e18, "since": D(2000, 1, 1),
+                                           "series": {"AA": pd.Series([10.0, 10.0, 11.0], index=idx), "BB": pd.Series([20.0, 20.0, 20.0], index=idx)}})
+    monkeypatch.setattr(rs, "_index_daily", lambda since: None)
+    rows = [{"month": "2026-09", "value": 10000.0, "invested": 8000.0}, {"month": "2026-10", "value": 0.0, "invested": 0.0}]
+    d = rs.daily(data, rows, D(2026, 10, 22), days=30, perf_dates=["2026-10-01"], perf_uv=[1.5])
+    assert d["dates"] == ["2026-09-30", "2026-10-02", "2026-10-21"]
+    assert d["value"] == [10000.0, 10000.0, round(10500 + 900 * 1.05, 2)] and d["invested"] == [8000.0, 8000.0, 8900.0]
+    assert d["robo"] == [100.0, 100.0, 105.0] and d["port"] == [None, 1.5, 1.5] and d["index"] == [None] * 3

@@ -2,42 +2,62 @@
 {% from "_ui_macros.html" import ext_tag, ext_title %}
 {% block title %}Alpha-Flow · Inicio{% endblock %}
 {% block content %}
-{# Fila de la Actividad del día. Si aún no ha abierto y su pre/post-market es grande (ext_lead), ese precio es la cifra
-   principal (icono en vez de «ayer») y su última sesión pasa al globo de la fila. #}
+{# Fila de la Actividad del día. El ojo cambia de modo: «hoy» (lo que ya ha abierto y, debajo, el pre-market grande con su
+   precio: lead_copy) o «sin abrir» (lo que aún no ha abierto, con su última sesión); nunca mezclados. El icono del
+   pre/post-market va en su columna, al final de la fila: solo el icono, con el color del signo (alineados en vertical y sin
+   ensanchar la tabla); el dato, al pasar el ratón por la fila. #}
 {% macro mover_tip(t) -%}
-{%- if t.ext and t.ext.pct %}data-ext-tip="{{ ext_title(t.ext) }}{% if ext_lead(t) %} · {{ t.session_label or 'ayer' }} {{ num(t.pct, 2, sign=True) }} %{% endif %}" data-ext-tone="{{ 'up' if t.ext.pct > 0 else 'down' }}"{% endif -%}
+{%- if t.ext and t.ext.pct and t.ext.pct|abs >= EXT_MIN_PCT %}data-ext-tip="{{ ext_title(t.ext) }}{% if t.lead %} · {{ t.session_label or 'ayer' }} {{ num(t.session_pct, 2, sign=True) }} %{% endif %}" data-ext-tone="{{ 'up' if t.ext.pct > 0 else 'down' }}"{% endif -%}
 {%- endmacro %}
-{% macro mover_tags(t) -%}
-{%- if ext_lead(t) %}{{ ext_tag(t.ext, icon_only=true) }}{% else %}{% if t.not_open %}<span class="mv-stale-tag" title="Su mercado aún no ha abierto hoy: es su última sesión">{{ t.session_label or 'ayer' }}</span>{% endif %}{{ ext_tag(t.ext) if t.ext }}{% endif -%}
+{% macro mover_ext(t) -%}
+{%- if t.ext and t.ext.pct|abs >= EXT_MIN_PCT %}{{ ext_tag(t.ext, icon_only=true) }}{% endif -%}
 {%- endmacro %}
-{% macro mover_quote(t, px='0.78', ch='0.74') -%}
-{%- set q = mover_values(t) -%}
-<span class="fw-bold text-white me-1" style="font-size: {{ px }}rem;">{{ format_euro(q.price, t.dec|default(2)) }}</span>
-                                        <span class="fw-bold {% if q.pct > 0 %}text-success{% elif q.pct < 0 %}text-danger{% else %}text-muted{% endif %}" style="font-size: {{ ch }}rem; white-space: nowrap;">
-                                            {% if q.chg > 0 %}+{% endif %}{{ format_euro(q.chg, t.dec|default(2)) }}{{ t.symbol }}
-                                            <span class="opacity-85 small ms-1">({% if q.pct > 0 %}+{% endif %}{{ format_euro(q.pct, 2) }}%)</span>
-                                        </span>
+{# Objetivo: todas las filas con el mismo formato (sin atenuar); las que no han abierto llevan su icono: el pre/post-market si
+   hay dato, o (EE. UU.) un reloj gris «sin cambios» si no #}
+{% macro target_ext(t) -%}
+{%- if t.ext and t.ext.pct|abs >= EXT_MIN_PCT %}{{ ext_tag(t.ext, icon_only=true) }}{% elif t.not_open and is_us_listing(t.name) %}<span class="ext-tag text-body-secondary" title="Sin abrir · sin cambios fuera de horario"><i class="bi bi-clock"></i></span>{% endif -%}
+{%- endmacro %}
+{% macro mover_name(t, held=false) -%}
+<div class="mv-name"><span class="company-name text-truncate text-white" title="{{ t.company_name }}">{{ short_name(t.company_name, t.name) }}</span>
+<span class="mv-sub text-muted"><span class="ticker-name">{{ clean_ticker(t.name) }}</span>{% if held %}<i class="bi bi-briefcase-fill text-primary ms-1" title="En cartera"></i>{% endif %}</span></div>
+{%- endmacro %}
+{% macro mover_quote(t, px='0.78', ch='0.7') -%}
+<div class="mv-quote"><span class="fw-bold text-white" style="font-size: {{ px }}rem;">{{ format_euro(t.price, t.dec|default(2)) }}</span>
+<span class="{% if t.pct > 0 %}text-success{% elif t.pct < 0 %}text-danger{% else %}text-muted{% endif %}" style="font-size: {{ ch }}rem;"><span style="opacity: .6;">{% if t.change_abs > 0 %}+{% endif %}{{ format_euro(t.change_abs, t.dec|default(2)) }}{{ t.symbol }}</span>&ensp;<span class="fw-bold">{% if t.pct > 0 %}+{% endif %}{{ format_euro(t.pct, 2) }}%</span></span></div>
 {%- endmacro %}
 {% macro mover_row(t, cls) %}
                             <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer; display: none;" class="{{ cls }}"
                                 data-ticker="{{ clean_ticker(t.name) }}"
                                 data-price="{{ t.price or 0 }}"
                                 data-pct="{{ t.pct or 0 }}"
-                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }}
+                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }}
                                 data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 100px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t) }}
                                     </div>
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
+                            </tr>
+{% endmacro %}
+
+{# Fila de «Objetivo»: nombre, lo que falta hasta tu precio (verde si ya lo ha tocado, ámbar a menos del 15 %, gris el
+   resto) y, a la derecha, el precio y la variación como en las demás listas. #}
+{% macro target_row(t, cls, href, what) %}
+                            <tr {{ mover_tip(t) }} onclick="window.location='{{ href }}'" style="cursor: pointer; display: none;" class="{{ cls }}"
+                                data-ticker="{{ clean_ticker(t.name) }}"
+                                data-price="{{ t.price or 0 }}"
+                                data-pct="{{ t.pct or 0 }}"
+                                data-drop="{{ t.drop_pct }}"{{ ' data-held=1' if t.held }}
+                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }}
+                                data-status="{{ t.status }}">
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
+                                <td class="text-end align-middle num-font mv-dist {{ 'text-success fw-bold' if t.drop_pct <= 0 else ('text-warning' if t.group == 'cerca' else 'text-muted') }}"
+                                    title="{{ ('Tu precio para ampliar' if t.held else what) if t.mine_price is defined else what }}{{ ': ' ~ format_euro(t.mine_price, t.dec|default(2)) if t.mine_price is defined }}{{ ' · cotiza un ' ~ num(-t.drop_pct, 1) ~ ' % por debajo' if t.drop_pct <= 0 else ' · le falta caer un ' ~ num(t.drop_pct, 1) ~ ' %' }}">
+                                    {{ '✓ alcanzado' if t.drop_pct <= 0 else '−' ~ num(t.drop_pct, 1) ~ ' %' }}</td>
+                                <td class="text-end pe-2 align-middle num-font">{{ mover_quote(t) }}</td>
+                                <td class="mv-ext align-middle">{{ target_ext(t) }}</td>
                             </tr>
 {% endmacro %}
 
@@ -58,13 +78,25 @@
     .home-top > div > .card { display: flex; flex-direction: column; min-height: 0; }
     #slot-agenda > .card .agenda-window { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .mc-period .btn { font-size: .66rem; padding: .05rem .35rem; }
-    .mc-spark { width: 40%; max-width: 110px; height: 22px; flex: 0 1 auto; }
+    .mc-spark { flex: 0 1 130px; min-width: 60px; height: 38px; }
     .mc-spark polyline { stroke: currentColor; stroke-width: 1.6; opacity: .85; }
     /* dos columnas del alto de la ventana: Resumen (fijo) + Bandeja (el resto) | Agenda (fija) + Noticias (el resto) */
     /* Agenda: lo que viene en el periodo, en una línea; su periodo lo manda el del Resumen (sus botones no se ven) */
     /* Agenda como plan: Esta semana (día a día) y Resto del mes (resumido), cartera y lo que sigues */
     #agendaPlan .ap-body { overflow: visible; min-height: 0; padding-top: .35rem; }   /* lo que no cabe lo recoge fitAgendaPlan en «+N más» */
     #agendaPlan .ap-row { padding: .1rem 0; }
+    /* Actividad del día, al estilo de las apps de bróker: nombre y ticker a la izquierda; precio y variación a la derecha, en dos líneas */
+    .mv-name { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+    .mv-name .company-name { display: block; font-size: .76rem; font-weight: 600; }
+    .mv-name .mv-sub, .mv-name .mv-sub .ticker-name { font-size: .66rem !important; font-weight: 400 !important; color: inherit !important; letter-spacing: 0; }
+    .mv-name .mv-sub i { font-size: .6rem; }
+    .mv-name .mv-sub { white-space: nowrap; }
+    .table-modern tbody td.mv-nm { width: 100%; max-width: 0; }   /* el nombre ocupa lo que sobra y solo se corta si no cabe */
+    .mv-quote { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
+    /* Actividad del día: columna estrecha del pre/post-market al final de la fila, a la derecha de la cifra (iconos alineados) */
+    .table-modern tbody td.mv-ext { width: 1%; white-space: nowrap; padding-left: 0; padding-right: .6rem; text-align: left; }
+    .table-modern tbody td.mv-ext .ext-tag { margin: 0; }
+    .table-modern tbody td:has(+ td.mv-ext) { padding-right: .35rem !important; }
     #agendaPlan .ap-row .ag-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* línea de un día que no cabe: las últimas empresas se esconden y van en «+N» (fitAgendaPlan) */
     #agendaPlan .ap-row .ag-what.ap-cut { overflow: visible; }
@@ -77,7 +109,7 @@
     #agendaPlan .ap-pop-day .ap-prow:last-child { border-bottom: 0; }
     #agendaPlan .ap-pop-day .ap-pname { flex: 1 1 auto; min-width: 0; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; color: var(--bs-secondary-color); font-size: .7rem; }
     #agendaPlan .ap-pop-day .ap-when { font-family: var(--bs-font-monospace); font-size: .7rem; color: var(--bs-secondary-color); }
-    #agendaPlan .ap-tabs .btn { font-size: .68rem; padding: .08rem .5rem; }
+    #agendaPlan .ap-tabs .btn { font-size: .68rem; padding: .08rem .3rem; white-space: nowrap; }
     /* «+N más»: al pasar el ratón, todas las de esa semana (por encima de la tarjeta) */
     #agendaPlan [data-ap-pane="mes"] { overflow: visible; }
     #agendaPlan [data-ap-pane="mes"] .ap-row .ag-what { overflow: visible; }
@@ -134,6 +166,9 @@
     #slot-attention .bj-when { color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
     #slot-attention .bj-kind { color: var(--bs-secondary-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #slot-attention .bj-go { white-space: nowrap; text-decoration: none; font-size: .72rem; }
+    #slot-attention .bj-det-acts { display: flex; gap: .9rem; justify-content: flex-end; margin-top: .25rem; font-size: .72rem; }
+    #slot-attention .bj-det-acts .btn { font-size: .72rem; color: var(--bs-secondary-color); text-decoration: none; }
+    #bandejaCard #bjReadAll { font-size: .72rem; white-space: nowrap; }
     #slot-attention .av-live, #slot-attention .av-live { font-size: .62rem; font-weight: 700; border-radius: 4px; padding: 0 .35rem; color: #2dd4bf; background: rgba(45, 212, 191, .13); white-space: nowrap; cursor: default; }
     #slot-attention .bj-group.d-none + .bj-group { border-top: 0; }
     /* Bandeja resumida: una línea por subtipo con las empresas en fila (▼ lo que baja · ▲ lo que sube), sin destacar ninguna */
@@ -201,10 +236,9 @@
     .summary-section + .summary-section { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--bs-border-color); }
     .summary-section .text-muted.fw-bold.mb-2 { margin-bottom: .3rem !important; }
     #slot-attention .why-result:not(:empty) { flex: 0 0 auto; max-height: 45%; overflow-y: auto; padding: 0 1rem .5rem; }
-    /* «Actividad del día»: los valores cuyo mercado aún no ha abierto, con su sesión anterior, atenuados y con su etiqueta */
-    tr[data-not-open] { opacity: .5; } tr[data-not-open]:hover { opacity: .85; }
-    .mv-stale-tag { font-size: .58rem; font-weight: 600; text-transform: none; padding: 0 .3rem; margin-left: .3rem; border-radius: .25rem;
-                    border: 1px dashed var(--bs-secondary-color); color: var(--bs-secondary-color); vertical-align: middle; }
+    /* «Actividad del día»: lo que aún no ha abierto (su última sesión, con el ojo) y el pre-market (en «hoy»), atenuados */
+    tr[data-not-open], tr[data-lead] { opacity: .5; } tr[data-not-open]:hover, tr[data-lead]:hover { opacity: .85; }
+    tr.mira-item[data-not-open] { opacity: 1; }   /* Objetivo: mismo formato en todas; lo sin abrir lleva su icono (target_ext) */
 </style>
 <style>
     #centroPulse .pulse-line { display: block; line-height: 1.35; }
@@ -279,11 +313,11 @@
         scrollbar-color: rgba(255, 255, 255, 0.15) rgba(255, 255, 255, 0.05) !important;
     }
     /* Estrechar filas poniendo el nombre de la compañía al lado del símbolo en vez de abajo */
-    .card-body .ticker-name {
+    .card-body .ticker-name:not(.mv-sub .ticker-name) {
         display: inline-block !important;
         vertical-align: middle;
     }
-    .card-body .company-name {
+    .card-body .company-name:not(.mv-name .company-name) {
         display: inline-block !important;
         vertical-align: middle;
         margin-left: 6px;
@@ -365,25 +399,36 @@
             </div>
             <div class="card-body p-2 px-3 d-flex flex-column gap-1" style="min-height: 0; overflow-y: auto;">
                 <div class="p-2 mb-1 rounded border d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #161a24, #1b202e); border-color: rgba(255, 255, 255, 0.05) !important;">
-                    <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-1">
-                        <span class="text-muted small fw-semibold uppercase" style="font-size: 0.52rem; letter-spacing: 0.5px;">VALOR TOTAL</span>
-                        <span class="text-muted num-font text-nowrap" style="font-size: 0.6rem;">
-                            <a href="#" class="text-muted text-decoration-none" data-bs-toggle="modal" data-bs-target="#portfolioModal" title="Ver posiciones de mi cartera"><i class="bi bi-tag-fill opacity-50 text-primary"></i> {{ port_all|length }} posiciones</a>
-                            · <span title="Última sesión: {{ latest_market_date }}"><i class="bi bi-clock-history opacity-50"></i> sesión {{ latest_market_date.strftime('%d/%m') if latest_market_date else '–' }}</span></span>
+                    <div class="d-flex justify-content-between align-items-baseline gap-1">
+                        <span class="text-muted small fw-semibold uppercase" style="font-size: 0.52rem; letter-spacing: 0.5px;" title="Última sesión: {{ latest_market_date.strftime('%d/%m') if latest_market_date else '–' }}">VALOR TOTAL</span>
+                        <a href="#" class="text-muted text-decoration-none num-font text-nowrap" style="font-size: 0.6rem;" data-bs-toggle="modal" data-bs-target="#portfolioModal" title="Ver posiciones de mi cartera"><i class="bi bi-tag-fill opacity-50 text-primary"></i> {{ port_all|length }} posiciones</a>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold fs-5 num-font text-white text-nowrap" style="line-height: 1.2;">{{ format_euro(portfolio_idx.price, 2) }} €</span>
-                        {# minigráfica del periodo elegido (no en «Hoy»: no hay datos del día): la pinta mcPaint con el pulso #}
+                    {# el valor y, a su lado, el resultado del periodo elegido (hoy, aquí; los demás, del pulso frente al índice) #}
+                    <div id="mcValueRow" class="d-flex align-items-center column-gap-2">
+                        <div class="d-flex flex-column">
+                            <span id="mcTotal" class="fw-bold fs-5 num-font text-white text-nowrap" style="line-height: 1.2;">{{ format_euro(portfolio_idx.price, 2) }} €</span>
+                            <span class="num-font text-nowrap" id="mcResult" style="font-size: 0.84rem; line-height: 1.25;"
+                                 data-hoy-abs="{{ portfolio_idx.change }}" data-hoy-pct="{{ portfolio_idx.pct }}"{% if portfolio_idx.ext %}
+                                 data-hoy-ext="{{ portfolio_idx.ext.total }}" data-hoy-ext-kind="{{ portfolio_idx.ext.kinds|join('/') }}"{% endif %}>
+                                <span class="{% if portfolio_idx.pct >= 0 %}text-success{% else %}text-danger{% endif %}"><span style="opacity: .7;">{% if portfolio_idx.change >= 0 %}+{% endif %}{{ format_euro(portfolio_idx.change, 2) }}€</span>
+                                    <span class="fw-bold">{% if portfolio_idx.pct >= 0 %}+{% endif %}{{ num(portfolio_idx.pct, 2) }}%</span></span>
+                            </span>
+                        </div>
                         <svg id="mcSpark" class="mc-spark ms-auto d-none" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" vector-effect="non-scaling-stroke"/></svg>
                     </div>
-                    {# el resultado del periodo elegido, justo debajo del valor: hoy, aquí; los demás, del pulso (frente al índice) #}
-                    <div class="num-font" id="mcResult" style="font-size: 0.98rem; line-height: 1.25;"
-                         data-hoy-abs="{{ portfolio_idx.change }}" data-hoy-pct="{{ portfolio_idx.pct }}"{% if portfolio_idx.ext %}
-                         data-hoy-ext="{{ portfolio_idx.ext.total }}" data-hoy-ext-kind="{{ portfolio_idx.ext.kinds|join('/') }}"{% endif %}>
-                        <span class="fw-bold {% if portfolio_idx.pct >= 0 %}text-success{% else %}text-danger{% endif %}">
-                            {% if portfolio_idx.change >= 0 %}+{% endif %}{{ format_euro(portfolio_idx.change, 2) }}€
-                            <span class="opacity-75 small ms-1" style="font-size: 0.78rem;">({% if portfolio_idx.pct >= 0 %}+{% endif %}{{ num(portfolio_idx.pct, 2) }}%)</span></span>
-                        <span class="text-muted ms-1" style="font-size: .7rem;">hoy</span>
+                    {# fila de alto fijo (para que la tarjeta no cambie al cambiar de periodo). Izquierda: en «Hoy», las 2 que más suben y las 2 que más bajan
+                       (solo las ya abiertas); en los demás, el índice. Derecha: el pre/post-market (Hoy). La minigráfica va a la derecha del valor (no en «Hoy»: no hay datos del día) #}
+                    {% set _mv = portfolio_idx.movers %}
+                    <div id="mcSub" class="d-flex align-items-center justify-content-between gap-2" style="height: 24px;">
+                        <div class="num-font text-muted text-truncate fst-italic opacity-75" style="font-size: 0.64rem;">
+                            {% if _mv and (_mv.up or _mv.down) %}<span id="mcMovers">
+                                {% if _mv.up %}{% for m in _mv.up %}<a href="/ticker/{{ m.ticker }}" class="text-muted text-decoration-none">{{ clean_ticker(m.ticker) }} <span class="text-success">+{{ num(m.pct, 1) }}%</span></a>{{ ' ' if not loop.last }}{% endfor %}{% endif %}
+                                {% if _mv.up and _mv.down %} · {% endif %}
+                                {% if _mv.down %}{% for m in _mv.down %}<a href="/ticker/{{ m.ticker }}" class="text-muted text-decoration-none">{{ clean_ticker(m.ticker) }} <span class="text-danger">{{ num(m.pct, 1) }}%</span></a>{{ ' ' if not loop.last }}{% endfor %}{% endif %}
+                            </span>{% endif %}<span id="mcBench"></span>
+                        </div>
+                        <div id="mcSubR" class="d-flex align-items-center flex-shrink-0">
+                        </div>
                     </div>
                     {# contexto, aparte del periodo: la plusvalía de lo que tienes y la liquidez #}
                     {% set _gain = portfolio_idx.price - portfolio_idx.invested %}
@@ -392,15 +437,6 @@
                         <span class="text-white-50">{{ '+' if _gain >= 0 }}{{ format_euro(_gain, 0) }} € ({{ '+' if _gain >= 0 }}{{ num(100 * _gain / portfolio_idx.invested, 1) }} %)</span></span>{% endif %}
                         {% if cash_balance is not none %}{{ ' · ' if portfolio_idx.invested > 0 }}<a href="/portfolio#liquidez" class="text-muted text-decoration-none" title="Liquidez del bróker">Liquidez <span class="text-white-50">{{ format_euro(cash_balance, 0) }} €</span></a>{% endif %}
                     </div>
-                    {# la que más sube y la que más baja hoy (solo en «Hoy»), con el mismo tono discreto #}
-                    {% set _mv = portfolio_idx.movers %}
-                    {% if _mv and (_mv.up or _mv.down) %}
-                    <div id="mcMovers" class="num-font text-muted text-truncate fst-italic opacity-75" style="font-size: 0.64rem;">
-                        {% if _mv.up %}<a href="/ticker/{{ _mv.up.ticker }}" class="text-muted text-decoration-none">▲ {{ clean_ticker(_mv.up.ticker) }} <span class="text-success">+{{ num(_mv.up.pct, 1) }} %</span></a>{% endif %}
-                        {% if _mv.up and _mv.down %} · {% endif %}
-                        {% if _mv.down %}<a href="/ticker/{{ _mv.down.ticker }}" class="text-muted text-decoration-none">▼ {{ clean_ticker(_mv.down.ticker) }} <span class="text-danger">{{ num(_mv.down.pct, 1) }} %</span></a>{% endif %}
-                    </div>
-                    {% endif %}
                 </div>
                 <!-- Resumen: avisos, resultados y cobro (/api/centro/pulso) y las noticias de esta semana (también junto al calendario) -->
                 <style>.pulse-divs summary { cursor: pointer; list-style: none; } .pulse-divs summary::-webkit-details-marker { display: none; }
@@ -495,6 +531,12 @@
             </li>
         </ul>
     </div>
+
+    <!-- Lupa: filtra las listas por ticker o nombre de la empresa (sin tildes ni mayúsculas) -->
+    <div class="input-group input-group-sm" id="activitySearchGroup" style="width: 9.5rem;">
+        <span class="input-group-text py-1 px-2" style="background-color: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.6);"><i class="bi bi-search" style="font-size: 0.72rem;"></i></span>
+        <input type="search" class="form-control py-1 px-2" id="activitySearch" placeholder="Buscar…" autocomplete="off" title="Busca por ticker o nombre de la empresa" style="font-size: 0.72rem; line-height: 1; background-color: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); color: inherit;">
+    </div>
 </div>
 
 <style>
@@ -502,10 +544,11 @@
     #dashboardListTitle:empty { display: none; }
     .dash-tabs .dash-tab:first-child { border-radius: 4px 0 0 4px; }
     .dash-tabs .dash-tab:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
-    .dropdown > .dash-tab, #btnBuyZoneHeld { border-radius: 4px; }
+    .dropdown > .dash-tab { border-radius: 4px; }
     .dash-tab:hover { color: #fff; }
     .dash-tab.active { color: #ffc107; border-color: rgba(255,193,7,.55); background: rgba(255,193,7,.1); }
-    .dash-tab[data-dash-tab="buyzone"].active, #btnBuyZoneHeld.active { color: #0dcaf0; border-color: rgba(13,202,240,.55); background: rgba(13,202,240,.1); }
+    .dash-tab .dash-n { font-weight: 400; opacity: .7; margin-left: .25rem; }
+    td.mv-dist { font-size: .7rem; min-width: 4.2rem; white-space: nowrap; }
 </style>
 <div class="row g-2 mb-4">
     <!-- Ganadores -->
@@ -522,20 +565,14 @@
                     <table class="table table-modern table-sm align-middle mb-0" style="font-size: 0.72rem;">
                         <tbody id="gainerListMarket">
                             {% for t in top_gainers %}
-                            <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer;" class="gainer-item-market" data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }} data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 100px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                            <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer;" class="gainer-item-market" data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }} data-status="{{ t.status }}">
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t) }}
                                     </div>
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -559,20 +596,14 @@
                     <table class="table table-modern table-sm align-middle mb-0" style="font-size: 0.72rem;">
                         <tbody id="loserListMarket">
                             {% for t in top_losers %}
-                            <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer;" class="loser-item-market" data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }} data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 100px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                            <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer;" class="loser-item-market" data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }} data-status="{{ t.status }}">
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t) }}
                                     </div>
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -590,8 +621,8 @@
                 <div class="d-flex align-items-center gap-1">
                     <div class="dash-tabs d-flex">
                         <button type="button" class="dash-tab active" data-dash-tab="fav" onclick="switchDashboardList('fav')" title="Favoritas (Tier 1: las comprarías si llegan a precio)"><i class="bi bi-star-fill me-1"></i>Favoritos</button>
-                        <button type="button" class="dash-tab" data-dash-tab="buyzone" onclick="switchDashboardList('buyzone')"
-                                title="Watchlist por distancia al precio de compra (verde: en zona · azul: <15 % · amarillo: <30 % · gris: más lejos)"><i class="bi bi-bullseye me-1"></i>Compra{% set near_n = buy_zone|rejectattr('held')|selectattr('group', 'in', ['zona', 'cerca'])|list|length %}{% if near_n %} <span class="badge text-bg-info ms-1" style="font-size: .6rem;" title="{{ near_n }} en zona o a menos de un 15 %">{{ near_n }}</span>{% endif %}</button>
+                        <button type="button" class="dash-tab" data-dash-tab="mira" onclick="switchDashboardList('mira')"
+                                title="Las que tienen tu precio objetivo, por lo que falta para llegar"><i class="bi bi-crosshair me-1"></i>Objetivo{% set mira_n = mira|rejectattr('lead')|list|length %}{% if mira_n %}<span class="dash-n">{{ mira_n }}</span>{% endif %}</button>
                     </div>
                     {% if custom_lists %}
                     <div class="dropdown">
@@ -612,10 +643,6 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <!-- Solo en «Compra»: las de tu cartera también (por defecto, solo la Watchlist) -->
-                    <button type="button" class="dash-tab d-none" id="btnBuyZoneHeld" onclick="toggleBuyZoneHeld()" title="Incluir también las empresas que ya tienes en cartera (por defecto, solo la Watchlist)">
-                        <i class="bi bi-briefcase"></i>
-                    </button>
                     <!-- Botón único toggle 1-click: Alza / Caída (Solo icono) -->
                     <button class="btn btn-xs btn-outline-secondary py-0 px-1.5 d-flex align-items-center" onclick="toggleFavPerformanceSort()" id="btnFavSortToggle" style="font-size: 0.72rem; border-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7); min-width: 24px; justify-content: center;" title="Alternar orden por rendimiento (Mejor / Peor)">
                         <i class="bi bi-arrow-down-up"></i>
@@ -634,38 +661,11 @@
                             {% endif %}
                         </tbody>
                         <!-- Cerca de compra: favoritas y cartera en zona o a ≤15 % del precio de compra -->
-                        <tbody id="list-body-buyzone" class="dashboard-list-body" style="display: none;">
-                            {% for t in buy_zone %}
-                            <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}#valoracion'" style="cursor: pointer; display: none;" class="buyzone-item"
-                                data-ticker="{{ clean_ticker(t.name) }}"
-                                data-price="{{ t.price or 0 }}"
-                                data-pct="{{ t.pct or 0 }}"
-                                data-drop="{{ t.drop_pct }}"{{ ' data-held=1' if t.held }}
-                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }}
-                                data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            {% if t.held %}<i class="bi bi-briefcase-fill text-primary ms-1" style="font-size: .65rem;" title="En cartera"></i>{% endif %}
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 80px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="text-end pe-3 align-middle num-font">
-                                    <div class="d-flex align-items-center justify-content-end gap-2">
-                                        {% set q = mover_values(t) %}<span class="fw-bold text-white" style="font-size: 0.78rem;">{{ format_euro(q.price, t.dec|default(2)) }}</span>
-                                        <span class="fw-bold {% if q.pct > 0 %}text-success{% elif q.pct < 0 %}text-danger{% else %}text-muted{% endif %}" style="font-size: 0.72rem; white-space: nowrap;">{% if q.pct > 0 %}+{% endif %}{{ format_euro(q.pct, 1) }}%</span>
-                                        {% if t.drop_pct <= 0 %}
-                                        <span class="badge text-bg-success" style="font-size: .66rem; min-width: 4.4rem;" title="Cotiza un {{ num(-t.drop_pct, 1) }}% por debajo de su precio de compra">✓ en zona</span>
-                                        {% else %}
-                                        <span class="badge {{ {'cerca': 'bg-info bg-opacity-25 text-info', 'seguimiento': 'bg-warning bg-opacity-10 text-warning'}.get(t.group, 'bg-secondary bg-opacity-25 text-secondary') }}" style="font-size: .66rem; min-width: 4.4rem;" title="Le falta caer un {{ num(t.drop_pct, 1) }}% para llegar a su precio de compra">a {{ num(t.drop_pct, 1) }}%</span>
-                                        {% endif %}
-                                    </div>
-                                </td>
-                            </tr>
+                        <!-- Objetivo: las que tienen «Mi precio» vigente, por lo que falta hasta él -->
+                        <tbody id="list-body-mira" class="dashboard-list-body" style="display: none;">
+                            {% for t in mira %}{{ target_row(t, 'mira-item', '/ticker/' ~ t.name, 'Tu precio objetivo') }}
                             {% endfor %}
-                            <tr class="buyzone-empty d-none"><td colspan="4" class="text-center py-4 text-muted small">Ninguna empresa de la Watchlist con valoración base</td></tr>
+                            <tr class="mira-empty d-none"><td colspan="4" class="text-center py-4 text-muted small">Ninguna empresa con precio objetivo: ponlo desde la Watchlist o la ficha</td></tr>
                         </tbody>
 
                         <!-- Cuerpos de Listas Personalizadas -->
@@ -676,21 +676,15 @@
                                 data-ticker="{{ clean_ticker(t.name) }}"
                                 data-price="{{ t.price or 0 }}"
                                 data-pct="{{ t.pct or 0 }}"
-                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }}
+                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }}
                                 data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 100px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t) }}
                                     </div>
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
                             </tr>
                             {% endfor %}
                             {% if not clist.movers %}
@@ -722,25 +716,19 @@
                 <div class="table-responsive" id="portScrollWrapper" data-fit="150" data-fit-fill style="overflow-y: auto;">
                     <table class="table table-modern table-sm align-middle mb-0" style="font-size: 0.72rem;">
                         <tbody id="portListMarket">
-                            {% for t in port_all %}
+                            {% for t in port_movers %}
                             <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer;" class="port-item-market"
                                 data-ticker="{{ clean_ticker(t.name) }}"
                                 data-price="{{ t.price or 0 }}"
                                 data-pct="{{ t.pct or 0 }}"
-                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-ext-big=1' if t.not_open and t.ext and t.ext.pct and t.ext.pct|abs >= EXT_BIG_PCT }} data-status="{{ t.status }}">
-                                <td class="ps-3 py-1">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.78rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 100px; font-size: 0.65rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                                data-region="{{ t.region }}" data-market="{{ t.market }}" data-tk="{{ t.name }}" data-session="{{ t.session }}" data-country="{{ t.country }}" data-country-name="{{ t.country_name }}"{{ ' data-not-open=1' if t.not_open }}{{ ' data-lead=1' if t.lead }} data-status="{{ t.status }}">
+                                <td class="ps-3 py-1 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t) }}
                                     </div>
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
                             </tr>
                             {% endfor %}
                             {% if not port_all %}
@@ -768,13 +756,20 @@
         if (activityRegionFilter === 'all') return true;
         return (el.dataset.session || 'otros') === activityRegionFilter;
     };
+    // Lupa: ticker o nombre de la empresa de la fila; en la dirección (?q=)
+    let activityQuery = foldText(window.urlState && urlState.get('q')).trim();
+    const passActivitySearch = el => {
+        if (!activityQuery) return true;
+        const name = el.querySelector('.company-name');
+        return foldText((el.dataset.tk || el.dataset.ticker || '') + ' ' + (name ? name.textContent : '')).includes(activityQuery);
+    };
     const countryFlag = c => c && c.length === 2 ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0))) : '🏳️';
     const refreshActivityLists = () => {
         window.paginationStates?.['gainerListMarket']?.refresh();
         window.paginationStates?.['loserListMarket']?.refresh();
         window.paginationStates?.['list-body-' + (window.currentDashboardListId || 'fav')]?.refresh();
         window.paginationStates?.['portListMarket']?.refresh();
-        if (typeof paintBuyZoneEmpty === 'function') paintBuyZoneEmpty();
+        if (typeof paintTargetEmpty === 'function') paintTargetEmpty();
         updateActivityNotOpen();
     };
     // Cuántas empresas hay en cada sesión y país (únicas por ticker, con el filtro de estado puesto) y el desplegable de países
@@ -810,7 +805,7 @@
         }
     }
     // Buscador de países (sin tildes ni mayúsculas): «sui» → Suiza, «reino» → Reino Unido; Enter marca el primero
-    const foldText = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    function foldText(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
     function filterActivityCountries() {
         const input = document.getElementById('activityCountrySearch'), q = foldText(input && input.value).trim();
         let shown = 0;
@@ -834,6 +829,20 @@
         dd.addEventListener('shown.bs.dropdown', () => { input.focus(); input.select(); });   // al abrir, a escribir
         dd.addEventListener('hidden.bs.dropdown', () => { input.value = ''; filterActivityCountries(); });
     })();
+    (function initActivitySearch() {
+        const input = document.getElementById('activitySearch');
+        if (!input) return;
+        input.value = (window.urlState && urlState.get('q')) || '';
+        let t;
+        input.addEventListener('input', () => {
+            clearTimeout(t);
+            t = setTimeout(() => {
+                activityQuery = foldText(input.value).trim();
+                window.urlState && urlState.set({q: input.value.trim()});
+                refreshActivityLists();
+            }, 120);
+        });
+    })();
     document.addEventListener('DOMContentLoaded', updateActivityCounts);
     function toggleActivityCountry(code) {
         selectedCountries.has(code) ? selectedCountries.delete(code) : selectedCountries.add(code);
@@ -844,13 +853,14 @@
         refreshActivityLists();
     }
 
-    // los que hoy aún no han abierto (su sesión anterior): ocultos en toda la «Actividad del día» (Ganadores, Perdedores,
-    // Favoritos/Compra/listas y Mi Cartera) salvo que se pulse el ojo de «🕒 N sin abrir»; entonces salen atenuados
-    // (tr[data-not-open]) y debajo de los de hoy. Sigue en la dirección (?ayer=1).
-    // Excepción: los que ya tienen pre/post-market de ±1,5 % o más (tr[data-ext-big], EXT_BIG_PCT) se ven siempre, con ese mismo formato atenuado y debajo.
+    // Dos modos en toda la «Actividad del día» (Ganadores, Perdedores, Favoritos/Compra/listas y Mi Cartera), nunca mezclados:
+    // · hoy (de serie): lo que ya ha abierto y, debajo, el pre-market de ±EXT_BIG_PCT o más con su precio (tr[data-lead]);
+    // · «sin abrir» (el ojo): solo lo que aún no ha abierto, con su última sesión (tr[data-not-open]).
+    // Sigue en la dirección (?ayer=1).
     let showNotOpen = !!(window.urlState && urlState.get('ayer'));
-    window.activityFilterFn = el => {
-        if (!showNotOpen && el.dataset.notOpen && !el.dataset.extBig) return false;
+    // Objetivo es una lista fija: usan los filtros (región, estado, búsqueda) pero no el modo hoy / sin abrir
+    window.activityFilterFn = el => showNotOpen === !!el.dataset.notOpen && window.activityFilterAnyDay(el);
+    window.activityFilterAnyDay = el => {
         // 1. Filtrar por región
         const passRegion = passActivityRegion(el);
 
@@ -861,21 +871,19 @@
             passStatus = selectedActivityStatuses.includes(s);
         }
 
-        return passRegion && passStatus;
+        return passRegion && passStatus && passActivitySearch(el);
     };
 
     function updateActivityNotOpen() {
         const badge = document.getElementById('activityNotOpen');
         if (!badge) return;
         const n = [...document.querySelectorAll('.gainer-item-market[data-not-open], .loser-item-market[data-not-open]')]
-            .filter(el => !el.dataset.extBig)   // los de pre/post-market grande ya se ven: el contador es solo de los ocultos
-            .filter(el => passActivityRegion(el)
+            .filter(el => passActivityRegion(el) && passActivitySearch(el)
                 && (selectedActivityStatuses.includes('ALL') || selectedActivityStatuses.includes(el.dataset.status || 'NONE'))).length;
-        badge.innerHTML = `<i class="bi ${showNotOpen ? 'bi-eye' : 'bi-eye-slash'} me-1"></i>🕒 ${n} sin abrir`;
-        badge.title = showNotOpen ? `Se ven los ${n} valores cuyo mercado aún no ha abierto hoy (su última sesión, atenuados y debajo). Pulsa para ocultarlos`
-                                  : `${n} valores cuyo mercado aún no ha abierto hoy, ocultos. Pulsa para verlos con su última sesión`;
+        badge.innerHTML = showNotOpen ? `<i class="bi bi-eye me-1"></i>🕒 Sin abrir · última sesión` : `<i class="bi bi-eye-slash me-1"></i>🕒 ${n} sin abrir`;
+        badge.title = showNotOpen ? 'Su última sesión. Pulsa para volver a hoy' : `${n} sin abrir hoy: ver su última sesión`;
         badge.style.background = showNotOpen ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)';
-        badge.classList.toggle('d-none', n === 0);
+        badge.classList.toggle('d-none', n === 0 && !showNotOpen);
     }
     function toggleActivityNotOpen() {
         showNotOpen = !showNotOpen;
@@ -884,7 +892,7 @@
         window.paginationStates?.['loserListMarket']?.refresh();
         window.paginationStates?.['list-body-' + (window.currentDashboardListId || 'fav')]?.refresh();
         window.paginationStates?.['portListMarket']?.refresh();
-        if (typeof paintBuyZoneEmpty === 'function') paintBuyZoneEmpty();
+        if (typeof paintTargetEmpty === 'function') paintTargetEmpty();
         updateActivityNotOpen();
     }
 
@@ -980,7 +988,7 @@
         const activeListId = 'list-body-' + (window.currentDashboardListId || 'fav');
         window.paginationStates?.[activeListId]?.refresh();
         window.paginationStates?.['portListMarket']?.refresh();
-        if (typeof paintBuyZoneEmpty === 'function') paintBuyZoneEmpty();
+        if (typeof paintTargetEmpty === 'function') paintTargetEmpty();
         updateActivityNotOpen();
         updateActivityCounts();
     }
@@ -1038,17 +1046,15 @@
 
     // Cambiar la lista que se muestra en el dashboard dinámicamente
     window.currentDashboardListId = 'fav';
-    // Las de cartera, en «Compra», solo con el filtro «cartera»; las demás pestañas solo usan el filtro de actividad
-    let buyZoneHeld = false;
-    const dashFilter = listId => listId !== 'buyzone' ? window.activityFilterFn
-        : el => (buyZoneHeld || !el.dataset.held) && (!window.activityFilterFn || window.activityFilterFn(el));
+    // Objetivo: cada empresa una vez (sin la copia del pre-market) y a cualquier hora; las demás, con el filtro de actividad
+    const dashFilter = listId => listId !== 'mira' ? window.activityFilterFn
+        : el => !el.dataset.lead && (!window.activityFilterAnyDay || window.activityFilterAnyDay(el));
     window.switchDashboardList = function(listId, name) {
         window.currentDashboardListId = listId;
         const isList = listId.startsWith('list-');
         document.querySelectorAll('[data-dash-tab]').forEach(b => b.classList.toggle('active', b.dataset.dashTab === (isList ? 'lists' : listId)));
         const title = document.getElementById('dashboardListTitle');
         if (title) title.innerText = isList ? name : '';
-        document.getElementById('btnBuyZoneHeld')?.classList.toggle('d-none', listId !== 'buyzone');
 
         // Ocultar todos los cuerpos de tabla y mostrar solo el activo
         document.querySelectorAll('.dashboard-list-body').forEach(tbody => {
@@ -1061,19 +1067,13 @@
         try { localStorage.setItem('dashboardList', JSON.stringify([listId, name || ''])); } catch (e) {}
         const itemClass = listId === 'fav' ? 'fav-item' : listId + '-item';
         setupSimplePagination(activeTbodyId, itemClass, 'favPagination', Infinity, dashFilter(listId));
-        paintBuyZoneEmpty();
+        paintTargetEmpty();
         paintFavSortButton();
     };
-    window.toggleBuyZoneHeld = function() {
-        buyZoneHeld = !buyZoneHeld;
-        document.getElementById('btnBuyZoneHeld').classList.toggle('active', buyZoneHeld);
-        setupSimplePagination('list-body-buyzone', 'buyzone-item', 'favPagination', Infinity, dashFilter('buyzone'));
-        paintBuyZoneEmpty();
-    };
-    function paintBuyZoneEmpty() {
-        const f = dashFilter('buyzone');
-        const any = [...document.querySelectorAll('#list-body-buyzone .buyzone-item')].some(el => !f || f(el));
-        document.querySelector('#list-body-buyzone .buyzone-empty')?.classList.toggle('d-none', any);
+    function paintTargetEmpty() {   // Objetivo: el aviso de «ninguna» si el filtro las deja todas fuera
+        const f = dashFilter('mira');
+        const any = [...document.querySelectorAll('#list-body-mira .mira-item')].some(el => !f || f(el));
+        document.querySelector('#list-body-mira .mira-empty')?.classList.toggle('d-none', any);
     }
 
     // Ordenar la lista activa de forma dinámica (Mejora UX en página principal)
@@ -1087,7 +1087,8 @@
         
         items.sort((a, b) => {
             // lo de los mercados que aún no han abierto (su sesión anterior), siempre debajo de lo de hoy
-            const stale = (a.dataset.notOpen ? 1 : 0) - (b.dataset.notOpen ? 1 : 0);
+            const grp = el => el.dataset.notOpen ? 2 : (el.dataset.lead ? 1 : 0);   // hoy, pre-market, última sesión
+            const stale = grp(a) - grp(b);
             if (stale && criteria !== 'ticker') return stale;
             let valA, valB;
             if (criteria === 'ticker') {
@@ -1114,16 +1115,23 @@
         setupSimplePagination('list-body-' + listId, itemClass, 'favPagination', Infinity, dashFilter(listId));
     };
 
-    // Botón ⇅ de la tarjeta: en las listas, mejor / peor del día; en «Cerca de compra», más cerca de compra / más caída hoy
-    let favSortAscending = false; // por defecto empieza mostrando los mejores
-    let buyZoneByFall = false;    // por defecto, la más cercana a su precio de compra primero
+    // Botón ⇅ de la tarjeta: en las listas, mejor / peor del día; en «Compra», cada pulsación cambia: cercanía al precio de compra →
+    // mejores del día primero → peores del día primero → cercanía (así una sola pulsación ya invierte lo que se ve)
+    // Favoritos y las listas llegan ya de peor a mejor del día (market_views, descending=False): ese es su estado de serie, uno por lista
+    const favWorstFirst = {};
+    const isWorstFirst = id => favWorstFirst[id] ?? true;
+    // Objetivo: 0 cercanía al precio (de serie), 1 mejores del día primero, 2 peores del día primero (uno por pestaña)
+    const dropSort = {mira: 0}, isDropList = id => id in dropSort;
     window.toggleFavPerformanceSort = function() {
-        if (window.currentDashboardListId === 'buyzone') {
-            buyZoneByFall = !buyZoneByFall;
-            sortFavoritesList(buyZoneByFall ? 'pct' : 'drop', false);   // 'pct' sin ascending: la mayor caída primero
+        const id = window.currentDashboardListId;
+        if (isDropList(id)) {
+            dropSort[id] = (dropSort[id] + 1) % 3;
+            if (dropSort[id] === 0) sortFavoritesList('drop', false);
+            else sortFavoritesList('pct', dropSort[id] === 1);   // 'pct' con ascending: la mayor subida primero
         } else {
-            favSortAscending = !favSortAscending;
-            sortFavoritesList('pct', !favSortAscending);
+            const id = window.currentDashboardListId;
+            favWorstFirst[id] = !isWorstFirst(id);
+            sortFavoritesList('pct', !favWorstFirst[id]);   // con ascending: la mayor subida primero
         }
         paintFavSortButton();
     };
@@ -1135,10 +1143,13 @@
             btn.className = `btn btn-xs btn-outline-${tone} py-0 px-1.5 d-flex align-items-center`;
             btn.title = title;
         };
-        if (window.currentDashboardListId === 'buyzone') {
-            if (buyZoneByFall) set('bi-sort-down', 'danger', 'Ordenadas por la caída de hoy · pulsa para ordenar por cercanía al precio de compra');
-            else set('bi-bullseye', 'info', 'Ordenadas por cercanía al precio de compra · pulsa para ordenar por la caída de hoy');
-        } else if (favSortAscending) set('bi-sort-down', 'danger', 'Peores del día primero · pulsa para ver las mejores');
+        const cur = window.currentDashboardListId;
+        if (isDropList(cur)) {
+            const buyZoneSort = dropSort[cur];
+            if (buyZoneSort === 1) set('bi-sort-up', 'success', 'Mejores del día primero · pulsa para ver las peores');
+            else if (buyZoneSort === 2) set('bi-sort-down', 'danger', 'Peores del día primero · pulsa para ordenar por cercanía al precio');
+            else set('bi-crosshair', 'secondary', 'Por cercanía al precio · pulsa para ver las mejores del día');
+        } else if (isWorstFirst(window.currentDashboardListId)) set('bi-sort-down', 'danger', 'Peores del día primero · pulsa para ver las mejores');
         else set('bi-sort-up', 'success', 'Mejores del día primero · pulsa para ver las peores');
     }
 
@@ -1151,7 +1162,8 @@
 
         items.sort((a, b) => {
             // lo de los mercados que aún no han abierto (su sesión anterior), siempre debajo de lo de hoy
-            const stale = (a.dataset.notOpen ? 1 : 0) - (b.dataset.notOpen ? 1 : 0);
+            const grp = el => el.dataset.notOpen ? 2 : (el.dataset.lead ? 1 : 0);   // hoy, pre-market, última sesión
+            const stale = grp(a) - grp(b);
             if (stale && criteria !== 'ticker') return stale;
             let valA, valB;
             if (criteria === 'ticker') {
@@ -1258,23 +1270,26 @@ function mcPaint() {
     document.getElementById('mcMovers')?.classList.toggle('d-none', k !== 'hoy');   // lo que más se mueve, solo en «Hoy»
     mcSpark(k);
     const signed = (v, d = 2) => `${v > 0 ? '+' : ''}${fmtNum(v, d)}`, tone = v => v > 0 ? 'text-success' : v < 0 ? 'text-danger' : 'text-muted';
-    const show = (abs, pct, label, bench) => box.innerHTML =
-        `<span class="fw-bold ${tone(pct)}">${signed(abs, 2)}€ <span class="opacity-75 small ms-1" style="font-size: .78rem;">(${signed(pct)}%)</span></span>` +
-        `<span class="text-muted ms-1" style="font-size: .7rem;">${label}</span>` + (bench != null ? `<span class="text-muted ms-1" style="font-size: .7rem;">· ${mcData.benchmark || 'índice'} ${signed(bench)}%</span>` : '');
+    const show = (abs, pct, bench) => {
+        box.innerHTML =
+            `<span class="${tone(pct)}"><span style="opacity: .7;">${signed(abs, 2)}€</span> <span class="fw-bold">${signed(pct)}%</span></span>`;
+        document.getElementById('mcBench').textContent = bench != null ? `${mcData.benchmark || 'índice'} ${signed(bench)}%` : '';
+    };
+    document.querySelectorAll('#mcSubR .ext-eur').forEach(el => el.remove());
     if (k === 'hoy') {
-        show(+box.dataset.hoyAbs, +box.dataset.hoyPct, 'hoy', null);
+        show(+box.dataset.hoyAbs, +box.dataset.hoyPct, null);
         // con el horario extendido de EE. UU.: el «hoy» ya sumado, discreto y con su icono (como en Cartera)
         if (box.dataset.hoyExt) {
             const xt = +box.dataset.hoyExt, kinds = box.dataset.hoyExtKind;
             const lab = kinds === 'pre' ? 'pre-market' : kinds === 'post' ? 'post-market' : 'pre/post-market';
-            box.insertAdjacentHTML('beforeend', `<span class="ext-eur ms-2 ${tone(xt)}" style="font-size: .72rem;" data-ext-tone="${xt > 0 ? 'up' : 'down'}" data-ext-tip="Hoy con el ${lab}">` +
+            document.getElementById('mcSubR').insertAdjacentHTML('beforeend', `<span class="ext-eur ${tone(xt)}" style="font-size: .72rem;" data-ext-tone="${xt > 0 ? 'up' : 'down'}" data-ext-tip="Hoy con el ${lab}">` +
                 `<i class="bi ${kinds.includes('pre') ? 'bi-sunrise-fill' : 'bi-moon-stars-fill'}"></i>${signed(xt)} €</span>`);
         }
         return;
     }
     const p = mcData && mcData.periods && mcData.periods[k];
-    if (!p) { box.innerHTML = `<span class="text-muted small">${mcData ? 'Sin datos de ' + MC_LABEL[k] : 'Calculando…'}</span>`; return; }
-    show(p.abs_eur, p.pct, MC_LABEL[k], p.benchmark_pct);
+    if (!p) { box.innerHTML = `<span class="text-muted small">${mcData ? 'Sin datos de ' + MC_LABEL[k] : 'Calculando…'}</span>`; document.getElementById('mcBench').textContent = ''; return; }
+    show(p.abs_eur, p.pct, p.benchmark_pct);
 }
 const MC_LABEL = { '7d': 'en 7 días', '30d': 'en 30 días', ytd: 'en el año', '1y': 'en 1 año', max: 'desde el inicio' };
 // Minigráfica: el valor por participación (sin aportaciones) desde el último cierre antes del periodo
@@ -1524,20 +1539,20 @@ function fitAgendaPlan() {
         });
     });
 }
-// Agenda (plan): pestañas «Esta semana» / «30 días» (se recuerda la elegida)
+// Agenda (plan): pestañas «Esta semana» / «La próxima» / «30 días» (se recuerda al recargar; al abrir de nuevo, «Esta semana»)
 function initAgendaPlan() {
     const card = document.getElementById('agendaPlan');
     if (!card) return;
-    let k = 'semana';
-    try { k = localStorage.getItem('agendaPlanTab') || 'semana'; } catch (e) {}
     const show = key => {
         card.querySelectorAll('[data-ap]').forEach(b => b.classList.toggle('active', b.dataset.ap === key));
         card.querySelectorAll('[data-ap-pane]').forEach(p => p.classList.toggle('d-none', p.dataset.apPane !== key));
         fitAgendaPlan();
     };
     card.querySelectorAll('[data-ap]').forEach(b => b.addEventListener('click', () => {
-        show(b.dataset.ap); try { localStorage.setItem('agendaPlanTab', b.dataset.ap); } catch (e) {}
+        show(b.dataset.ap); try { sessionStorage.setItem('agendaPlanTab', b.dataset.ap); } catch (e) {}
     }));
+    let k = 'semana';
+    try { k = sessionStorage.getItem('agendaPlanTab') || 'semana'; } catch (e) {}
     show(k);
     card.querySelector('[data-ap-find]')?.addEventListener('click', e => {   // una sola consulta a la IA para las fechas que faltan
         const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -1592,7 +1607,7 @@ function initBandeja() {
         });
         card.querySelector('.bj-empty').classList.toggle('d-none', !!card.querySelector('.bj-group:not(.d-none)'));
         const n = chips().filter(c => !c.classList.contains('d-none') && c.classList.contains('unread')).length, badge = document.getElementById('attCount');
-        badge.textContent = n; badge.classList.toggle('d-none', !n);
+        badge.textContent = n; badge.classList.toggle('d-none', !n); document.getElementById('bjReadAll').classList.toggle('d-none', !n);
         card.querySelectorAll('#bjOrigin [data-origin]').forEach(b => b.classList.toggle('active', b.dataset.origin === st.origin));
         document.getElementById('bjAll').href = '/avisos' + (st.origin ? '?empresas=' + st.origin : '');
     };
@@ -1602,7 +1617,28 @@ function initBandeja() {
     });
     const setRead = (c, read) => { c.classList.toggle('unread', !read); const b = c.querySelector('[data-act="read"]');
         b.title = read ? 'Marcar como no leído' : 'Marcar como leído'; b.innerHTML = `<i class="bi ${read ? 'bi-envelope' : 'bi-check2'}"></i>`; };
+    // en el detalle desplegado: leído / no leído y quitar, de la empresa abierta
+    const detActs = c => `<div class="bj-det-acts"><button type="button" class="btn btn-link p-0" data-dact="read">${c.classList.contains('unread') ? '<i class="bi bi-check2 me-1"></i>Marcar como leído' : '<i class="bi bi-envelope me-1"></i>Marcar como no leído'}</button><button type="button" class="btn btn-link p-0" data-dact="hide"><i class="bi bi-x-lg me-1"></i>Quitar de hoy</button></div>`;
+    card.querySelector('#bjReadAll').addEventListener('click', () => {
+        const vis = chips().filter(c => !c.classList.contains('d-none') && c.classList.contains('unread'));
+        const keys = vis.flatMap(c => JSON.parse(c.dataset.keys || '[]'));
+        if (!keys.length) return;
+        vis.forEach(c => setRead(c, true)); window.markNotificationsRead({keys, read: true}); apply();
+        card.querySelectorAll('.bj-detail:not(.d-none) .bj-det-acts').forEach(d => d.outerHTML = detActs(card.querySelector('.bj-chip.active')));
+    });
     card.addEventListener('click', async e => {
+        const da = e.target.closest('[data-dact]');
+        if (da) {
+            const c = card.querySelector('.bj-chip.active'), det = da.closest('.bj-detail'); if (!c) return;
+            if (da.dataset.dact === 'read') {
+                const read = c.classList.contains('unread'); setRead(c, read);
+                window.markNotificationsRead({keys: JSON.parse(c.dataset.keys || '[]'), read}); apply();
+                det.querySelector('.bj-det-acts').outerHTML = detActs(c);
+            } else {
+                hidden.add(c.dataset.hide); saveHidden([c.dataset.hide]); c.classList.remove('active'); det.classList.add('d-none'); apply();
+            }
+            return;
+        }
         const c = e.target.closest('.bj-chip'); if (!c) return;
         const act = e.target.closest('[data-act]'), keys = JSON.parse(c.dataset.keys || '[]');
         if (act && act.dataset.act === 'read') {
@@ -1623,6 +1659,7 @@ function initBandeja() {
         (c.closest('.bj-sub') || c).after(det);   // justo debajo de la línea pulsada (la del subtipo, no dentro de ella)
         det.innerHTML = c.querySelector('template').innerHTML; det.classList.remove('d-none'); c.classList.add('active');
         if (c.classList.contains('unread')) { setRead(c, true); window.markNotificationsRead({keys, read: true}); apply(); }
+        det.insertAdjacentHTML('beforeend', detActs(c));
     });
     card._sync = (keys, read) => {   // leído desde la campana, Avisos u otra pestaña
         chips().forEach(c => { if (JSON.parse(c.dataset.keys || '[]').some(k => keys.includes(k)) && c.classList.contains('unread') === read) setRead(c, read); });
@@ -1670,14 +1707,7 @@ if (location.hash === '#watchlist') location.replace('/watchlist');
                         <tbody id="portAllList">
                             {% for t in port_all %}
                             <tr {{ mover_tip(t) }} onclick="window.location='/ticker/{{ t.name }}'" style="cursor: pointer; display: none;" class="port-all-item">
-                                <td class="ps-3 py-2">
-                                    <div class="ticker-info" style="gap: 6px;">
-                                        <div>
-                                            <span class="text-nowrap"><span class="fw-bold ticker-name text-white" style="font-size: 0.8rem;">{{ clean_ticker(t.name) }}</span>{{ mover_tags(t) }}</span>
-                                            <span class="company-name text-truncate text-muted ms-1" style="max-width: 150px; font-size: 0.68rem; text-transform: uppercase;">{{ t.company_name }}</span>
-                                        </div>
-                                    </div>
-                                </td>
+                                <td class="ps-3 py-2 mv-nm">{{ mover_name(t) }}</td>
                                 <td class="text-end pe-3 py-2 align-middle num-font">
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {{ mover_quote(t, '0.8', '0.76') }}
@@ -1688,6 +1718,7 @@ if (location.hash === '#watchlist') location.replace('/watchlist');
                                         </div>
                                     {% endif %}
                                 </td>
+                                <td class="mv-ext align-middle">{{ mover_ext(t) }}</td>
                             </tr>
                             {% endfor %}
                             {% if not port_all %}
