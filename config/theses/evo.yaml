@@ -106,10 +106,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 14
-  trim1_multiple: 19
-  trim2_multiple: 23
-  rationale: 'P/FCF. Antes cotizaba a 40-70x con hipercrecimiento; ahora crece ~7 % con riesgo regulatorio: justo ~14x; cortes juntos.'
+  fair_multiple: 15
+  trim1_multiple: 20
+  trim2_multiple: 24
+  rationale: 'PER 12 m de los analistas (BPA ~15 % bajo el FCF por amortizar lo comprado). Razonado en P/FCF y pasado al BPA del plan. Historia de 2024-26 (madura): 10-13x P/FCF; la de antes es de hipercrecimiento. Justo 15x (techo de «razonable»; con 16 rendía menos que empresas más seguras), bajo lo que justifica el negocio (18-20x) por la cuota en Live, Asia y la regulación. Recortar 20x (rinde ~1 %); Salir 24x (~−2,5 %, «muy cara»).'
 
 pillars:
   - key: live

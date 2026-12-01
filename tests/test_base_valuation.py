@@ -256,6 +256,28 @@ def test_analyst_estimates_converted_to_quote_unit(monkeypatch):
     assert bv.analyst_eps_estimates("HLMA.L")["estimates"][0]["value"] == pytest.approx(133.0)
 
 
+def test_adr_estimates_already_in_quote_currency(monkeypatch):
+    dec_2026 = int(datetime(2026, 12, 31, tzinfo=timezone.utc).timestamp())
+    # TSM: cuentas en TWD por ADS (327,35), cotiza y estima en USD (año pasado 10,65): no se convierte otra vez
+    _fake_yf(monkeypatch, {"currency": "USD", "financialCurrency": "TWD", "nextFiscalYearEnd": dec_2026},
+             [{"avg": 17.5, "yearAgoEps": 10.65, "numberOfAnalysts": 11}, {"avg": 23.39, "yearAgoEps": 17.5, "numberOfAnalysts": 13}],
+             gaap_eps=327.35, fx=0.0319)
+    out = bv.analyst_eps_estimates("TSM")
+    assert out["estimates"][0]["value"] == pytest.approx(17.5)
+    assert out["gaap_last_fy"] == pytest.approx(10.44, abs=0.01) and abs(out["basis_gap_pct"]) < 3
+
+
+def test_adjusted_estimates_with_close_currencies_are_converted(monkeypatch):
+    dec_2026 = int(datetime(2026, 12, 31, tzinfo=timezone.utc).timestamp())
+    # CSU.TO: cuentas y estimaciones en USD, cotiza en CAD (1,42). El ajustado (80,52) es 3,3× el contable (24,15):
+    # parece «ya en CAD» (2,35×), pero hay que convertir
+    _fake_yf(monkeypatch, {"currency": "CAD", "financialCurrency": "USD", "nextFiscalYearEnd": dec_2026},
+             [{"avg": 117.0, "yearAgoEps": 80.52, "numberOfAnalysts": 7}], gaap_eps=24.15, fx=1.42)
+    out = bv.analyst_eps_estimates("CSU.TO")
+    assert out["estimates"][0]["value"] == pytest.approx(166.14)
+    assert out["basis_gap_pct"] == pytest.approx(233.4, abs=0.1)
+
+
 # --- El año en curso: analistas (por defecto), media o TTM ---
 
 EST = {"estimates": [{"period": "0y", "fy_end": "2026-12-31", "value": 6.0, "analysts": 10},
@@ -285,6 +307,17 @@ def test_falls_back_to_ttm_without_estimates_for_the_year_or_with_fcf():
     assert bv.evaluate(_val(), 100.0, 5.0, year0=2027, ttm_end=date(2026, 9, 30), estimates=EST)["metric_year0"] == 7.0
 
 
+def test_september_fiscal_year_already_closed_uses_next_year_backwards():
+    # TDG en noviembre: el 0y cierra en sep-2027 (año natural 2027) y no hay estimación para 2026;
+    # el TTM es contable y los analistas ajustado: se lleva el siguiente hacia atrás, no se cae al TTM
+    est = {"estimates": [{"period": "0y", "fy_end": "2027-09-30", "value": 48.0, "analysts": 20},
+                         {"period": "+1y", "fy_end": "2028-09-30", "value": 55.7, "analysts": 21}]}
+    out = bv.evaluate(_val(), 1000.0, 35.5, year0=2026, ttm_end=date(2026, 9, 30), estimates=est)
+    cal = bv.calendar_estimates(est, 0.1)
+    assert out["year0"]["source"] == "analysts"
+    assert out["metric_year0"] == pytest.approx(cal[2027] / 1.1, abs=1e-3)
+
+
 def test_fiscal_year_estimates_are_moved_to_the_calendar_year():
     est = {"estimates": [{"period": "0y", "fy_end": "2027-06-30", "value": 10.0, "analysts": 30}]}
     cal = bv.calendar_estimates(est, 0.1)
@@ -300,3 +333,23 @@ def test_manual_anchor_still_wins_over_analysts():
 def test_normalize_keeps_the_year0_source():
     assert bv.normalize({"year0_source": "mean"})["year0_source"] == "mean"
     assert bv.normalize({"year0_source": "bogus"})["year0_source"] == "analysts"
+
+
+def test_normalize_keeps_the_basis_gap():
+    assert bv.normalize({"basis_gap_pct": 13.5})["basis_gap_pct"] == 13.5
+    assert bv.normalize({})["basis_gap_pct"] is None
+
+
+def test_basis_drift_warns_only_on_adjusted_eps_that_moved():
+    est = lambda g: {"basis_gap_pct": g}
+    assert bv.basis_drift(_val(basis_gap_pct=13.5), est(25.0)) == {"saved": 13.5, "now": 25.0}   # 1,135 → 1,25: +10 %
+    assert bv.basis_drift(_val(basis_gap_pct=13.5), est(19.0)) is None     # ISRG 1,135 → 1,19: +5 %, tolerable
+    assert bv.basis_drift(_val(basis_gap_pct=425.0), est(450.0)) is None   # otra escala (MBR.WA): no es BPA ajustado
+    assert bv.basis_drift(_val(basis_gap_pct=-56.0), est(-50.0)) is not None   # contable por encima (Safran): 0,44 → 0,50
+    assert bv.basis_drift(_val(basis_gap_pct=3.0), est(20.0)) is None      # valorada con BPA contable: no vigila
+    assert bv.basis_drift(_val(basis_gap_pct=None), est(20.0)) is None     # sin referencia guardada
+    assert bv.basis_drift(_val(basis_gap_pct=13.5), None) is None          # sin estimaciones en caché
+    assert bv.basis_drift(_val(metric="fcf", basis_gap_pct=13.5), est(30.0)) is None
+    # todo sobre el BPA real: la escala de los analistas no importa
+    assert bv.basis_drift(_val(basis_gap_pct=13.5, year0_source="ttm"), est(30.0), plan_ttm=True) is None
+    assert bv.basis_drift(_val(basis_gap_pct=13.5, year0_source="ttm"), est(30.0)) is not None   # el plan sí mide sobre ellos

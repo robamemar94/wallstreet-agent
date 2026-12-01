@@ -1,0 +1,168 @@
+<style>
+    #pmWrap { height: calc(100vh - 17.6rem); min-height: 22rem; position: relative; }
+    #pmSvg { width: 100%; height: 100%; display: block; }
+    #pmSvg text { fill: var(--bs-secondary-color); font-size: 11px; }
+    #pmSvg .pm-lbl { fill: var(--bs-body-color); font-size: 10.5px; }
+    #pmSvg .pm-lbl.pm-hl { font-weight: 700; font-size: 12px; opacity: 1; paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; }
+    #pmSvg .pm-grid { stroke: var(--bs-border-color); stroke-width: 1; }
+    #pmSvg .pm-ref { stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 4 4; }
+    #pmSvg .pm-cross { stroke: var(--bs-body-color); stroke-width: 2; opacity: .75; }
+    #pmSvg .pm-quad { font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+    #pmSvg .pm-axis { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; fill: var(--bs-body-color); }
+    #pmSvg .pm-just { stroke: var(--bs-body-color); stroke-width: 1.2; opacity: .55; }
+    #pmSvg circle { cursor: pointer; }
+    .pm-bar { gap: .35rem .8rem; }
+    .pm-grp { display: flex; align-items: center; gap: .4rem; }
+    .pm-grp > .pm-cap { font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); }
+    .pm-seg { display: inline-flex; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem; padding: 2px; }
+    .pm-seg button { border: 0; background: transparent; color: var(--bs-secondary-color); font-size: .78rem; padding: .18rem .42rem; border-radius: .4rem; line-height: 1.3; white-space: nowrap; }
+    .pm-seg button:hover { color: var(--bs-body-color); }
+    .pm-seg button.active { background: var(--bs-body-bg); color: var(--bs-body-color); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+    .pm-seg button .pm-n { font-size: .68rem; opacity: .6; margin-left: .25rem; font-weight: 400; }
+    .pm-sep { width: 1px; height: 1.3rem; background: var(--bs-border-color); }
+    #pmTip { position: absolute; pointer-events: none; display: none; font-size: .78rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .35rem .55rem; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 5; white-space: nowrap; }
+</style>
+<div class="card">
+        <div class="card-header bg-transparent d-flex flex-wrap align-items-center pm-bar">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Vista">
+                <button type="button" class="btn btn-outline-secondary wl-view-btn" data-view="wl"><i class="bi bi-eye me-1"></i>Watchlist</button>
+                <button type="button" class="btn btn-outline-secondary wl-view-btn" data-view="plano"><i class="bi bi-bullseye me-1"></i>Plano</button>
+            </div>
+            <div class="pm-grp"><span class="pm-cap">Nivel</span>
+                <div class="pm-seg" id="pmLevel" role="group" aria-label="Nivel">
+                    {% for k, label in [('', 'Todas'), ('cartera', 'Cartera'), ('fuera', 'Seguimiento'), ('1', 'Tier 1'), ('2', 'Tier 2'), ('seg', 'Tier 3'), ('dudas', 'Dudas')] %}
+                    <button type="button" data-level="{{ k }}">{{ label }}<span class="pm-n"></span></button>
+                    {% endfor %}
+                </div></div>
+            <span class="pm-sep"></span>
+            <div class="pm-grp"><span class="pm-cap">Cap.</span>
+                <div class="pm-seg" id="pmCap" role="group" aria-label="Capitalización">
+                    {% for k, label, tip in [('', 'Todas', ''), ('mega', 'Mega', '≥ 200.000 M$'), ('large', 'Large', '10.000 – 200.000 M$'), ('mid', 'Mid', '2.000 – 10.000 M$'), ('small', 'Small', '< 2.000 M$')] %}
+                    <button type="button" data-cap="{{ k }}" {% if tip %}title="{{ tip }}"{% endif %}>{{ label }}<span class="pm-n"></span></button>
+                    {% endfor %}
+                </div></div>
+            <span class="ms-auto small text-muted" id="pmInfo"></span>
+        </div>
+        <div class="card-body p-2">
+            <div id="pmWrap"><svg id="pmSvg"></svg><div id="pmTip"></div>
+                <div id="pmMsg" class="position-absolute top-50 start-50 translate-middle small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Calculando…</div></div>
+            <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
+                <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg> cartera</span>
+                <span><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> seguimiento</span>
+                <span style="color:#198754">● barato</span><span style="color:#d97706">● caro</span><span style="color:#dc3545">● burbuja</span>
+
+            </div>
+        </div>
+    </div>
+<script>
+const PM = {pts: [], pending: 0, loaded: false, level: urlState.get('plano') || '', cap: urlState.get('cap') || ''};
+const pmCapOf = p => p.cap === 'nano' || p.cap === 'micro' ? 'small' : p.cap;   // micro y nano van con small
+const pmLevelOk = (p, l) => l ? (l === 'fuera' ? p.tier !== 'cartera' && p.tier !== 'dudas' : p.tier === l) : p.tier !== 'dudas';   // las dudas, solo con su filtro
+// PM_X: calidad (eje vertical); PM_Y: precio (eje horizontal)
+const PM_X = [6, 10], PM_Y = [0.5, 2.0], NS = 'http://www.w3.org/2000/svg';
+// misma escala que Watchlist y Base de datos (exit_plan_service.zone): la horquilla del justo, sin color
+const pmCol = p => ({ganga: '#198754', barato: '#198754', caro: '#d97706', burbuja: '#dc3545'})[p.zone] || 'var(--bs-body-color)';
+function pmEl(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e); return e;
+}
+function pmDraw() {
+    const svg = document.getElementById('pmSvg'), W = svg.clientWidth, H = svg.clientHeight;
+    svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const m = {l: 58, r: 16, t: 10, b: 44}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const lg = v => Math.log(Math.min(Math.max(v, PM_Y[0]), PM_Y[1]));
+    const sx = r => m.l + (lg(PM_Y[1]) - lg(r)) / (lg(PM_Y[1]) - lg(PM_Y[0])) * pw;   // precio: a la izquierda, lo más caro; a la derecha, lo más barato
+    const sy = q => m.t + (PM_X[1] - Math.min(Math.max(q, PM_X[0]), PM_X[1])) / (PM_X[1] - PM_X[0]) * ph;   // calidad: arriba, lo mejor
+    const cx = sx(1), cy = sy(8);
+    // cuadrantes con un tinte suave: arriba a la derecha, lo que se busca (buena y barata)
+    [[cx, m.t, m.l + pw - cx, cy - m.t, '#198754', .06], [m.l, m.t, cx - m.l, cy - m.t, '#d97706', .035],
+     [cx, cy, m.l + pw - cx, m.t + ph - cy, '#6c757d', .03], [m.l, cy, cx - m.l, m.t + ph - cy, '#dc3545', .04]]
+        .forEach(([x, y, w, h, c, o]) => pmEl('rect', {x, y, width: w, height: h, fill: c, opacity: o}, svg));
+    for (let q = 6; q <= 10; q += 0.5) {
+        pmEl('line', {x1: m.l, x2: m.l + pw, y1: sy(q), y2: sy(q), class: 'pm-grid', opacity: .25}, svg);
+        pmEl('text', {x: m.l - 6, y: sy(q) + 4, 'text-anchor': 'end'}, svg, fmtNum(q, q % 1 ? 1 : 0));
+    }
+    [[0.5, ''], [0.6, ''], [0.7, ''], [0.8, 'Barato ≈ 0,8×'], [0.9, ''], [1.25, ''], [1.5, ''], [1.75, ''], [2, '']].forEach(([r, name]) => {
+        pmEl('line', {x1: sx(r), x2: sx(r), y1: m.t, y2: m.t + ph, class: name ? 'pm-ref' : 'pm-grid', opacity: name ? 1 : .25}, svg);
+        pmEl('text', {x: sx(r), y: m.t + ph + 15, 'text-anchor': r === 2 ? 'start' : 'middle'}, svg, fmtNum(r, Math.abs(r * 10 - Math.round(r * 10)) > 1e-9 ? 2 : 1) + '×');
+        if (name) pmEl('text', {x: sx(r) + 4, y: m.t + 56}, svg, name);
+    });
+    // la cruz: precio justo (1,0×) y calidad 8 (mitad de 6-10)
+    pmEl('line', {x1: cx, x2: cx, y1: m.t, y2: m.t + ph, class: 'pm-cross'}, svg);
+    pmEl('line', {x1: m.l, x2: m.l + pw, y1: cy, y2: cy, class: 'pm-cross'}, svg);
+    pmEl('text', {x: cx, y: m.t + ph + 15, 'text-anchor': 'middle', 'font-weight': 700}, svg, '1,0×');
+    [['COMPRAR', 'buena y barata', m.l + pw - 8, m.t + 16, 'end', '#198754'], ['ESPERAR', 'buena y cara', m.l + 8, m.t + 16, 'start', '#d97706'],
+     ['VIGILAR', 'floja y barata', m.l + pw - 8, m.t + ph - 20, 'end', '#6c757d'], ['REVISAR', 'floja y cara', m.l + 8, m.t + ph - 20, 'start', '#dc3545']]
+        .forEach(([t, s, x, y, a, c]) => { pmEl('text', {x, y, 'text-anchor': a, class: 'pm-quad', fill: c, opacity: .75}, svg, t); pmEl('text', {x, y: y + 13, 'text-anchor': a, opacity: .8}, svg, s); });
+    // títulos de los ejes
+    pmEl('text', {x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'pm-axis'}, svg, '←  más caro      PRECIO / JUSTO      más barato  →');
+    pmEl('text', {transform: `translate(12 ${m.t + ph / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'pm-axis'}, svg, 'CALIDAD  →  mejor');
+    const shown = PM.pts.filter(p => pmLevelOk(p, PM.level) && (!PM.cap || pmCapOf(p) === PM.cap)).sort((a, b) => b.quality - a.quality);
+    pmCounts();
+    const tip = document.getElementById('pmTip'), taken = [], pending = [];
+    shown.forEach(p => {
+        const x = sx(p.ratio), y = sy(p.quality), c = pmCol(p), held = p.tier === 'cartera';
+        const dot = pmEl('circle', {cx: x, cy: y, r: held ? 6 : 5, fill: held ? c : 'var(--bs-body-bg)', stroke: c, 'stroke-width': 1.8}, svg);
+        dot.addEventListener('click', () => location.href = '/ticker/' + encodeURIComponent(p.ticker));
+        dot.addEventListener('mousemove', e => {
+            const b = document.getElementById('pmWrap').getBoundingClientRect();
+            tip.innerHTML = `<b>${p.name}</b> <span class="text-muted">${p.ticker}</span><br>Calidad <b>${fmtNum(p.quality, 1)}</b> · ${fmtNum(p.ratio, 2)}× el justo<br>`
+                + `${p.missing ? `<span class="text-muted">${p.missing} informes por rehacer</span><br>` : ''}<span class="text-muted">Barato ${p.levels.barato ? fmtNum(p.levels.barato, 2) + '×' : '–'} · burbuja ${fmtNum(p.levels.recortar, 2)}×</span>`;
+            tip.style.display = 'block';
+            tip.style.left = Math.min(e.clientX - b.left + 12, b.width - tip.offsetWidth - 4) + 'px'; tip.style.top = (e.clientY - b.top + 14) + 'px';
+        });
+        dot.addEventListener('mouseleave', () => tip.style.display = 'none');
+        if (p.ratio < PM_Y[0]) {   // fuera de la escala (más barata que 0,5×): pegada al borde, con su cifra real a la izquierda
+            pmEl('text', {x: x - 9, y: y + 3.5, 'text-anchor': 'end', class: 'pm-lbl', 'pointer-events': 'none'}, svg, `${p.ticker.replace(/\..*/, '')} ${fmtNum(p.ratio, 2)}× ▸`);
+            return;
+        }
+        pending.push({p, x, y, dot, txt: /^\d/.test(p.ticker) ? p.name.split(/[ ,]/)[0] : p.ticker.replace(/\..*/, '')});
+    });
+    // etiquetas: a la derecha; si pisa otra, a la izquierda, arriba o abajo. Los puntos también cuentan como obstáculo.
+    shown.forEach(p => { const x = sx(p.ratio), y = sy(p.quality); taken.push([x - 6.5, y - 6.5, x + 6.5, y + 6.5]); });
+    const hit = b => taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    pending.forEach(({x, y, dot, txt}) => {
+        const put = (ox, oy, anchor, extra) => {   // pinta la etiqueta y la liga al punto: al pasar el ratón, ambos se resaltan
+            const t = pmEl('text', {x: ox, y: oy + 3.5, 'text-anchor': anchor, class: 'pm-lbl', 'pointer-events': 'none', ...extra}, svg, txt);
+            dot.addEventListener('mouseenter', () => { t.classList.add('pm-hl'); dot.setAttribute('stroke-width', 3.2); });
+            dot.addEventListener('mouseleave', () => { t.classList.remove('pm-hl'); dot.setAttribute('stroke-width', 1.8); });
+        };
+        const w = txt.length * 6.3 + 2;
+        const opts = [[x + 9, y, 'start'], [x - w / 2, y + 19, 'start'], [x - w / 2, y - 15, 'start'], [x - 9, y, 'end'],
+                      [x + 9, y - 11, 'start'], [x + 9, y + 13, 'start'], [x - 9 - w, y - 11, 'start'], [x - 9 - w, y + 13, 'start']];
+        for (const [ox, oy, anchor] of opts) {
+            const left = anchor === 'end' ? ox - w : ox, box = [left, oy - 7, left + w, oy + 7];
+            if (box[0] < m.l || box[2] > W - 2 || box[1] < m.t || box[3] > m.t + ph || hit(box)) continue;
+            taken.push(box); put(ox, oy, anchor); return;
+        }
+        const [fx, fy] = x + w + 12 < W ? [x + 9, y + 3.5] : [x - 9, y + 3.5];   // sin hueco libre: se pinta igual, junto al punto
+        put(fx, fy - 3.5, fx > x ? 'start' : 'end', {opacity: .85});
+    });
+    document.getElementById('pmInfo').textContent = `${shown.length} empresas`;
+    document.getElementById('pmInfo').title = PM.pending ? `${PM.pending} pendientes de análisis` : '';
+}
+function pmCounts() {   // recuentos al lado de cada opción, según el otro filtro
+    document.querySelectorAll('#pmLevel [data-level]').forEach(b => {
+        b.classList.toggle('active', b.dataset.level === PM.level);
+        b.querySelector('.pm-n').textContent = PM.loaded ? PM.pts.filter(p => pmLevelOk(p, b.dataset.level) && (!PM.cap || pmCapOf(p) === PM.cap)).length : '';
+    });
+    document.querySelectorAll('#pmCap [data-cap]').forEach(b => {
+        b.classList.toggle('active', b.dataset.cap === PM.cap);
+        b.querySelector('.pm-n').textContent = PM.loaded ? PM.pts.filter(p => pmLevelOk(p, PM.level) && (!b.dataset.cap || pmCapOf(p) === b.dataset.cap)).length : '';
+    });
+}
+document.querySelectorAll('#pmLevel [data-level]').forEach(b => b.addEventListener('click', () => { PM.level = b.dataset.level; urlState.set({plano: PM.level}); pmDraw(); }));
+document.querySelectorAll('#pmCap [data-cap]').forEach(b => b.addEventListener('click', () => { PM.cap = b.dataset.cap; urlState.set({cap: PM.cap}); pmDraw(); }));
+pmCounts();
+window.addEventListener('resize', () => PM.loaded && !document.getElementById('viewPlano').classList.contains('d-none') && pmDraw());
+// se pide la primera vez que se abre la pestaña
+window.pmOpen = () => {
+    if (PM.loaded) return pmDraw();
+    PM.loaded = true;
+    fetch('/api/watchlist/plano').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(d => { PM.pts = d.points; PM.pending = d.pending; document.getElementById('pmMsg')?.remove(); pmDraw(); })
+        .catch(() => { PM.loaded = false; const m = document.getElementById('pmMsg'); if (m) m.textContent = 'No se pudo calcular el plano.'; });
+};
+</script>

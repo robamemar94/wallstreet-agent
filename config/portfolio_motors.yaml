@@ -1,0 +1,184 @@
+# Motores económicos: de qué depende de verdad el negocio de cada empresa (Arquitectura → Plano).
+# Regla de diversificación: dentro de un bloque (rol), dos plazas no comparten motor.
+# Se lee en cada llamada: editarlo no requiere reiniciar.
+#
+# Cómo se decide el motor de una empresa (el primero que encaje):
+#   1. el que se elija en la pantalla (assets.data.motor);
+#   2. el motor que la lista en `tickers` (para cuando la industria de Yahoo engaña: UBER sale como «Software - Application»);
+#   3. el motor que tiene su industria de Yahoo en `industries`.
+# Sin ninguno, la empresa queda «sin motor» y el Plano lo avisa.
+# `examples`: dónde buscar cuando no tienes candidatas de ese motor.
+motors:
+  - key: software
+    name: Software y cloud empresarial
+    industries: [Software - Infrastructure, Information Technology Services]
+    tickers: [MSFT]
+    examples: [MSFT, ORCL, SAP.DE, ADBE]
+
+  - key: software_vertical
+    name: Software vertical de misión crítica
+    industries: [Software - Application, Health Information Services]
+    examples: [CSU.TO, TYL, VEEV, ROP]
+
+  - key: logistica
+    name: Logística y comercio global
+    industries: [Integrated Freight & Logistics, Trucking, Marine Shipping, Railroads]
+    tickers: [DSGX]
+    examples: [DSGX, ODFL, CNI, UNP]
+
+  - key: publicidad
+    name: Publicidad digital
+    industries: [Internet Content & Information, Advertising Agencies]
+    tickers: [META, GOOG, GOOGL]
+    examples: [GOOG, META]
+
+  - key: infra_ia
+    name: Infraestructura de IA y semiconductores
+    industries: [Semiconductors, Semiconductor Equipment & Materials, Computer Hardware, Electronic Components, Communication Equipment]
+    tickers: [NVDA, ANET]
+    examples: [NVDA, TSM, ASML, ANET]
+
+  - key: emergentes
+    name: Comercio y fintech en emergentes
+    tickers: [MELI, NU, SE]
+    examples: [MELI, NU, SE]
+
+  - key: comercio
+    name: Comercio online y consumo
+    industries: [Internet Retail, Specialty Retail, Apparel Retail, Home Improvement Retail, Discount Stores]
+    examples: [AMZN, COST]
+
+  - key: viajes
+    name: Viajes y ocio
+    industries: [Travel Services, Lodging, Airlines, Airports & Air Services, Resorts & Casinos, Leisure]
+    tickers: [BKNG, OMAB]
+    examples: [BKNG, OMAB, ASUR]
+
+  - key: movilidad
+    name: Movilidad y reparto bajo demanda
+    tickers: [UBER, DASH]
+    examples: [UBER, DASH]
+
+  - key: lujo
+    name: Lujo y marcas
+    industries: [Luxury Goods, Footwear & Accessories, Apparel Manufacturing]
+    tickers: [RMS.PA]
+    examples: [RMS.PA, MC.PA, RACE]
+
+  - key: juego
+    name: Juego y entretenimiento
+    industries: [Gambling, Electronic Gaming & Multimedia, Entertainment]
+    tickers: [EVO.ST]
+    examples: [EVO.ST]
+
+  - key: datos_financieros
+    name: Datos, índices y mercados financieros
+    industries: [Financial Data & Stock Exchanges, Capital Markets]
+    tickers: [MSCI, TW, IBKR]
+    examples: [MSCI, SPGI, TW, IBKR]
+
+  - key: pagos_seguros
+    name: Pagos, crédito y seguros
+    industries: [Credit Services, Insurance - Property & Casualty, Insurance - Diversified, Insurance Brokers, Insurance - Life, Insurance - Reinsurance, Banks - Diversified, Banks - Regional, Asset Management]
+    examples: [V, MA, AJG, PGR]
+
+  - key: salud
+    name: "Salud: diagnóstico, dispositivos y ensayos"
+    industries: [Diagnostics & Research, Medical Instruments & Supplies, Medical Devices, Medical Care Facilities, Medical Distribution, Healthcare Plans]
+    tickers: [IDXX, WST, ISRG, MEDP, CBAV.MC]
+    examples: [IDXX, WST, ISRG]
+
+  - key: farma
+    name: Farma y biotecnología
+    industries: [Drug Manufacturers - General, Drug Manufacturers - Specialty & Generic, Biotechnology]
+    examples: [NOVO-B.CO, LLY]
+
+  - key: servicios_recurrentes
+    name: Servicios recurrentes esenciales
+    industries: [Waste Management, Personal Services, Specialty Business Services, Security & Protection Services, Rental & Leasing Services]
+    tickers: [ROL, WCN, CTAS]
+    examples: [ROL, WCN, CTAS]
+
+  - key: seguridad_regulada
+    name: Seguridad, medición y certificación reguladas
+    industries: [Scientific & Technical Instruments, Pollution & Treatment Controls]
+    tickers: [HLMA.L]
+    examples: [HLMA.L, MTD, TDY]
+
+  - key: industria
+    name: Industria, automatización y electrificación
+    industries: [Electrical Equipment & Parts, Specialty Industrial Machinery, Farm & Heavy Construction Machinery, Engineering & Construction, Tools & Accessories, Metal Fabrication]
+    tickers: [HUBB, PH, 6861.T]
+    examples: [HUBB, PH, 6861.T, ETN]
+
+  - key: agua_edificios
+    name: Agua y edificios
+    industries: [Building Products & Equipment, Building Materials, Utilities - Regulated Water]
+    tickers: [WTS, BMI]
+    examples: [WTS, BMI]
+
+  - key: compradores_serie
+    name: Distribución y compradores en serie
+    industries: [Industrial Distribution, Conglomerates]
+    tickers: [DPLM.L, FAST, LIFCO-B.ST, LAGR-B.ST]
+    examples: [LIFCO-B.ST, DPLM.L, FAST, CSU.TO]
+
+  - key: aeroespacial
+    name: Aeroespacial y defensa
+    industries: [Aerospace & Defense]
+    tickers: [HEI, SAF.PA]
+    examples: [SAF.PA, HEI, TDG]
+
+  - key: mineria_servicios
+    name: Servicios a minería y energía
+    industries: [Oil & Gas Equipment & Services, Oil & Gas E&P, Other Industrial Metals & Mining, Gold, Copper]
+    tickers: [MAD.AX, TEA.AX]
+    examples: [MAD.AX]
+
+  - key: consumo_basico
+    name: Consumo básico
+    industries: [Packaged Foods, Beverages - Non-Alcoholic, Beverages - Brewers, Beverages - Wineries & Distilleries, Household & Personal Products, Grocery Stores, Confectioners, Tobacco]
+    tickers: [KRI.AT]
+    examples: [KRI.AT, COST]
+
+  - key: recambios
+    name: Recambios y posventa de vehículos
+    industries: [Auto Parts, Auto & Truck Dealerships]
+    tickers: [SNL.AX]
+    examples: [SNL.AX, ORLY]
+
+  - key: infraestructuras
+    name: Infraestructuras y energía regulada
+    industries: [Utilities - Regulated Electric, Utilities - Regulated Gas, Utilities - Diversified, Utilities - Renewable, Infrastructure Operations]
+    examples: [FER.MC]
+
+  - key: servicios_profesionales
+    name: Servicios profesionales y educación
+    industries: [Consulting Services, Staffing & Employment Services, Education & Training Services, Telecom Services]
+    examples: [VRSK, BAH]
+
+  - key: quimica_materiales
+    name: Química, envases y materiales
+    industries: [Specialty Chemicals, Chemicals, Packaging & Containers, Agricultural Inputs, Paper & Paper Products, Steel, Aluminum]
+    examples: [SHW, LIN]
+
+  - key: restauracion
+    name: Restauración
+    industries: [Restaurants]
+    examples: [CMG, MCD]
+
+  - key: inmobiliario
+    name: Inmobiliario
+    industries: [REIT - Specialty, REIT - Industrial, REIT - Retail, REIT - Residential, REIT - Office, REIT - Healthcare Facilities, REIT - Diversified, Real Estate Services, Real Estate - Development, Real Estate - Diversified]
+    examples: [AMT, PLD]
+
+  - key: cripto
+    name: Criptoactivos
+    tickers: [SBET]
+    examples: []
+
+  - key: hogar_ocio
+    name: Hogar y ocio de consumo
+    tickers: [HARVIA.HE]
+    industries: ["Furnishings, Fixtures & Appliances", Consumer Electronics]
+    examples: [HARVIA.HE]

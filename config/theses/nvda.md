@@ -184,6 +184,8 @@ La narrativa de management sobre aceleración de la demanda de AI está actualme
 
 Principio de seguimiento: management aporta información, pero los KPIs y la evidencia económica determinan si las hipótesis se fortalecen o debilitan.
 
+> **Actualización Q3 FY27.** El 11/11/2026 Jensen Huang dimitió como presidente, CEO y consejero después de que el consejo revelara una «conducta personal contraria al código de conducta»; el consejo no lo readmitirá. Colette Kress es CEO interina sin dejar de ser CFO y Harvey Jones, primer presidente del consejo. Heidrick & Struggles busca CEO entre candidatos internos y externos, sin plazo. Hay una investigación abierta de un comité independiente y un nuevo comité de seguridad nacional y control de exportaciones. El primer trimestre sin él (Q3 FY27) se cumplió con holgura, pero el riesgo de la tesis pasa de la ejecución tecnológica a la continuidad de la cultura y del talento.
+
 ## 7. Hipótesis críticas + KPIs
 
 | Hipótesis | KPIs principales |
@@ -223,6 +225,8 @@ Principio de seguimiento: management aporta información, pero los KPIs y la evi
 > | **China y control de exportaciones** | Media | Bajo-medio (fuera de la guía) | Nuevas reglas o licencias | Radar |
 > | **Taiwán/TSMC** | Baja | Extremo | Tensión geopolítica | Radar |
 > | **Portabilidad de CUDA** (Triton, JAX) | Baja | Alto | Adopción de alternativas por los grandes clientes | Pregunta maestra |
+
+> **Actualización Q3 FY27.** Nuevos riesgos tras Q3 FY27: (1) transición de CEO con investigación interna de alcance desconocido y un comité nuevo de control de exportaciones (posible frente regulatorio); (2) balance: garantías 118 mil M$ (105 mil M$ para el campus PORTS-Pike alquilado 20 años a OpenAI), compromisos de compra 390 mil M$, arrendamientos y nube ~100 mil M$ y participaciones de 110 mil M$ (×3 en el año), frente a un FCF de 12 meses de ~149 mil M$; (3) la brecha Data Center − capex de hyperscalers pasa de +26 a +2,4 pp.
 
 ## 9. Valoración
 

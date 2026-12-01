@@ -90,10 +90,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 35
-  trim1_multiple: 48
-  trim2_multiple: 58
-  rationale: 'PER 12 m. Historia corta y ruidosa (~30-36x en 2024-25). BPA +30-40 % esperado: justo ~35x; cortes amplios por su volatilidad.'
+  fair_multiple: 32
+  trim1_multiple: 45
+  trim2_multiple: 55
+  rationale: 'PER 12 m de los analistas (se apoya en 2027 +45 %: recuperación del margen). Historia corta: 35-45x en 2023-25, ~47-50 a mediados de 2025, >100x en 2020-21 (burbuja); hoy ~29, su mínimo. Justo 32x, parte alta de «razonable»: beneficio plano un año y analistas recortando; si el margen vuelve, sube el BPA, no el múltiplo. Recortar 45x, techo de «cara»; Salir 55x, sobre su máximo de 2025. Bandas anchas por volatilidad.'
 
 pillars:
   - key: ecosystem

@@ -45,6 +45,10 @@ def test_grupos_de_los_avisos():
     assert filter_of({"group": "alertas", "kind": "caída", "counts": True}) == "precio"
     assert filter_of({"group": "alertas", "kind": "recuperada", "counts": True}) == "otros"
     assert filter_of({"group": "avisos", "type": "report"}) == filter_of({"group": "avisos", "type": "legacy"}) == "cartera"
+    # un split que afecta a lo anotado a mano: «Tu cartera» solo si la empresa está en cartera (Keyence, 19/11/2026)
+    assert filter_of({"group": "avisos", "type": "split_manual", "portfolio": True}) == "cartera"
+    assert filter_of({"group": "avisos", "type": "split_manual", "portfolio": False}) == "otros"
+    assert filter_of({"group": "avisos", "type": "split", "portfolio": True}) == "cartera"
 
 
 def test_agenda_por_semanas():
@@ -57,3 +61,44 @@ def test_agenda_por_semanas():
     assert [w["label"] for w in weeks] == ["La próxima", "En 2 semanas", "En 3 semanas"]
     assert weeks[1]["span"] == "del lun 26 oct al dom 1 nov"
     assert [i["ticker"] for i in weeks[0]["items"]] == ["META", "ROL"] and weeks[1]["items"][0]["ticker"] == "MSFT"
+
+
+def test_accounts_in_another_currency_are_converted_before_comparing():
+    """Accelleron: cuentas en USD y cotización en CHF. Sin convertir, el múltiplo real sale ~20 % más bajo (03/11/2026)."""
+    fin = {"years": ["2022", "2023", "2024", "2025"], "eps": [1.31, 1.08, 1.81, 2.48]}
+    closes = {"2022": 19.1, "2023": 26.3, "2024": 46.7, "2025": 61.5}
+    fx = {"2022": 0.954, "2023": 0.896, "2024": 0.882, "2025": 0.829}
+    raw, converted = vr.history(fin, closes)["eps"], vr.history(fin, closes, 1.0, fx)["eps"]
+    assert converted["mult_avg5"] > raw["mult_avg5"] * 1.1
+    assert vr.per_share(fin, "eps", fx)["2025"] == 2.48 * 0.829
+    assert converted["cagr3"] == pytest.approx(18.05, abs=0.1) and converted["cagr3"] < raw["cagr3"]   # el franco subió: crece menos en CHF
+    assert vr.per_share(fin, "eps", {"2025": 0.8}) == {"2025": 2.48 * 0.8}      # un año sin cambio se deja fuera
+
+
+def test_adr_multiple_is_not_compared_when_the_ttm_does_not_match():
+    """OMAB y TSM: las cuentas son por acción ordinaria y el precio por ADR, el múltiplo no es comparable (03/11/2026)."""
+    fin = {"years": ["2023", "2024", "2025"], "eps": [0.5, 0.6, 0.72]}
+    closes = {"2023": 90.0, "2024": 100.0, "2025": 110.0}
+    assert vr.history(fin, closes)["eps"]["mult_avg5"] is not None
+    adr = vr.history(fin, closes, 1.0, None, {"eps": 6.41})["eps"]       # el BPA por ADR es ~9 veces el de las cuentas
+    assert adr["mult_avg5"] is None                                       # el múltiplo se deja sin dato
+    assert vr.history(fin, closes, 1.0, None, {"eps": 0.8})["eps"]["mult_avg5"] is not None   # TTM parecido: sí se compara
+
+
+def test_fx_by_year_is_empty_for_the_same_currency(monkeypatch):
+    import yfinance as yf
+    accounts = {}
+
+    class FakeTicker:
+        def __init__(self, sym):
+            self.info = {"financialCurrency": accounts["ccy"]}
+
+        def history(self, **kw):
+            raise AssertionError("no hay que pedir el cambio si la moneda es la misma")
+
+    monkeypatch.setattr(yf, "Ticker", FakeTicker)
+    monkeypatch.setattr(vr.market_cache, "cached", lambda kind, key, fetch, ttl_hours=12, force=False: fetch())
+    accounts["ccy"] = "EUR"
+    assert vr.fx_by_year("RMS.PA", "EUR") == {}
+    accounts["ccy"] = "GBP"
+    assert vr.fx_by_year("BP.L", "GBp") == {}      # cotiza en peniques: su moneda principal es la libra

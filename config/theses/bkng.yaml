@@ -89,9 +89,9 @@ events:
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
   fair_multiple: 19
-  trim1_multiple: 22
+  trim1_multiple: 23
   trim2_multiple: 26
-  rationale: 'P/FCF. Historia sin 2020-21 muy estable: mediana ~19x, máximo ~21x. Crecimiento ~11-13 %: justo en la mediana; recortar justo por encima de su máximo normal y salir un escalón más arriba.'
+  rationale: 'PER ajustado 12 m (analistas). Historia muy estable: pánico 12-14 (2022 y nov. 2026, miedo a los agentes de IA), bajo 15-17, normal 17-22, euforia ~24-25 (fin 2024, jul. 2025). Justo 19x, normal medio (tesis: razonable 15-20); el riesgo de IA va en el crecimiento. Recortar 23x sobre el techo normal; Salir 26x, por encima de la euforia (tesis: muy cara >25).'
 
 pillars:
   - key: direct_mix

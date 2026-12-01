@@ -266,8 +266,11 @@ def merge(old: Optional[Dict[str, Any]], new: Dict[str, Any]) -> Dict[str, Any]:
     años que trae, manda lo nuevo; el LTM, el nuevo. Si algún año no se entiende («2025», «Jan '26»), lo nuevo tal cual."""
     if not old or not old.get("years") or not new.get("years"):
         return new
-    ny = [str(y) for y in new["years"]]
     oy = [str(y) for y in old["years"]]
+    # El mismo año con otra etiqueta («Dec '25» pegado sobre «2025» guardado) es el mismo año: se queda la que tenías
+    old_by_year = {_year_of(y): y for y in oy if _year_of(y) is not None}
+    ny = [y if y in oy else old_by_year.get(_year_of(y), y) for y in (str(y) for y in new["years"])]
+    new = {**new, "years": ny}
     extra = [y for y in oy if y.upper() != "LTM" and y not in ny]
     closed = [y for y in ny if y.upper() != "LTM"]
     if not extra or any(_year_of(y) is None for y in extra + closed):
@@ -399,15 +402,21 @@ def notices(db, now: Optional[datetime.datetime] = None) -> List[Dict[str, Any]]
     for e in _state(db).get("events") or []:
         if e["date"] >= since:
             by_day.setdefault(e["date"], []).append(e)
+    from app.infrastructure.db.models import DBAsset
+    from app.infrastructure.templates import short_name
+    tks = {e["ticker"] for evs in by_day.values() for e in evs}
+    names = {a.ticker: (a.data or {}).get("company_name") or a.company_name
+             for a in db.query(DBAsset).filter(DBAsset.ticker.in_(tks)).all()} if tks else {}
+    nm = lambda t: short_name(names.get(t) or t, t)   # nombres, no tickers
     out = []
     for day, evs in sorted(by_day.items()):
         ok = [e for e in evs if e["status"] == "added"]
         bad = [e for e in evs if e["status"] == "mismatch"]
         parts = []
         if ok:
-            parts.append(f"año nuevo en {len(ok)}: " + ", ".join(f"{e['ticker']} ({e['year']})" for e in ok))
+            parts.append(f"año nuevo en {len(ok)}: " + ", ".join(f"{nm(e['ticker'])} ({e['year']})" for e in ok))
         if bad:
-            parts.append(f"no cuadran {len(bad)}, pégalas de fiscal.ai: " + ", ".join(e["ticker"] for e in bad))
+            parts.append(f"no cuadran {len(bad)}, pégalas de fiscal.ai: " + ", ".join(nm(e["ticker"]) for e in bad))
         first = (bad or ok)[0]["ticker"]
         out.append({"key": f"finanzas|att|fin_update|{day}|", "ticker": None, "kind": "fin_update",
                     "text": "Cuentas anuales · " + " · ".join(parts), "href": f"/ticker/{first}#finanzas"})

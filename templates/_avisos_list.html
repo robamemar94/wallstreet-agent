@@ -11,7 +11,7 @@
     {% set general = i.type in ('report', 'ia_budget', 'cash_deposit', 'news_weekly') or i.ticker in (none, '', 'Watchlist', 'Informe', 'Liquidez', 'IA', 'Noticias') %}
     {% set origin = 'general' if general else ('cartera' if i.portfolio else 'seguimiento') %}
     {% set f = filter_info[i.filter] %}
-    {% set bad = i.tone == 'down' or i.kind == 'caída' or i.type in ('estimate_cut', 'portfolio_risk') %}
+    {% set bad = i.tone == 'down' or i.kind == 'caída' or i.type in ('estimate_cut', 'portfolio_risk', 'min_fail') %}
     <div class="av-row {{ 'av-unread' if not i.read }}" data-key="{{ i.key }}" data-keys="{{ i['keys']|tojson|forceescape }}" data-dismiss="{{ i.dismiss_keys|tojson|forceescape }}"
          data-filter="{{ i.filter }}" data-origin="{{ origin }}" data-read="{{ '1' if i.read else '' }}" data-vigente="{{ '1' if i.vigente }}" data-day="{{ bucket }}" data-date="{{ d }}" data-q="{{ i.q }}">
         <span class="av-dot" title="Sin leer"></span>

@@ -37,6 +37,12 @@ Recalcula en segundo plano los avisos del Centro y de la Watchlist (sin IA).
 Hay que darlo de alta en tres sitios:
 - `KIND_LABEL`, `FILTER_OF_TYPE` y `VIGENTE_RULE` (`notification_service`);
 - `NOTICE_TAG` (`_notices.html`).
+- `min_fail` (Tu cartera): una empresa que tienes no cumple un mínimo que exigimos (`minimums_service.notices`, alcance
+  `minimos`); uno por empresa con lo que incumple (si cambia, vuelve a avisar); se cierra al volver a cumplir. Ver «Mínimos que exigimos» en `app/CLAUDE.md`.
+- `destroyer_low` (Tu cartera): el abogado del diablo de una empresa que tienes saca ≤ 5/10 (alta vulnerabilidad); mismo
+  alcance `minimos`, uno por empresa; se cierra cuando un informe nuevo pasa de 5. En la ficha, «a revisar».
+- `basis_drift` (Tu cartera): la proporción entre el BPA de los analistas y el contable ha cambiado un 10 % o más (la del último ejercicio cerrado: como mucho una vez al año) desde
+  que se guardó la valoración (solo las valoradas con BPA ajustado); se cierra al volver a guardarla o revisarla.
 - Los del plan de salida (`exit_trigger`, `exit_review` y `exit_near`, a ≤ 10 % del próximo corte, en Tu cartera; `exit_countdown` en Otros): ver «Plan de salida» en
   `app/CLAUDE.md`.
 - Los de las lecciones (`lesson_averaging`; `lessons_alerts_service`): ver `app/CLAUDE.md`. Solo salen en

@@ -35,7 +35,7 @@
             {% for c in row.chips %}{% set its = c['items'] %}{% set t = c.ticker %}{% set bj = c.bj %}{% set first = its[0] %}{% set keys = its|map(attribute='keys')|sum(start=[]) %}{% set dkeys = its|map(attribute='dismiss_keys')|sum(start=[]) %}
                 {% set unread = its|rejectattr('read')|list|length > 0 %}{% set live = its|selectattr('vigente')|list|length > 0 %}{% set last = its|map(attribute='date')|map('string')|max %}
                 {# buena o mala noticia: el código de la empresa en verde o en rojo #}
-                {% set bad = its|selectattr('kind', 'equalto', 'caída')|list or its|selectattr('tone', 'equalto', 'down')|list or its|selectattr('type', 'in', ['estimate_cut', 'portfolio_risk', 'concentración', 'cara'])|list or bj.metric[:1] == '−' %}
+                {% set bad = its|selectattr('kind', 'equalto', 'caída')|list or its|selectattr('tone', 'equalto', 'down')|list or its|selectattr('type', 'in', ['estimate_cut', 'portfolio_risk', 'concentración', 'cara', 'min_fail'])|list or bj.metric[:1] == '−' %}
                 {% set good = f.key == 'comprar' or its|selectattr('tone', 'equalto', 'up')|list or its|selectattr('type', 'in', ['insider_buy', 'estimate_rise'])|list %}
                 <div class="bj-chip {{ 'unread' if unread }} {{ 'bj-bad' if bad else 'bj-good' if good }} {{ 'bj-stale' if bj.stale }}" data-dir="{{ bj.dir }}" role="button" tabindex="0" data-keys="{{ keys|tojson|forceescape }}" data-dismiss="{{ dkeys|tojson|forceescape }}" data-hide="{{ f.key }}|{{ t }}"
                      data-origin="{{ bj_origin(first)|trim }}" data-vigente="{{ '1' if live }}" data-date="{{ last[:10] }}"

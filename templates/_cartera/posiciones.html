@@ -2,7 +2,7 @@
   <div class="tab-pane fade show active" id="active-pane" role="tabpanel" aria-labelledby="active-tab">
     
     <!-- Resumen: lo que tienes y cómo se ha movido, dos barras con tramos iguales (en pantallas anchas, en una línea) -->
-    <div class="summary-strip mb-2">
+    <div class="summary-strip vista-contable mb-2">
     <div class="card border-0 sum-group" style="background-color: var(--fin-card-bg);">
         <div class="sum-row">
             {% set d_abs = total_daily_abs %}{% set d_pct = total_daily_pct %}
@@ -13,9 +13,9 @@
                 <span class="sum-sub num-font key-chg key-pct" title="Hoy, en porcentaje">{{ '+' if d_pct > 0 }}{{ num(d_pct, 2) }}%</span>
                 {# con el horario extendido de EE. UU.: el total ya sumado, para que no haya duda de si está incluido o no #}
                 {% set xs = portfolio|selectattr('ext_day')|list %}{% if xs|selectattr('ext_day.pct', 'ge', EXT_MIN_PCT)|list or xs|selectattr('ext_day.pct', 'le', -EXT_MIN_PCT)|list %}{% set xe = xs|map(attribute='ext_day')|sum(attribute='eur') %}
-                {% set kinds = xs|map(attribute='ext_day.kind')|unique|list %}{% set xlab = 'pre-market' if kinds == ['pre'] else ('post-market' if kinds == ['post'] else 'pre/post-market') %}{% set xt = d_abs + xe %}
+                {% set kinds = xs|map(attribute='ext_day.kind')|unique|list %}{% set xlab = 'pre-market' if kinds == ['pre'] else ('post-market' if kinds == ['post'] else 'pre/post-market') %}{% set xt_total = d_abs + xe %}{% set xt = xe if kinds == ['post'] else xt_total %}
                 <span class="sum-sub num-font text-nowrap ext-eur {{ 'text-success' if xt > 0 else ('text-danger' if xt < 0 else 'text-body-secondary') }}" data-ext-tone="{{ 'up' if xt > 0 else 'down' }}"
-                      data-ext-tip="Con el {{ xlab }}">
+                      data-ext-tip="{% if kinds == ['post'] %}Post-market · hoy con él: {{ num(xt_total, 2, sign=True) }} €{% else %}Con el {{ xlab }}{% endif %}">
                     <i class="bi {{ 'bi-sunrise-fill' if 'pre' in kinds else 'bi-moon-stars-fill' }}" style="font-size: .85rem; vertical-align: -.1em;"></i> {{ num(xt, 2, sign=True) }} €</span>{% endif %}
             </div>
             <div class="sum-seg">
@@ -70,16 +70,22 @@
     </div>
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 pos-toolbar">
         <div class="d-flex flex-wrap align-items-center gap-2">
-        <div class="btn-group btn-group-sm d-none" role="group" aria-label="Vista de las posiciones (en la cabecera)">
-            <button type="button" class="btn btn-outline-primary active" data-pos-view="contable" title="Títulos, precio medio, valor y ganancia"><i class="bi bi-calculator me-1"></i>Contable</button>
-            <button type="button" class="btn btn-outline-primary" data-pos-view="seguimiento" title="Variación y contribución por periodo, distancia al máximo, CAGR estimado y próximos resultados"><i class="bi bi-activity me-1"></i>Seguimiento</button>
-        </div>
         {% set cash = (overview or {}).get('cash') or {} %}
         <button type="button" class="cash-chip" data-bs-toggle="modal" data-bs-target="#cashModal" title="Efectivo en el bróker (no suma al valor de la cartera)">
             <i class="bi bi-wallet2 me-1"></i><span class="text-muted">Liquidez</span>
             <b class="num-font ms-1" data-cash-balance>{% if cash.configured %}{{ num(cash.balance, 2) }} €{% else %}apunta tu saldo{% endif %}</b>
             {% if cash.configured and cash.month.deposited %}<span class="text-success small ms-2" data-cash-month>+{{ num(cash.month.deposited, 0) }} € en {{ cash.month.label }}</span>{% elif cash.configured %}<span class="small ms-2 text-warning" data-cash-month>sin aportación en {{ cash.month.label }}</span>{% endif %}
         </button>
+        {% set top3 = (overview or {}).get('top5') or [] %}
+        {% if top3|length >= 3 %}<span class="cash-chip is-static" title="Las 3 mayores, sobre el valor de la cartera: {% for t, w in top3[:3] %}{{ clean_ticker(t) }} {{ num(w, 1) }} %{{ ' · ' if not loop.last }}{% endfor %}">
+            <span class="text-muted">Top 3</span><b class="num-font ms-1">{{ num(top3[:3]|sum(attribute=1), 1) }} %</b>
+        </span>{% endif %}
+        <div class="btn-group btn-group-sm pos-views" role="group" aria-label="Vista de las posiciones">
+            <button type="button" class="btn btn-outline-primary active" data-pos-view="contable" title="Títulos, precio medio, valor y ganancia"><i class="bi bi-calculator me-1"></i>Contable</button>
+            <button type="button" class="btn btn-outline-primary" data-pos-view="seguimiento" title="Variación y contribución por periodo, distancia al máximo, CAGR estimado, previsiones y próximos resultados"><i class="bi bi-activity me-1"></i>Seguimiento</button>
+            <button type="button" class="btn btn-outline-primary" data-pos-view="mapa" title="Mapa de calor: el tamaño es el peso en la cartera y el color, la variación del periodo; al lado, lo que aporta cada posición"><i class="bi bi-grid-3x3-gap me-1"></i>Mapa</button>
+            <button type="button" class="btn btn-outline-primary" data-pos-view="salida" title="Plan de salida: precio justo, recortes y lo que falta para cada uno"><i class="bi bi-box-arrow-right me-1"></i>Salida</button>
+        </div>
         </div>
         <span class="dropdown d-none" id="ptInfo">
             <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Qué significa cada columna"><i class="bi bi-info-circle"></i></button>
@@ -99,7 +105,7 @@
         <div class="row g-3 mb-3 d-none" id="ptMap">
             <div class="col-12 col-xl-7"><div class="card h-100">
                 <div class="card-header bg-transparent fw-bold"><i class="bi bi-grid-3x3-gap me-1"></i>Mapa de la cartera <span class="small text-muted fw-normal">· tamaño = peso, color = variación <span class="pt-period-label">1D</span></span></div>
-                <div class="card-body p-1"><div id="treemap" style="height: 380px;"></div></div>
+                <div class="card-body p-1 position-relative"><div id="treemap" style="height: 380px;"></div><div id="treemapLogos" style="position: absolute; inset: 0; pointer-events: none;"></div></div>
             </div></div>
             <div class="col-12 col-xl-5"><div class="card h-100">
                 <div class="card-header bg-transparent fw-bold"><i class="bi bi-bar-chart me-1"></i>Contribución a la variación <span class="small text-muted fw-normal">(puntos de %)</span></div>
@@ -116,30 +122,37 @@
                     <th class="ps-4" onclick="sortTable('activeTable', 0, false)">Activo {{ sort_icon }}</th>
                     <th class="text-end" onclick="sortTable('activeTable', 1, true)">Último {{ sort_icon }}</th>
                     <th class="text-end" onclick="sortTable('activeTable', 2, true)">Hoy % {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 3, true)" title="Incluye el cambio de la divisa">Hoy € {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 4, true)">Títulos {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 5, true)" title="Con comisiones, en su moneda">P. medio {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 6, true)" title="Lo que pagaste en euros, al cambio de cada compra">Invertido {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 7, true)">Valor {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 8, true)">Peso {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 9, true)" title="Valor − invertido, en euros: incluye el efecto divisa">P&amp;L € {{ sort_icon }}</th>
-                    <th class="text-end" onclick="sortTable('activeTable', 10, true)">P&amp;L % {{ sort_icon }}</th>
+                    {% set cns = namespace(kinds=[]) %}{% for it in portfolio %}{% set e = ext_col(it.ticker) %}{% if e and e.kind not in cns.kinds %}{% set cns.kinds = cns.kinds + [e.kind] %}{% endif %}{% endfor %}
+                    {{ ext_col_th(cns.kinds, attrs='onclick="sortTable(\'activeTable\', 3, true)"') }}
+                    <th class="text-end" onclick="sortTable('activeTable', 4, true)" title="Incluye el cambio de la divisa">Hoy € {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 5, true)">Títulos {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 6, true)" title="Con comisiones, en su moneda">P. medio {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 7, true)" title="Lo que pagaste en euros, al cambio de cada compra">Invertido {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 8, true)">Valor {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 9, true)">Peso {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 10, true)" title="Valor − invertido, en euros: incluye el efecto divisa">P&amp;L € {{ sort_icon }}</th>
+                    <th class="text-end" onclick="sortTable('activeTable', 11, true)">P&amp;L % {{ sort_icon }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in portfolio|sort(attribute="current_value_eur", reverse=true) %}{# por peso, como Seguimiento #}
                 <tr class="portfolio-row">
                     <td class="ps-4 align-middle" data-sort-value="{{ clean_ticker(item.ticker) }}" title="{{ item.company_name }}">
-                        <a href="/portfolio/ticker/{{ item.ticker }}" class="text-decoration-none text-body fw-bold">{{ clean_ticker(item.ticker) }}</a>
+                        <img src="/logo/{{ item.ticker|urlencode }}" alt="" class="pos-logo{{ ' pos-logo-dark' if logo_claro(item.ticker) }}" loading="lazy" onerror="this.remove()"><a href="/portfolio/ticker/{{ item.ticker }}" class="text-decoration-none text-body fw-bold">{{ clean_ticker(item.ticker) }}</a>
                         <span class="text-muted small ms-1">{{ item.company_name }}</span>
                     </td>
-                    <td class="text-end num-font align-middle" data-sort-value="{{ item.current_price }}">{{ num(item.current_price, 2) }} {{ item.currency_symbol }}</td>
+                    {% set mv = item.last_abs if item.closed_today else item.daily_change_abs %}
+                    <td class="text-end num-font align-middle" data-sort-value="{{ item.current_price }}">
+                        <div>{{ num(item.current_price, 2) }} {{ item.currency_symbol }}</div>
+                        {% if mv is not none %}<div class="price-move {{ 'text-success' if mv > 0 else ('text-danger' if mv < 0 else 'text-muted') }}"{% if item.closed_today %} style="opacity:.6"{% endif %}>{{ num(mv, 2, sign=True) }} {{ item.currency_symbol }}</div>{% endif %}</td>
                     {% if item.closed_today %}{% set why = 'Mercado cerrado' ~ (' · última sesión ' ~ item.last_date.strftime('%d/%m') if item.last_date else '') %}
-                    {% set xq = ext_quote(item.ticker) %}<td class="text-end align-middle" data-sort-value="{{ item.last_pct if item.last_pct is not none else '' }}" title="{{ why }}">{{ stale_pill(item.last_pct, item.last_date, day=false, ext=xq) }}</td>
+                    <td class="text-end align-middle" data-sort-value="{{ item.last_pct if item.last_pct is not none else '' }}" title="{{ why }}">{{ stale_pill(item.last_pct, item.last_date, day=false) }}</td>
+                    {% set e = ext_col(item.ticker) %}<td class="ext-col align-middle{{ ' d-none' if not cns.kinds }}" data-sort-value="{{ e.pct if e else '' }}">{{ ext_tag(e, bare=true) if e }}</td>
                     {% if item.ext_day %}<td class="text-end num-font align-middle" data-sort-value="{{ item.ext_day.total }}">{{ ext_eur(item.ext_day, item.currency_symbol) }}</td>
                     {% else %}<td class="text-end num-font align-middle text-body-secondary" data-sort-value="" title="{{ why }}">–</td>{% endif %}
                     {% else %}{% set dc = item.daily_change_total_eur %}
                     <td class="text-end align-middle" data-sort-value="{{ item.daily_change_pct }}">{{ chg_pill(item.daily_change_pct) }}</td>
+                    {% set e = ext_col(item.ticker) %}<td class="ext-col align-middle{{ ' d-none' if not cns.kinds }}" data-sort-value="{{ e.pct if e else '' }}">{{ ext_tag(e, bare=true) if e }}</td>
                     {% if item.ext_day %}<td class="text-end num-font align-middle" data-sort-value="{{ item.ext_day.total }}">{{ ext_eur(item.ext_day, item.currency_symbol) }}</td>
                     {% else %}<td class="text-end num-font align-middle" data-sort-value="{{ dc }}"><span class="eur-open {{ 'text-success' if dc > 0 else ('text-danger' if dc < 0 else 'text-muted') }}">{{ num(dc, 2, sign=True) }} €</span></td>{% endif %}
                     {% endif %}

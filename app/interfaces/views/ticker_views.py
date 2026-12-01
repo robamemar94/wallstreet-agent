@@ -25,7 +25,7 @@ from app.application.services.portfolio_service import PortfolioService
 from app.infrastructure.templates import templates
 from app.interfaces.views.market_views import INDEX_CACHE, ensure_prices_cached, get_currency_symbol
 
-from app.application.services import rules_synthesis_service, market_cap_service, financial_trends_service, financial_labels, key_figures_service, valuation_reality_service
+from app.application.services import rules_synthesis_service, minimums_service, criba_service, market_cap_service, financial_trends_service, financial_labels, key_figures_service, valuation_reality_service
 from utils.financial_math import calculate_custom_metrics, calculate_cagr_metrics, get_estimated_growth, get_financials_history, get_extended_stats
 
 logger = logging.getLogger(__name__)
@@ -207,6 +207,10 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
                 key_sub = f"rules_{sub}"
                 if key_sub in db_d:
                     reports_h[key_sub] = markdown.markdown(db_d[key_sub], extensions=['tables', 'fenced_code'])
+            # Pilar 2 con trayectoria y pista por separado: en sub-pestañas (los antiguos, como siempre)
+            from app.application.services import growth_pillar_view
+            reports_h["rules_pilar2"] = growth_pillar_view.render_html(db_d.get("rules_pilar2_parts")) \
+                or reports_h.get("rules_pilar2", "")
 
         if k in db_d:
             reports_h[k] = markdown.markdown(db_d[k], extensions=['tables', 'fenced_code'])
@@ -236,6 +240,7 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
                 "score": r_score, 
                 "pros": r_pros, 
                 "cons": r_cons, 
+                "headline": db_d.get(f"{k}_headline", ""),
                 "rejection": db_d.get(f"{k}_rejection"),
                 "is_legacy": is_legacy,
                 "date": last_task.updated_at if last_task else ""
@@ -409,7 +414,9 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
     fin_hist = get_financials_history(ticker, stock, db_d)
     # lo que ha hecho de verdad la empresa, para contrastar los supuestos de la valoración base (pestaña Valoración)
     bval_reality = valuation_reality_service.history(fin_hist, valuation_reality_service.yearly_closes_from(dates, cl),
-                                                     quote_unit_factor(info.get('currency')))
+                                                     quote_unit_factor(info.get('currency')),
+                                                     valuation_reality_service.fx_by_year(ticker_upper, info.get('currency')),
+                                                     {'eps': info.get('trailingEps')})
 
     # Informes que se están generando ahora: al recargar, la ficha los sigue esperando en vez de ofrecer «Generar ahora»
     from app.interfaces.api.analysis_api import running_tasks, EXTRACTIONS
@@ -431,13 +438,15 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
         "fin_tables": {k: financial_labels.rows(fin_hist.get(k), fin_hist.get("years") or []) for k in ("income_statement", "balance_sheet", "cash_flow")},
         "fin_years_ord": financial_labels.ordered_years(fin_hist.get("years") or []),
         "rules_syn": rules_synthesis_service.status(db_d),
+        "minimos": minimums_service.check(db_d, ticker),
+        "criba": criba_service.check(db_d, moat_summary(db_d)),
         "mcap": _ticker_market_cap(ticker, info, metrics, asset_repo),
         "dates": dates, 
         "open": op, 
         "high": hi, 
         "low": lo, 
         "close": cl, 
-        "db": db_d, "profile": investment_profile(db_d.get("verdict")), "business_summary": business_summary(db_d),
+        "db": db_d, "profile": investment_profile(db_d.get("verdict")), "moat": moat_summary(db_d), "business_summary": business_summary(db_d),
 
         "reports_html": reports_h, 
         "reports_meta": reports_m, 
@@ -473,7 +482,6 @@ def ticker_page(request: Request, ticker: str, asset_repo: SqlAlchemyAssetReposi
         "tier": tier_level(is_fav, db_d), "muted": bool(db_d.get("muted")),
         # «Mi precio»: de compra o, si la tienes, para ampliar
         "mine": _my_price(ticker, db_d, metrics.get("currentPrice")),
-        "exit_lines": _exit_lines(db_d),
         # previsiones de los analistas (BPA a 90 días), de la caché: el indicador del Resumen
         "rev": _estimate_revisions(ticker),
         "rx": _resumen_extras(db_session, ticker, info, metrics.get("currentPrice"), reports_m),
@@ -527,16 +535,6 @@ def _my_price(ticker: str, data, price):
 
 
 
-def _exit_lines(data: dict) -> list:
-    """Precio justo y cortes del plan de salida (último plan guardado) para el gráfico: los que caen dentro, como línea; los
-    que quedan por encima, en una etiqueta arriba."""
-    from app.application.services import exit_plan_service
-    last = exit_plan_service.fresh_summary(data) or {}
-    out = [{"label": "Justo", "price": last["fair_price"]}] if last.get("fair_price") else []
-    out += [{"label": "Recortar" if st["n"] == 1 else "Salir", "price": st["price"]}
-            for st in last.get("steps") or [] if st.get("price") and not st.get("done")]
-    return out
-
 def _estimate_revisions(ticker: str):
     from app.application.services import estimate_revisions_service as est
     rev = est.revisions(ticker, fetch=False)
@@ -552,17 +550,18 @@ def tier_level(is_fav: bool, data: dict) -> dict:
 
 
 def _price_history(ticker: str) -> list:
-    """Cierres diarios de 10 años, ajustados por splits pero no por dividendos (comparables con tus precios de compra).
+    """Cierres diarios de todo el histórico (el gráfico de niveles tiene «Máx»), ajustados por splits pero no por
+    dividendos (comparables con tus precios de compra).
     [[fecha ISO, cierre]]; caché en disco de 12 h."""
     from app.application.services import market_cache
 
     def download():
         try:
-            close = yf.Ticker(ticker).history(period="10y", auto_adjust=False)["Close"].dropna()
+            close = yf.Ticker(ticker).history(period="max", auto_adjust=False)["Close"].dropna()
             return [[d.date().isoformat(), round(float(v), 4)] for d, v in close.items()]
         except Exception:
             return []
-    return market_cache.cached("price_history_10y_v1", ticker, download, ttl_hours=12) or []
+    return market_cache.cached("price_history_max_v1", ticker, download, ttl_hours=12) or []
 
 
 @router.get("/api/ticker/{ticker}/precio-valoracion")
@@ -587,9 +586,37 @@ def price_valuation_api(ticker: str, db_session: Session = Depends(get_db),
     avg = held.average_price if held and held.average_price else None
     if avg and price and not (0.2 < avg / price < 5):
         avg = None
+    # niveles de precio (los mismos que Valoración › Niveles de precio): ganga, barato (tu PER de compra), justo y cortes
+    from app.application.services import exit_plan_service
+    plan, why = {}, None
+    if price:
+        try:   # el plan trae el BPA a 12 meses, el justo y los cortes (con o sin tesis, en cartera o no)
+            full = exit_plan_service.full_plan(db_session, portfolio_service, t, price) or {}
+            plan, why = full.get("plan") or {}, (full.get("cfg") or {}).get("rationale")
+        except Exception:
+            plan = {}
+    levels = [{"nm": "Ganga", "price": val["buy_price"]}] if val and val.get("buy_price") else []
+    pe, base = (data.get("base_valuation") or {}).get("buy_multiple"), plan.get("metric0")
+    if pe and base and base > 0:
+        levels.append({"nm": "Barato", "price": round(pe * base, 2), "pe": pe,
+                       "why": (data.get("base_valuation") or {}).get("rationale") or None})
+    # escala común (Ganga · Barato · Justo · Caro · Burbuja), la misma de Watchlist, Base de datos y Plano
+    lv = exit_plan_service.entry_level(t, data, price) if price else None
+    zn = exit_plan_service.zone(price, lv)
+    scale = {"zone": zn, "label": exit_plan_service.ZONE_LABELS[zn], "barato": lv["price"], "fair": lv.get("fair")} if zn else None
+    if held:   # lo tuyo: el plan completo (justo, automático o fijado, y las acciones Recortar ⅓ / Salir)
+        if plan.get("fair_price"):   # el porqué del plan (justo y cortes) va en el globo de cada línea
+            levels.append({"nm": "Justo", "price": round(plan["fair_price"], 2), "why": why})
+        levels += [{"nm": "Recortar ⅓" if st.get("n") == 1 else "Salir", "price": round(st["price"], 2), "why": why}
+                   for st in plan.get("steps") or [] if st.get("price") and not st.get("done")]
+    elif lv and lv.get("fair"):   # lo demás: solo el Justo fijado y, con él, dónde empieza «Burbuja» (como la insignia)
+        levels.append({"nm": "Justo", "price": lv["fair"], "why": why})
+        if lv.get("trim"):
+            levels.append({"nm": "Burbuja", "price": lv["trim"], "why": why})
     return {"ticker": t, "currency": get_currency_symbol(data.get("currency", "USD"), t), "price": price,
-            "history": history, "trades": trades, "avg_cost": avg,
-            "valuation": {k: val.get(k) for k in ("buy_price", "cagr", "margin_pct", "zone", "target", "metric", "years")} if val else None}
+            "history": history, "trades": trades, "avg_cost": avg, "levels": levels,
+            "valuation": {k: val.get(k) for k in ("buy_price", "cagr", "margin_pct", "zone", "target", "metric", "years")} if val else None,
+            "scale": scale}
 
 
 @router.get("/ticker/{ticker}/directivos", response_class=HTMLResponse)
@@ -768,12 +795,51 @@ def get_history(ticker: str, period: str = "10y"):
 
 
 # Perfil de inversión: el arquetipo del veredicto de la IA, con un nombre sobrio (sin emoji ni jerga) y su justificación
-PROFILE_NAMES = [   # (palabra clave en el arquetipo, nombre); en orden: «COMPOUNDER "OUTSIDER"» antes que «COMPOUNDER»
-    ("MONOPOLIO", "Franquicia dominante"), ("OUTSIDER", "Compounder con gestión excepcional"),
-    ("CLÁSICO", "Compounder"), ("CLASICO", "Compounder"), ("DORMIDO", "Franquicia infraexplotada"),
-    ("MALGESTIONADA", "Franquicia mal gestionada"), ("LECHERA", "Generadora de caja madura"),
-    ("TURNAROUND", "En reestructuración"), ("TRAMPA", "Trampa de valor"), ("DESTRUCTOR", "Destructora de capital"),
+PROFILE_NAMES = [   # (palabra clave en el arquetipo, nombre): cuatro ideas genéricas; el matiz va en el porqué (ⓘ)
+    ("MONOPOLIO", "Compounder"), ("OUTSIDER", "Compounder"), ("COMPOUNDER", "Compounder"),
+    ("CLÁSICO", "Compounder"), ("CLASICO", "Compounder"),
+    ("LECHERA", "Madura"), ("DORMIDO", "Madura"), ("MADURA", "Madura"),
+    ("MALGESTIONADA", "Gestión por mejorar"), ("GESTIÓN POR MEJORAR", "Gestión por mejorar"),
+    ("TRAMPA", "Riesgo de valor"), ("DESTRUCTOR", "Riesgo de valor"), ("TURNAROUND", "Riesgo de valor"),
+    ("RIESGO", "Riesgo de valor"),
 ]
+# el veredicto admite que ningún arquetipo encaja (Uber: «vaca lechera atípica»): sin perfil, en vez de forzar una etiqueta
+NO_PROFILE = re.compile(r"ning[uú]n arquetipo|no encaja (?:del todo|de lleno|limpiamente|bien)|at[ií]pic|arquetipo mixto|\bMIXTO\b", re.I)
+
+MOAT_KIND = {"WIDE": "ancho", "NARROW": "estrecho", "NO MOAT": "sin foso"}
+MOAT_TREND = (("ENSANCH", "ensanchándose"), ("WIDENING", "ensanchándose"), ("EROSI", "erosionándose"),
+              ("ERODING", "erosionándose"), ("DETERIORO", "erosionándose"), ("DETERIORATION", "erosionándose"),
+              ("ESTABLE", "estable"), ("STABLE", "estable"))
+
+
+def _first_trend(text: str) -> Optional[str]:
+    """La tendencia que aparece primero en el texto: «Estable, con riesgo de erosión» es estable, no erosionándose."""
+    up = text.upper()
+    hits = [(up.index(k), v) for k, v in MOAT_TREND if k in up]
+    return min(hits)[1] if hits else None
+
+
+def moat_summary(db_d: dict) -> Optional[dict]:
+    """El foso del informe de franquicia, sin IA: {kind: ancho|estrecho|sin foso, trend: estable|ensanchándose|erosionándose|None,
+    why}. El tipo sale de «Moat Rating: …»; la tendencia, de «Tendencia del foso: …» (la piden los prompts actuales) o, si no
+    está, del propio rating («Narrow Moat Eroding»). Un foso ancho sin tendencia dicha se queda sin ella (no se inventa)."""
+    text = db_d.get("franchise") or ""
+    m = re.search(r"Moat Rating[^:\n]*:\**\s*(.+)", text)
+    if not m:
+        return None
+    rating = re.sub(r"[*_`\[\]]+", "", m.group(1)).strip().upper()
+    kind = next((v for k, v in MOAT_KIND.items() if k in rating), None)
+    if kind == "estrecho" and "WIDE" in rating and "NARROW" not in rating:
+        kind = "ancho"
+    if not kind:
+        return None
+    why, trend = None, None
+    t = re.search(r"Tendencia del foso[^:\n]*:\**\s*\[?([^\n\]—–-]+)\]?\s*(?:[—–-]\s*(.+))?", text)
+    if t:
+        trend = _first_trend(t.group(1))
+        why = re.sub(r"[*_`]+", "", t.group(2)).strip() if trend and t.group(2) else None
+    trend = trend or _first_trend(rating)
+    return {"kind": kind, "trend": trend, "why": why}
 
 
 def business_summary(db_d: dict) -> Optional[str]:
@@ -790,13 +856,15 @@ def investment_profile(verdict: Optional[str]) -> Optional[dict]:
     if not verdict:
         return None
     m = re.search(r"Arquetipo de Inversi[oó]n[^:\n]*:\**\s*(.+)", verdict)
-    line = (m.group(1) if m else verdict).upper()
-    name = next((n for key, n in PROFILE_NAMES if key in line), None)
-    if not name:
+    if not m:   # sin la línea del arquetipo no se busca en todo el texto (palabras como «riesgo» salen en cualquier veredicto)
         return None
+    line = m.group(1).upper()
     w = re.search(r"Justificaci[oó]n del Arquetipo[^:\n]*:\**\s*(.+)", verdict)
     why = re.sub(r"[*_`]+", "", w.group(1)).strip() if w else None
-    return {"name": name, "why": why}
+    if NO_PROFILE.search(f"{m.group(1)} {why or ''}"):
+        return None
+    name = next((n for key, n in PROFILE_NAMES if key in line), None)
+    return {"name": name, "why": why} if name else None
 
 
 def upcoming_events(ticker: str, info: dict) -> list:

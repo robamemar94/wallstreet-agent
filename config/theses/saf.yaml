@@ -94,6 +94,12 @@ events:
     title: "Revisión de la tesis: relevo CFM56 → LEAP, cuadro de mando de 10 KPIs y valoración por múltiplos"
     body: "Matriz de riesgos con probabilidad, impacto y señal de alarma (retirada del CFM56, ingreso por visita del LEAP, durabilidad, JV con GE, fiscalidad, divisa); 11 KPIs (10 puntúan, 4 adelantados; la caja neta es solo control) y kill switches medibles y por evento; catalizadores con fecha; opciones de futuro; escenario bajista severo y probabilidades; valoración por múltiplos (EV/EBIT y rentabilidad de FCF). Ver los bloques «Actualización» de 1.4, 3.3, 4.3, 4.7, 6.4, 7.1, 7.2, 8.1–8.4, 9.1 y 9.6."
 
+exit:
+  fair_multiple: 24
+  trim1_multiple: 32
+  trim2_multiple: 36
+  rationale: 'Sobre el BPA ajustado a 12 m de los analistas (12,23). Justo 24x (≈ 293 €): lo que justifica el negocio creciendo un 12 % (24,6x) y comparables (~25x). Su historia de PER no sirve (BPA contable movido por las coberturas de dólar): los cortes van por lo que rinde comprar ahí. Recortar ⅓ 32x (≈ 391 €): rinde ~3 %. Salir 36x (≈ 440 €): rinde ~1 %.'
+
 pillars:
   - key: leap
     name: LEAP y relevo del CFM56

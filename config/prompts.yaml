@@ -5,6 +5,7 @@ summary_instruction: |
 
   <resumen>
     <score>[Puntuación numérica del 0 al 10, ej: 8.5]</score>
+    <titular>[1 o 2 frases (máx. 40 palabras): empieza por tu juicio o conclusión y sigue con la cifra clave que lo sostiene, con su unidad y periodo. En el veredicto, di también qué hacer (seguir con la valoración, esperar un precio o descartar)]</titular>
     <rejection>[SOLO si hay una línea roja o motivo de descarte, escribe aquí el motivo brevemente. Si no hay motivo de descarte, deja este campo vacío o no lo incluyas]</rejection>
     <pros>
       <item>[Punto fuerte 1]</item>
@@ -68,9 +69,10 @@ rules_pillar_method: |
   CÓMO EVALUAR (exigente pero sensato):
   1. La NORMA DEL USUARIO (abajo) manda: aplica sus criterios y umbrales de forma literal. Si algo de este texto la contradice, gana la norma.
   2. Usa las MÉTRICAS DEL PILAR y los ratios forenses ya calculados en Python. No los recalcules; calcula solo lo que la norma pida y no esté (muestra la cuenta). Si un dato falta (N/A), dilo y no lo inventes; con datos insuficientes, no pases de 1.0 y explícalo.
+  2b. Tu juicio es independiente: no recibes notas ni conclusiones de otros informes. Los HECHOS DE LAS CUENTAS (si los hay) explican partidas puntuales o cambios de presentación: tenlos en cuenta para no premiar ni castigar lo que no es recurrente.
   3. Lee siempre la tendencia (3, 5 y 10 años), no un año suelto. Distingue lo ESTRUCTURAL (deterioro permanente: puntúa bajo) de lo COYUNTURAL o cíclico ya revertido (2020, un ciclo de inversión, una adquisición puntual): no apliques el 0.0 automático por un bache explicado.
   4. Adapta la lectura a la naturaleza del negocio (software, industrial, retail, serial acquirer, financiero): el mismo margen o la misma deuda no significan lo mismo en todos.
-  5. Usa todo el rango de la escala. 2.0 solo si cumple la norma con holgura y de forma sostenida; 0.0 solo ante un incumplimiento estructural claro.
+  5. Usa todo el rango de la escala. 2.0 solo si cumple el criterio de 2.0 de la norma de forma sostenida (sin añadir exigencias que la norma no pide); 0.0 solo ante un incumplimiento estructural claro.
   6. <rejection> solo para una línea roja estructural de ESTE pilar (no por una nota baja ni por algo de otro pilar).
   7. En <score> pon SOLO la nota de este pilar con el formato X.X/2.0 (ej. 1.5/2.0). Nunca una nota sobre 10 ni un resumen de los otros pilares.
-  8. Como mucho 2 búsquedas en internet, y solo para contexto cualitativo (causa de un bache, gobernanza, litigios).
+  8. Como mucho 2 búsquedas en internet (3 en la pista del Pilar 2), y solo para contexto cualitativo (causa de un bache, gobernanza, litigios) o para lo que pida la norma (p. ej. el tamaño del mercado en la pista del Pilar 2).

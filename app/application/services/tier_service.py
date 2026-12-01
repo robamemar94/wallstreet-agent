@@ -167,7 +167,7 @@ def muted_tickers(db) -> set:
     manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
     by_theme = themes_by_ticker(db)
     out = set()
-    for a in db.query(DBAsset).all():
+    for a in light_assets(db):
         if (a.data or {}).get(MUTE_KEY):
             out.add(a.ticker)
             continue
@@ -189,6 +189,25 @@ def themes_by_ticker(db) -> Dict[str, List[Dict[str, Any]]]:
     return out
 
 
+def light_assets(db) -> List[Any]:
+    """Todas las empresas con solo los campos que deciden nivel, silencio y «Mi precio» (`data` reducido). Leer `assets.data`
+    entero son ~25 MB de JSON por cada recorrido; con json_extract salen solo estos campos (03/11/2026)."""
+    from sqlalchemy import func
+    from types import SimpleNamespace
+    d = DBAsset.data
+    rows = db.query(DBAsset.ticker, DBAsset.is_favorite, func.json_extract(d, "$." + TIER_KEY), func.json_extract(d, "$.status"),
+                    func.json_extract(d, "$." + MUTE_KEY), func.json_extract(d, "$.my_buy_price.price")).all()
+    out = []
+    for ticker, fav, tier, status, muted, my_price in rows:
+        data = {TIER_KEY: tier, "status": status}
+        if muted:
+            data[MUTE_KEY] = True
+        if my_price:
+            data["my_buy_price"] = {"price": my_price}
+        out.append(SimpleNamespace(ticker=ticker, is_favorite=bool(fav), data=data))
+    return out
+
+
 def followed_outside_watchlist(db) -> Dict[str, str]:
     """Tier 3 (y Tier 2, por si acaso) que no entran en la watchlist (ni nivel, ni lista que sigues, ni «Mi precio»), sin
     silenciar: {ticker: '2'|'seg'}.
@@ -196,7 +215,7 @@ def followed_outside_watchlist(db) -> Dict[str, str]:
     cands = watch_candidates(db)
     muted = muted_tickers(db)
     out = {}
-    for a in db.query(DBAsset).all():
+    for a in light_assets(db):
         tier = tier_of(a.is_favorite, a.data)
         if tier in ("2", "seg") and a.ticker not in cands and a.ticker not in muted:
             out[a.ticker] = tier
@@ -208,7 +227,7 @@ def watch_candidates(db) -> Dict[str, Dict[str, Any]]:
     «Mi precio» (lo estás vigilando de cerca). {ticker: {tier, themes}}."""
     by_theme = themes_by_ticker(db)
     out: Dict[str, Dict[str, Any]] = {}
-    for a in db.query(DBAsset).all():
+    for a in light_assets(db):
         tier = tier_of(a.is_favorite, a.data)
         themes = [th["name"] for th in by_theme.get(a.ticker, []) if th["watch"] and not th["muted"]]
         if tier in ("1", "2") or themes or ((a.data or {}).get("my_buy_price") or {}).get("price"):

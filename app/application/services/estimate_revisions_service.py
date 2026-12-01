@@ -94,7 +94,7 @@ def rise_notices(rows: List[Dict[str, Any]], prio: int = 1) -> List[Dict[str, An
             continue
         n = rev.get("up_30")
         votes = (f" · {n} analista{'s la suben' if n > 1 else ' la sube'}") if n else ""
-        where = "en zona de compra" if r.get("group") == "zona" else f"a un {es(r.get('drop_pct'), 1)}% de su precio de compra"
+        where = "en zona de compra" if r.get("group") == "zona" else f"a un {es(r.get('drop_pct'), 1)}% de su Barato"
         out.append({"prio": prio, "type": "estimate_rise", "ticker": r["ticker"],   # clave por empresa: sigue abierto mientras dure
                     "text": f"Previsión de BPA {es(sig['chg'], 1, sign=True)}% en 90 días ({PERIOD_LABEL[sig['period']]}){votes} · {where}",
                     "href": f"/ticker/{r['ticker']}"})

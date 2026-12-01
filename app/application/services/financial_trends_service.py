@@ -120,7 +120,7 @@ def build(fin: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     shares = [sh.get(y) for y in ys]
     a, b = _span(ys, shares)
     cagr = _cagr(a[1], b[1], b[0] - a[0]) if a else None
-    tiles.append({"key": "shares", "title": "Acciones", "unit": "count", "type": "line", "years": ys,
+    tiles.append({"key": "shares", "title": "Acciones", "unit": "count", "type": "bar", "years": ys,
                   "last": next((v for v in reversed(shares) if v is not None), None),
                   "trend": {"pct": cagr, "years": b[0] - a[0], "kind": "cagr"} if cagr is not None else None,
                   "tone": _tone(cagr, lower_is_better=True, flat=0.5), "series": [{"name": "Acciones", "values": shares}]})

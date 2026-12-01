@@ -3,6 +3,7 @@
 Cada aviso tiene una clave estable (sin cifras que cambian a diario, como el precio o la ventana de 5 sesiones)
 para poder marcarlo como visto y guardar en el histórico las señales que dejan de estar activas.
 """
+from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -35,9 +36,16 @@ def track(repo, scope: str, attention: List[Dict[str, Any]], signals: List[Dict[
     att = [{**a, "seen": bool(eps[a["key"]]["seen_at"]), "first_seen": eps[a["key"]]["first_seen"]} for a in att
            if not eps[a["key"]]["dismissed"]]   # los descartados no se muestran
 
+    # el movimiento anormal del día no parpadea: una vez que salta, sigue toda la sesión aunque el precio vuelva a cruzar el
+    # umbral (con el mercado abierto, una empresa en el borde entraba y salía de la lista cada pocos minutos)
+    produced = {signal_key(scope, s) for s in signals}
+    signals = list(signals) + [{k: e.get(k) for k in ("ticker", "kind", "tone", "text", "date", "since")}
+                               for e in repo.day_signals(scope, date.today().isoformat()) if e["key"] not in produced]
     sig = [{**s, "key": signal_key(scope, s)} for s in signals]
     eps = repo.sync(scope, "signal", [{k: s.get(k) for k in ("key", "ticker", "kind", "tone", "text", "date", "since")}
                                       for s in sig], keep_tickers=no_data)
+    if repo.mirror_dismissed_signals(scope):   # descartada en el otro sitio: aquí también
+        eps = {k: {**e, "dismissed": e["dismissed"] or k in set(repo.dismissed_keys(scope))} for k, e in eps.items()}
     # las mantenidas por falta de datos siguen mostrándose con su último texto
     known = {s["key"] for s in sig}
     sig += [{"ticker": e["ticker"], "kind": e["kind"], "tone": e["tone"], "text": e["text"], "date": e["date"], "since": e["since"],

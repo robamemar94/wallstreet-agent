@@ -7,6 +7,7 @@ import pandas as pd
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from app.application.services import quality_notes_service
 from app.infrastructure.db.database import get_db
 from app.infrastructure.db.models import DBAsset, DBPortfolioItem
 from app.infrastructure.dependencies import (
@@ -17,7 +18,7 @@ from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlche
 from app.infrastructure.templates import templates
 from app.interfaces.views.market_views import INDEX_CACHE, ensure_prices_cached, get_currency_symbol, get_market_group, MARKET_GROUP_LABELS
 
-from app.application.services import market_cap_service, financial_trends_service, valuation_reality_service, sales_estimate_service
+from app.application.services import exit_plan_service, market_cap_service, financial_trends_service, valuation_reality_service, sales_estimate_service, ai_review_service
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,22 @@ def fundamentals(db_d: dict) -> dict:
             "fwd_pe": fwd_pe if fwd_pe and fwd_pe > 0 else None}
 
 
+def _quality_warnings(db_d: dict) -> list:
+    """Avisos de calidad de una empresa, sin IA: «No pasa» de la criba (con sus motivos) y pista de crecimiento media o corta."""
+    from app.application.services import criba_service
+    from app.interfaces.views.ticker_views import moat_summary
+    out = []
+    criba = criba_service.check(db_d, moat_summary(db_d))
+    if criba.get("state") == "no_pasa":
+        out.append("No pasa: " + "; ".join(criba.get("reasons") or []))
+    parts = db_d.get("rules_pilar2_parts")
+    run = parts.get("runway") if isinstance(parts, dict) else None
+    clase = (run.get("clase") or "").lower() if isinstance(run, dict) else ""
+    if clase in ("media", "corta"):
+        out.append(f"Pista {clase}" + (f": crece {run['crecimiento']} por acción" if run.get("crecimiento") else ""))
+    return out
+
+
 @router.get("/database", response_class=HTMLResponse)
 async def database_page(
     request: Request,
@@ -98,7 +115,6 @@ async def database_page(
     db_session: Session = Depends(get_db)
 ):
     settings = get_settings_from_db(db_session)
-    val_cfg = settings.get("valuation", {"ganga": 0.60, "barata": 0.85, "justo_max": 1.15, "cara_max": 1.40})
 
     active_portfolio_tickers = {
         p.ticker for p in db_session.query(DBPortfolioItem).filter(DBPortfolioItem.is_closed == False).all()
@@ -111,6 +127,14 @@ async def database_page(
     market_cap_service.backfill_in_background([a.ticker for a in assets if market_cap_service.needs_refresh(a.data or {})])
     # crecimiento de ventas esperado: lo que falta en la caché se pide en segundo plano (aparece al recargar)
     sales_estimate_service.backfill_in_background([a.ticker for a in assets])
+    ai_claude, ai_verdict = ai_review_service.dates(db_session)   # informes rehechos con Claude (pestaña «Rehacer»)
+    ai_made = ai_review_service.report_dates(db_session)          # y cuándo: los de antes de un cambio de prompt, por rehacer
+    # niveles Barato/Justo/Burbuja de las valoradas, en paralelo (solo las que tienen PER de compra y precio)
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [(a.ticker, a.data or {}, (INDEX_CACHE["data"].get(a.ticker) or {}).get("price")) for a in assets
+            if (a.data or {}).get("base_valuation")]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        levels = dict(zip([t for t, _, _ in todo], pool.map(lambda x: exit_plan_service.entry_level(*x) if x[2] else None, todo)))
     for asset in assets:
         t = asset.ticker
         db_d = asset.data or {}
@@ -164,18 +188,13 @@ async def database_page(
                 
         score_tooltip = " | ".join(tooltip_parts) if tooltip_parts else "Sin notas registradas"
 
-        fpe_d = db_d.get("fair_pe_data", {})
-        fpe, mpe = fpe_d.get("fair_forward_pe"), db_d.get("last_market_fwd_pe")
-        val = {"status": "N/A", "fair": fpe or "-", "market": mpe or "-", "ratio": 999}
-        if fpe and mpe:
-            r = float(mpe)/float(fpe)
-            val["ratio"] = r
-            if r < val_cfg["ganga"]: val["status"] = "Ganga"
-            elif r < val_cfg["barata"]: val["status"] = "Barato"
-            elif r <= val_cfg["justo_max"]: val["status"] = "Precio Justo"
-            elif r <= val_cfg["cara_max"]: val["status"] = "Caro"
-            else: val["status"] = "Burbuja"
-        
+        # Barato/Justo/Recortar de la valoración base (la misma base que la Watchlist); sin PER de compra fijado: sin valorar
+        pr = (INDEX_CACHE["data"].get(t) or {}).get("price")
+        lv = levels.get(t)
+        z = exit_plan_service.zone(pr, lv)
+        val = {"status": exit_plan_service.ZONE_LABELS[z] if z else "N/A", "lv": lv,
+               "ratio": (pr / lv["price"]) if lv and pr and lv["price"] else 999}
+
         m_data = {"price": 0, "change": 0, "pct": 0}
         if t in INDEX_CACHE["data"]:
             d = INDEX_CACHE["data"][t]
@@ -202,8 +221,13 @@ async def database_page(
         if not db_status or db_status == "None" or db_status == "":
             db_status = "PENDING"
 
+        tier = tier_of(asset.is_favorite, db_d) or ""
+        ai = ai_review_service.state(db_d, ai_claude.get(t), ai_verdict.get(t), ai_made.get(t))
+        ai_tier = "cartera" if t in active_portfolio_tickers else (tier or ("dudas" if db_status == "STANDBY" else ""))
+        ai["pending"] = ai_tier in ai_review_service.TIER_ORDER and (not ai["complete"] or ai["runway_missing"])
+        ai["order"] = "{}|{}|{}".format(*ai_review_service.order_key(ai_tier, ai))
         tickers.append({
-            "name": t, 
+            "name": t,
             "company_name": asset.company_name or "-", 
             "country": db_d.get("country", "-"), 
             "region": MARKET_GROUP_LABELS[get_market_group(t, db_d.get("country", "-"))], 
@@ -216,11 +240,15 @@ async def database_page(
             "general_score": general_score, 
             "score_tooltip": score_tooltip,
             "rules_score": rules_s if rules_s != "-" else "-",
+            # notas sueltas (0-10 o None) para las columnas opcionales de la tabla
+            "warns": _quality_warnings(db_d),   # «No pasa» de la criba y pista media o corta: el símbolo junto a la nota media
+            "nc": quality_notes_service.notes(db_d),   # notas sueltas para las columnas opcionales
             "valuation": val, 
             "is_favorite": asset.is_favorite,
             "is_portfolio": t in active_portfolio_tickers,
             "ready": ready_to_accept(asset.is_favorite, db_d),   # analizada y sin decidir: pestaña «Por aceptar»
-            "tier": tier_of(asset.is_favorite, db_d) or "",   # nivel: '1', '2', 'seg' o vacío (la cartera va aparte)
+            "tier": tier,   # nivel: '1', '2', 'seg' o vacío (la cartera va aparte)
+            "ai": ai,
             **fundamentals(db_d),
             "sales_est": sales_estimate_service.growth(t),
             "mcap": market_cap_service.describe(db_d.get(market_cap_service.SHARES_KEY), m_data["price"] or None,

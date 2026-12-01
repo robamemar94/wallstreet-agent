@@ -30,6 +30,10 @@
         .sum-seg { padding: .4rem .55rem; }
         .sum-val { font-size: .88rem; }
     }
+    /* La franja cambia con la vista: Contable y Salida, solo las cifras contables; Seguimiento y Mapa, Valor actual y los periodos */
+    .summary-strip.vista-contable .var-band { display: none; }
+    .summary-strip.vista-periodos .sum-group:first-child .sum-seg:not(.sum-seg-key) { display: none; }
+    @media (min-width: 1300px) { .summary-strip.vista-periodos .sum-group:first-child { flex: 0 0 20%; } .summary-strip.vista-periodos .var-band { flex: 1 1 0; } }
     .tab-content {
         font-size: 0.78rem;
     }

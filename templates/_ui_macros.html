@@ -3,7 +3,7 @@
 {% macro chg_pill(pct) -%}
 {%- if pct is not defined or pct is none -%}<span class="text-muted">–</span>
 {%- else -%}{%- set a = [pct|abs / 3, 1]|min -%}
-<span class="chg-pill {{ 'chg-up' if pct > 0 else ('chg-down' if pct < 0 else 'chg-flat') }}{{ ' chg-strong' if pct|abs >= 2 }}" style="--a: {{ '%.2f'|format(0.12 + a * 0.6) }}">{{ '+' if pct > 0 }}{{ num(pct, 2) }}%</span>
+<span class="chg-pill {{ 'chg-up' if pct > 0 else ('chg-down' if pct < 0 else 'chg-flat') }}{{ ' chg-strong' if pct|abs >= 2 }}{{ ' chg-weak' if pct|abs < 0.5 }}" style="--a: {{ '%.2f'|format(0.12 + a * 0.6) }}">{{ '+' if pct > 0 }}{{ num(pct, 2) }}%</span>
 {%- endif -%}
 {%- endmacro %}
 {# Variación de la última sesión de un valor cuyo mercado aún no ha abierto hoy: el mismo color que chg_pill, pero sin
@@ -25,7 +25,7 @@
    estrellas = post-market de su última sesión) y el %, pequeño, siempre igual: en gris y, desde ±3 % (EXT_STRONG_PCT),
    en color y negrita; en las tablas (stale_pill), solo desde ±1 % (EXT_MIN_PCT). Precio y hora, en el globo.
    icon_only: solo el icono, con el color del signo (Actividad del día); bare: solo la cifra (columna Pre/Post, el icono va
-   en la cabecera). En JS, extTag. #}
+   en la cabecera)). En JS, extTag. #}
 {# Cabecera de la columna «Pre/Post» (Watchlist, Base de datos, Listas): solo el icono; estrecha y pegada a la variación
    de su izquierda (.ext-col), para que se lea como parte de ella. Va siempre (los índices de las columnas no
    cambian), oculta (d-none, también en sus celdas) si ninguna fila tiene dato (kinds). #}
@@ -48,6 +48,12 @@
 {% macro ext_eur(x, cur='') -%}
 {%- set v = x.total -%}
 {%- set quote = num(x.price, 2) ~ ' ' ~ cur ~ ' (' ~ num(x.pct, 2, sign=True) ~ ' %)' ~ (' · ' ~ x.time if x.time) -%}
+{%- if x.kind == 'post' and x.session is not none -%}
+{#- post-market de hoy: la sesión como cualquier fila (negrita, su color) y, debajo, solo lo del post-market con el suyo; el total, en el globo -#}
+<span class="eur-open {{ 'text-success' if x.session > 0 else ('text-danger' if x.session < 0 else 'text-muted') }}">{{ num(x.session, 2, sign=True) }} €</span>
+{%- if x.pct|abs >= EXT_MIN_PCT %}<br><span class="ext-eur {{ 'text-success' if x.eur > 0 else ('text-danger' if x.eur < 0 else 'text-body-secondary') }}" style="font-size: .7rem;" data-ext-tone="{{ 'up' if x.eur > 0 else 'down' }}" data-ext-tip="Post-market {{ quote }} · hoy con él: {{ num(v, 2, sign=True) }} €"><i class="bi bi-moon-stars-fill"></i> {{ num(x.eur, 2, sign=True) }} €</span>{% endif -%}
+{%- else -%}
 <span class="ext-eur {{ 'text-success' if v > 0 else ('text-danger' if v < 0 else 'text-body-secondary') }}"
       data-ext-tone="{{ 'up' if v > 0 else 'down' }}" data-ext-tip="{% if x.kind == 'pre' %}Pre-market {{ quote }}{% elif x.session is none %}Post-market {{ quote }}{% else %}Sesión {{ num(x.session, 2, sign=True) }} € · post-market {{ num(x.eur, 2, sign=True) }} €{% endif %}">{% if x.pct|abs >= EXT_MIN_PCT %}<i class="bi {{ 'bi-sunrise-fill' if x.kind == 'pre' else 'bi-moon-stars-fill' }}"></i>{% endif %}{{ num(v, 2, sign=True) }} €</span>
+{%- endif -%}
 {%- endmacro %}

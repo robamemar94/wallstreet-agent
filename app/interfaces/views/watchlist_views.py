@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.application.services import alerts_service, base_valuation_service as bv, notice_service, price_monitor_service as pm, split_service
+from app.application.services import alerts_service, base_valuation_service as bv, exit_plan_service, notice_service, price_monitor_service as pm, split_service
 from app.application.services import valuation_reality_service as vr
 from app.application.services.portfolio_service import PortfolioService
 from app.application.services.thesis_review_service import fetch_reported_dates
@@ -55,11 +55,12 @@ def _price(ticker: str) -> Optional[Dict[str, float]]:
 
 
 def proximity(val: Optional[Dict[str, Any]], price: Optional[float]) -> tuple:
-    """(grupo, caída necesaria en %) respecto al precio de compra de la valoración base."""
+    """(grupo, caída necesaria en %) respecto al precio de compra al 18 % de la valoración base (Portada, Listas, Decisiones)."""
     if not val or not price:
         return "sin", None
-    drop = round(100 * (1 - val["buy_price"] / price), 1)   # ≤0: ya cotiza por debajo
-    return ("zona" if drop <= 0 else "cerca" if drop <= NEAR_PCT else "seguimiento" if drop <= WATCH_PCT else "lejos"), drop
+    raw = 100 * (1 - val["buy_price"] / price)   # ≤0: ya cotiza por debajo (sin redondear: 0,04 % por encima no es «en zona»)
+    drop = round(raw, 1) if raw <= 0 else max(round(raw, 1), 0.1)   # por encima, aunque sea poco, nunca «0,0 %»
+    return ("zona" if raw <= 0 else "cerca" if drop <= NEAR_PCT else "seguimiento" if drop <= WATCH_PCT else "lejos"), drop
 
 
 def my_price(ticker: str, d: Dict[str, Any], price: Optional[float], today: Optional[date] = None) -> Optional[Dict[str, Any]]:
@@ -94,8 +95,40 @@ def next_results_date(ticker: str, company: str) -> Optional[Dict[str, Any]]:
     return {"date": when.isoformat(), "days": (when - date.today()).days}
 
 
+def scale_bar(price: Optional[float], entry: Optional[Dict[str, Any]], mine: Optional[float] = None) -> Optional[Dict[str, Any]]:
+    """Mini-escala de la fila: tramos (Ganga, Barato, Justo, Caro, Burbuja) y posición de hoy y de «Mi precio», en % del ancho.
+    Los tramos salen de los niveles razonados de la empresa (`entry_level`); sin Justo o sin corte, el resto va en gris."""
+    if not entry or not price:
+        return None
+    barato, ganga, fair, trim = entry["price"], entry.get("ganga"), entry.get("fair"), entry.get("trim")
+    pts = [x for x in (barato, ganga, fair, trim, price) if x]   # «Mi precio» muy lejano no aplasta la escala: se pega al borde
+    lo, hi = min(pts) * 0.92, max(pts) * 1.06
+    pos = lambda v: round(min(100.0, max(0.0, 100 * (v - lo) / (hi - lo))), 1)
+    if fair and trim and trim > fair:
+        caro_from = (fair + trim) / 2
+    else:
+        caro_from = fair
+    cuts = [(lo, "z-barato")]
+    if ganga and ganga < barato:
+        cuts = [(lo, "z-ganga"), (ganga, "z-barato")]
+    cuts.append((barato, "z-justo" if fair else "z-sobre"))
+    if caro_from and caro_from > barato:
+        cuts.append((caro_from, "z-caro" if trim and trim > fair else "z-sobre"))
+    if trim and fair and trim > fair:
+        cuts.append((trim, "z-burbuja"))
+    segs = [{"l": pos(a), "w": round(pos(b) - pos(a), 1), "c": c} for (a, c), (b, _) in zip(cuts, cuts[1:] + [(hi, "")])]
+    return {"segs": [x for x in segs if x["w"] > 0], "price": pos(price), "mine": pos(mine) if mine else None}
+
+
+def entry_proximity(ticker: str, data: Dict[str, Any], price: Optional[float]) -> tuple:
+    """Como `proximity`, pero contra el nivel Barato de la empresa (`exit_plan_service.entry_level`); sin él, «sin»."""
+    e = exit_plan_service.entry_level(ticker, data, price) if price else None
+    return proximity({"buy_price": e["price"]} if e else None, price)
+
+
 def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAssetRepository,
-                   held: Set[str], benchmark: str, weights: Optional[Dict[str, float]] = None) -> List[Dict[str, Any]]:
+                   held: Set[str], benchmark: str, weights: Optional[Dict[str, float]] = None,
+                   outside: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
     """Watchlist = Tier 1 + Tier 2 + las de las listas que sigues + las que tienen «Mi precio» (también las de cartera,
     para ampliar) + las añadidas a mano, con la valoración base de su ficha al precio de hoy. Un solo histórico de precios da el precio, la variación del día, la distancia al máximo de 52 semanas y el monitor."""
     from app.application.services import tier_service
@@ -104,7 +137,8 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
     themes = tier_service.themes_by_ticker(asset_repo.db)
     favs = {a.ticker for a in asset_repo.db.query(DBAsset.ticker).filter(DBAsset.is_favorite.is_(True)).all()}
     muted = tier_service.muted_tickers(asset_repo.db)
-    tickers = sorted(set(manual) | set(auto))
+    outside = set(outside or ()) - set(manual) - set(auto)   # Tier 3 sin más: solo para verlas en la tabla («Tier 3»); no avisan por aquí
+    tickers = sorted(set(manual) | set(auto) | outside)
     data = {t: asset_repo.get_asset_data(t) for t in tickers}
     try:
         df = pm.download_history(tickers + [benchmark]) if tickers else None
@@ -124,10 +158,12 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
         info = auto.get(t) or {}
         tier = tier_service.tier_of(t in favs, d, t in held)
         mine = my_price(t, d, price)
-        origins = [o for o, on in (("manual", t in manual), ("tier1", tier == "1"), ("tier2", tier == "2"),
+        origins = [o for o, on in (("manual", t in manual), ("tier1", tier == "1"), ("tier2", tier == "2"), ("tier3", tier == "seg"),
                                    ("lista", bool(info.get("themes"))), ("mine", bool(mine))) if on]
         val = bv.live(t, d, price)
-        group, drop = proximity(val, price)
+        entry = exit_plan_service.entry_level(t, d, price)   # Barato razonado: la base de «compra»; sin él, «sin valorar»
+        group, drop = proximity({"buy_price": entry["price"]} if entry else None, price)   # distancia a Barato
+        agroup, adrop = proximity(val, price)   # precio al 18 %: solo para el paso único a Barato de los avisos (legacy)
         stale = bv.staleness(val["inputs"], fetch_reported_dates(t)) if val else None
         # precio al añadirla, ajustado por los splits posteriores (Yahoo ya ajusta el de hoy)
         added_price = item.get("added_price")
@@ -135,14 +171,14 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
             added_price = added_price / split_service.factor_since(split_service.fetch_splits(t), item.get("added_at"))
         nxt = next_results_date(t, d.get("company_name") or t)
         return {"ticker": t, "name": d.get("company_name") or t, "cur": get_currency_symbol(d.get("currency", "USD"), t), "dec": price_decimals(d.get("currency")),
-                "price": price, "held": t in held, "weight": (weights or {}).get(t), "origins": origins, "tier": tier, "themes": [th["name"] for th in themes.get(t, []) if th["watch"] and not th["muted"]],
+                "price": price, "held": t in held, "outside": t in outside, "weight": (weights or {}).get(t), "origins": origins, "tier": tier, "themes": [th["name"] for th in themes.get(t, []) if th["watch"] and not th["muted"]],
                 "silent": t in muted, "muted_self": bool(d.get(tier_service.MUTE_KEY)), "role": d.get("portfolio_role"), "note": d.get(NOTE_KEY) or "", "stats": st,
                 # solo si su mercado ha abierto hoy; si no, la última sesión va en el título
                 "day_pct": (st.get("change") or {}).get("1d") if st and st.get("date") == today else None,
                 "last_session": st.get("date") if st else None, "last_day_pct": (st.get("change") or {}).get("1d") if st else None,
                 "from_high_pct": st.get("from_high_pct") if st else None, "next": nxt,
                 "added_at": item.get("added_at"), "added_price": added_price,
-                "val": val, "group": group, "drop_pct": drop, "stale": stale, "mine": mine,
+                "val": val, "entry": entry, "zone": exit_plan_service.zone(price, entry), "bar": scale_bar(price, entry, (mine or {}).get("price")), "group": group, "agroup": agroup, "adrop_pct": adrop, "drop_pct": drop, "stale": stale, "mine": mine,
                 # pestaña «Precio objetivo»: con tu precio y revisado hace menos de MY_PRICE_EXPIRE_DAYS
                 "mira": bool(mine and not mine["expired"]),
                 # supuestos de la valoración frente a lo real: solo se enseña si son optimistas
@@ -150,11 +186,9 @@ def watchlist_rows(repo: SqlAlchemyWatchlistRepository, asset_repo: SqlAlchemyAs
 
     with ThreadPoolExecutor(max_workers=8) as pool:   # la métrica TTM (si no está en caché) se descarga por empresa
         rows = list(pool.map(row, tickers))
-    # primero las de «Precio objetivo», por lo que falta hasta tu precio; después «Universo», por distancia a compra
+    # por lo que falta hasta su Barato (las que ya están en zona primero); sin valorar, al final
     def order(r):
-        if r["mira"]:
-            return (0, r["mine"]["drop"] is None, r["mine"]["drop"] or 0)
-        return (1, r["drop_pct"] is None, r["drop_pct"] if r["drop_pct"] is not None else 0)
+        return (r["drop_pct"] is None, r["drop_pct"] if r["drop_pct"] is not None else 0)
     return sorted(rows, key=order)
 
 
@@ -166,27 +200,39 @@ def watchlist_page(request: Request, db_session: Session = Depends(get_db)):
 
 
 def _names(rows: List[Dict[str, Any]], limit: int = 8) -> str:
-    names = ", ".join(r["ticker"] for r in rows[:limit])
+    from app.infrastructure.templates import short_name
+    names = ", ".join(short_name(r.get("name") or r["ticker"], r["ticker"]) for r in rows[:limit])   # nombres, no tickers
     return names + (f" y {len(rows) - limit} más" if len(rows) > limit else "")
 
 
-def watchlist_attention(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Lo accionable de la watchlist (sin las que ya tienes en cartera, salvo tu precio para ampliar), por prioridad."""
+def _basis(r: Dict[str, Any], legacy: bool) -> tuple:
+    """(grupo, caída en %, precio de compra) de los avisos: tu Barato, o con legacy el precio al 18 % de antes."""
+    v = r["val"]
+    if legacy:
+        return r["agroup"], r["adrop_pct"], v["buy_price"]
+    e = r.get("entry")
+    return (r["group"], r["drop_pct"], e["price"]) if e else ("sin", None, None)
+
+
+def watchlist_attention(rows: List[Dict[str, Any]], legacy: bool = False) -> List[Dict[str, Any]]:
+    """Lo accionable de la watchlist (sin las que ya tienes en cartera, salvo tu precio para ampliar), por prioridad.
+    Zona y «cerca» se miden contra Barato (sin Barato fijado no avisan); `legacy`: contra el precio al 18 % de antes."""
     mine_rows = [r for r in rows if not r.get("silent")]   # las silenciadas no avisan
     rows = [r for r in mine_rows if not r["held"]]
     fresh = [r for r in rows if r["val"] and not r["val"]["inputs"].get("legacy")]
     out = []
     for r in fresh:
         v = r["val"]
+        grp, drop, buy = _basis(r, legacy)
         cagr = f" · rentabilidad estimada {es(v['cagr'], 1)}%" if v["cagr"] is not None else ""
-        if r["group"] == "zona":
+        if grp == "zona":
             # la señal de compra sale de unos supuestos viejos: que se note antes de comprar
             old = " · valoración anticuada: revísala antes de comprar" if (r["stale"] or {}).get("stale") else ""
             old += f" · {r['reality_warn']}: revísalos antes de comprar" if r.get("reality_warn") else ""
-            out.append({"prio": 0, "type": "zona", "ticker": r["ticker"], "href": f"/ticker/{r['ticker']}#valoracion", "text": f"Por debajo de su precio de compra al {es(v['target'], 0)}% ({es(v['buy_price'], 2)}; cotiza a {es(r['price'], 2)}){cagr}{old}"})
-        elif r["group"] == "cerca" and r.get("tier") == "1":   # cerca de compra: solo las Tier 1 (objetivo)
+            out.append({"prio": 0, "type": "zona", "ticker": r["ticker"], "href": f"/ticker/{r['ticker']}#valoracion", "text": f"Por debajo de su {'precio de compra al ' + es(v['target'], 0) + '%' if legacy else 'Barato'} ({es(buy, 2)}; cotiza a {es(r['price'], 2)}){cagr}{old}"})
+        elif grp == "cerca" and r.get("tier") == "1":   # cerca de compra: solo las Tier 1 (objetivo)
             warn = f" · {r['reality_warn']}" if r.get("reality_warn") else ""
-            out.append({"prio": 1, "type": "cerca", "ticker": r["ticker"], "href": f"/ticker/{r['ticker']}#valoracion", "text": f"A un {es(r['drop_pct'], 1)}% de su precio de compra ({es(v['buy_price'], 2)}){cagr}{warn}"})
+            out.append({"prio": 1, "type": "cerca", "ticker": r["ticker"], "href": f"/ticker/{r['ticker']}#valoracion", "text": f"A un {es(drop, 1)}% de su {'precio de compra' if legacy else 'Barato'} ({es(buy, 2)}){cagr}{warn}"})
     for r in mine_rows:   # tu precio puesto a mano (no depende de la valoración); en las de cartera, para ampliar
         m = r.get("mine")
         if not m:
@@ -196,7 +242,7 @@ def watchlist_attention(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             out.append({"prio": 0, "type": "mi_precio", "ticker": r["ticker"], "ref": f"{m['price']:.4f}", "href": f"/ticker/{r['ticker']}",
                         "text": f"{'Ampliar: c' if r['held'] else 'C'}otiza a {es(r['price'], 2)}, bajo tu precio {what} ({es(m['price'], 2)})"})
         if m["review_due"]:
-            out.append({"prio": 2, "type": "mi_precio_revisar", "ticker": r["ticker"], "ref": m["set_at"], "href": "/watchlist#objetivo",
+            out.append({"prio": 2, "type": "mi_precio_revisar", "ticker": r["ticker"], "ref": m["set_at"], "href": "/watchlist?miprecio=1",
                         "text": f"Revisar tu precio {'para ampliar' if r['held'] else 'de compra'} ({es(m['price'], 2)}), fijado hace {m['age_days']} días"})
     for r in fresh:   # el año corregido a mano ya tiene dato real: la corrección ha dejado de aplicarse
         a = r["val"]["anchor"]
@@ -210,7 +256,7 @@ def watchlist_attention(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     from app.application.services import estimate_revisions_service
     out += estimate_revisions_service.signal_notices([r["ticker"] for r in rows if r.get("tier") == "1"], prio=2)   # recortes (Tier 1)
     # al alza: Tier 1 en zona o cerca de compra (precio donde quieres y más beneficio esperado)
-    out += estimate_revisions_service.rise_notices([r for r in fresh if r.get("tier") == "1" and r["group"] in ("zona", "cerca")], prio=1)
+    out += estimate_revisions_service.rise_notices([r for r in fresh if r.get("tier") == "1" and _basis(r, legacy)[0] in ("zona", "cerca")], prio=1)
     legacy = [r for r in rows if r["val"] and r["val"]["inputs"].get("legacy")]
     if legacy:
         out.append({"prio": 3, "type": "legacy", "ticker": None, "label": f"{len(legacy)} empresas", "text": f"Valoración antigua sin revisar (no generan avisos): {_names(legacy)}"})
@@ -249,6 +295,41 @@ def followed_monitor(db, held: Set[str], shown: Set[str], benchmark: str) -> tup
     return signals, no_data, tickers
 
 
+@router.get("/watchlist/plano")
+def watchlist_plano_page():
+    """El plano es una pestaña de la Watchlist (#plano); los puntos se piden aparte a `/api/watchlist/plano`."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/watchlist#plano")
+
+
+@router.get("/api/watchlist/plano")
+def watchlist_plano_data(portfolio_service: PortfolioService = Depends(get_portfolio_service), db_session: Session = Depends(get_db)):
+    from app.application.services import quality_price_map_service
+    held = {i.ticker for i in portfolio_service.get_active_portfolio() if i.shares > 0}
+    from app.interfaces.views.market_views import INDEX_CACHE
+    return quality_price_map_service.points(db_session, held, INDEX_CACHE["data"])
+
+
+BASIS_KEY = "watchlist_notices_basis"
+
+
+def _baseline_barato(db_session: Session, notice_repo: SqlAlchemyNoticeRepository, rows: List[Dict[str, Any]]) -> None:
+    """Una sola vez (20/11/2026): los avisos de zona y «cerca» pasan del precio al 18 % a tu Barato. Para que el cambio no
+    suelte avisos de golpe, se descartan los que saldrían ahora y antes no (descartar = no vuelven mientras dure la situación)."""
+    from app.interfaces.views.settings_views import save_settings_to_db
+    if get_settings_from_db(db_session).get(BASIS_KEY) == "barato":
+        return
+    if not rows or sum(1 for r in rows if r["price"]) < 0.9 * len(rows):
+        return   # sin precios (Yahoo caído): no se da por hecho el paso, o saltarían de golpe en la carga siguiente
+    before = {notice_service.attention_key("watchlist", a) for a in watchlist_attention(rows, legacy=True)}
+    extra = [{**a, "key": notice_service.attention_key("watchlist", a), "ticker": a.get("ticker"), "kind": a.get("type")}
+             for a in watchlist_attention(rows) if a.get("type") in ("zona", "cerca", "estimate_rise")
+             and notice_service.attention_key("watchlist", a) not in before]
+    if extra:
+        notice_repo.dismiss_attention("watchlist", extra)
+    save_settings_to_db(db_session, {BASIS_KEY: "barato"})
+
+
 @router.get("/watchlist/tabla", response_class=HTMLResponse)
 def watchlist_fragment(
     request: Request,
@@ -263,20 +344,25 @@ def watchlist_fragment(
     active = [i for i in portfolio_service.get_active_portfolio() if i.shares > 0]
     held = {i.ticker for i in active}
     benchmark = (get_settings_from_db(db_session).get("performance") or {}).get("benchmark_ticker") or "URTH"
-    rows = watchlist_rows(repo, asset_repo, held, benchmark, portfolio_weights(active, asset_repo))
+    from app.application.services import tier_service
+    tier3 = {t for t, tier in tier_service.followed_outside_watchlist(db_session).items() if tier == "seg"}
+    all_rows = watchlist_rows(repo, asset_repo, held, benchmark, portfolio_weights(active, asset_repo), outside=tier3)
+    # el Tier 3 sin más solo sale en la tabla (filtro «Tier 3»): alertas, monitor y avisos siguen como antes
+    rows = [r for r in all_rows if not r["outside"]]
     # alertas (cambios de zona y caídas) con los precios que ya tenemos, en segundo plano
     alerts_service.scan_in_background({r["ticker"]: r["price"] for r in rows if r["price"]}, {r["ticker"] for r in rows})
     # el Tier 2 y 3 que no está en la watchlist no sale en la tabla, pero avisa igual (monitor y compras de directivos)
     extra, extra_no_data, extra_tickers = followed_monitor(db_session, held, {r["ticker"] for r in rows}, benchmark)
     monitor = sorted(watchlist_monitor(rows) + extra, key=lambda s: (s.get("date") or "", s["ticker"]), reverse=True)
     from app.application.services.insider_service import signal_notices
+    _baseline_barato(db_session, notice_repo, rows)
     attention = sorted(watchlist_attention(rows) + signal_notices(extra_tickers, prio=1), key=lambda a: a["prio"])
     attention, signals, history = notice_service.track(notice_repo, "watchlist", attention, monitor,
                                                        no_data={r["ticker"] for r in rows if not r["stats"]} | extra_no_data)
     return templates.TemplateResponse("_watchlist_table.html", {
-        "request": request, "rows": rows, "attention": attention, "signals": signals, "signal_history": history,
+        "request": request, "rows": all_rows, "attention": attention, "signals": signals, "signal_history": history,
         "seen_keys": [a["key"] for a in attention if a["seen"]], "dismissed_keys": notice_repo.dismissed_keys("watchlist"),
-        "target": bv.TARGET_RETURN_PCT, "metrics": bv.METRICS, "near": NEAR_PCT, "watch": WATCH_PCT, "list_limit": LIST_LIMIT, "my_review": MY_PRICE_REVIEW_DAYS,
+        "target": bv.TARGET_RETURN_PCT, "metrics": bv.METRICS, "zone_labels": exit_plan_service.ZONE_LABELS, "near": NEAR_PCT, "watch": WATCH_PCT, "list_limit": LIST_LIMIT, "my_review": MY_PRICE_REVIEW_DAYS,
     })
 
 

@@ -380,24 +380,103 @@
     #reportTabsContent > .tab-pane.active:has(.qa-fill) { height: 100%; }
     #reportTabsContent > .tab-pane:has(.qa-fill) > .card, #reportTabsContent > .tab-pane:has(.qa-fill) > .card > .card-body { min-height: 0; }
     /* fortalezas y debilidades: dos columnas enteras (sin scroll); el informe ocupa el resto con su comienzo a la vista */
-    .qa-fill > .qa-meta:not(.d-none) { flex: 1 0 auto; display: flex; flex-direction: column; }
-    .qa-fill > .qa-meta > .qa-row { flex: 1 0 auto; }
+    .qa-fill > .qa-meta:not(.d-none) { flex: 0 0 auto; display: flex; flex-direction: column; }
+    .qa-fill > .qa-meta > .qa-row { flex: 0 0 auto; min-height: min(var(--qa-row-h, 0px), 48vh); }
     .qa-fill.report-open > .qa-meta { flex: none; }
     .qa-fill .qa-row { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
     @media (max-width: 991px) { .qa-fill .qa-row { grid-template-columns: 1fr; } }
     .qa-fill .qa-box { display: flex; flex-direction: column; min-height: 0; }
-    .qa-fill .qa-list { font-size: .76rem; }
-    .qa-fill .qa-list li { line-height: 1.32; margin-bottom: .2rem !important; display: flex; gap: .35rem; }
+    .qa-fill .qa-list { font-size: .72rem; }
+    .qa-fill .qa-list li { line-height: 1.28; margin-bottom: .15rem !important; display: flex; gap: .35rem; }
     .qa-fill .qa-list li > i { flex: none; margin: 0 !important; }
     .qa-fill.report-open > .qa-meta .qa-row { display: none; }
+    .qa-box-sum:has(.qa-headline:empty) { display: none; }
+    .qa-fill.report-open > .qa-meta .qa-box-sum { display: none; }
+    /* ampliado: fuera la barra de nota y acciones (pasan a la cabecera del informe) y el informe llega arriba */
+    .qa-fill.report-open > .report-header-toolbar, .qa-fill.report-open > .qa-meta { display: none !important; }
+    /* la nota y «⋯» (instrucciones y regenerar) van siempre en la cabecera; la fila de «Calidad» solo sale si aún no hay informe */
+    .qa-open-tools { display: inline-flex; }
+    .qa-fill:has(> .qa-report:not(.d-none)) > .report-header-toolbar { display: none !important; }
+    .qa-open-score { font-size: 1.35rem; font-weight: 700; line-height: 1; }
+    /* marco suave con el color de la nota */
+    .qa-open-score:not(:empty) { padding: .2rem .5rem; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+    .qa-sc-notable { color: #b78103; } [data-bs-theme="dark"] .qa-sc-notable { color: #e0b030; }
+    .qa-sc-medium { color: #fd7e14; }
+    /* sin informe todavía, no hay nada que ampliar */
+    .card:has(> .card-body > .qa-root > .qa-report.d-none) .af-rep-tools { display: none !important; }
+
+    /* Análisis IA: índice lateral sobrio (numerado, sin iconos; la nota a la derecha) */
+    .af-side-nav { gap: 0; }
+    .af-side-head { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0;
+                    padding: .5rem .5rem .25rem; font-size: .7rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase;
+                    color: var(--bs-secondary-color); }
+    .af-side-head > i { font-size: .6rem; transition: transform .15s; }
+    .af-side-head[aria-expanded="false"] > i { transform: rotate(-90deg); }
+    .af-side-group { display: flex; flex-direction: column; gap: 1px; padding-bottom: .2rem; }
+    .af-side-nav .nav-link.af-side { display: flex; align-items: center; gap: .45rem; height: 1.85rem; padding: 0 .55rem; margin: 0;
+                                     font-size: .82rem; color: var(--bs-body-color); border: 0; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; }
+    .af-side-nav .nav-link.af-side:hover { background: var(--bs-tertiary-bg); }
+    .af-side-nav .nav-link.af-side.active { background: var(--bs-secondary-bg) !important; color: var(--bs-emphasis-color) !important;
+                                            border-left-color: var(--bs-primary) !important; font-weight: 600; }
+    /* el índice se queda en lo que necesita y el informe gana el ancho */
+    @media (min-width: 992px) {
+        #nav-analysis > .row > .col-xl-2 { flex: 0 0 auto; width: 13.5rem; }
+        #nav-analysis > .row > .col-xl-10 { flex: 1 1 0; width: auto; min-width: 0; }
+    }
+    .af-side-n { flex: none; width: 1.5rem; font-size: .72rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+    .af-side-lbl { flex: 1 1 auto; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .af-side-score { flex: none; font-size: .74rem; color: var(--bs-secondary-color); font-weight: 500; }
+    .af-side-mid { color: #fd7e14; }
+    .af-side-legacy { flex: none; font-size: .72rem; color: var(--bs-secondary-color); }
+
+    /* Análisis IA: una sola cabecera por informe y la nota sin círculo */
+    .af-rep-head { background: transparent; border-bottom: 1px solid var(--bs-border-color); padding: .45rem .25rem; }
+    .af-rep-title { font-size: .95rem; font-weight: 600; color: var(--bs-emphasis-color); }
+    .af-rep-info { font-size: .78rem; color: var(--bs-secondary-color); cursor: help; }
+    .af-rep-head .qa-report-date { font-size: .78rem; }
+    .qa-scorehead .score-badge-circle { background: none !important; border: 0 !important; box-shadow: none; padding: 0; min-width: 0;
+                                        font-size: 1.45rem; font-weight: 700; }
+    .qa-scorehead .score-na { color: var(--bs-secondary-color) !important; }
+    .qa-scorehead .qa-scorebar { flex: 0 0 120px; height: 3px; }
+    /* fortalezas y debilidades: título gris, viñeta simple y el color solo en una raya fina */
+    .qa-fill .qa-box { border: 1px solid var(--bs-border-color); border-left-width: 2px; border-radius: 4px; padding: .4rem .7rem; }
+    .qa-box-pro { border-left-color: rgba(25, 135, 84, .7) !important; }
+    .qa-box-con { border-left-color: rgba(220, 53, 69, .7) !important; }
+    .qa-box-sum { border: 1px solid var(--bs-border-color); border-left: 2px solid rgba(13, 110, 253, .7); border-radius: 4px; padding: .4rem .7rem; }
+    .qa-box-sum .qa-headline { font-size: .8rem; line-height: 1.35; color: var(--bs-body-color); }
+    .qa-box-title { font-size: .76rem; font-weight: 600; color: var(--bs-secondary-color); margin-bottom: .35rem; }
+    .qa-fill .qa-list li > i { display: none; }
+    .qa-fill .qa-list li:not(.fst-italic)::before { content: "–"; flex: none; color: var(--bs-secondary-color); }
+    /* índice del informe ampliado, en una columna a la izquierda (solo si cabe) */
+    .qa-toc { display: none; }
+    @media (min-width: 1200px) {
+        .qa-fill.report-open .qa-preview.has-toc > .qa-toc { display: block; position: absolute; top: 0; left: 0; bottom: 0; width: 210px;
+            overflow-y: auto; padding: .6rem .75rem; border-right: 1px solid var(--bs-border-color); font-size: .76rem; }
+        .qa-fill.report-open .qa-preview.has-toc > .card-body { margin-left: 210px; }
+    }
+    .qa-toc-title { font-size: .72rem; font-weight: 600; color: var(--bs-secondary-color); margin-bottom: .4rem; }
+    .qa-toc a { display: block; padding: .22rem 0 .22rem .55rem; color: var(--bs-secondary-color); text-decoration: none;
+                border-left: 2px solid transparent; line-height: 1.3; }
+    .qa-toc a:hover { color: var(--bs-body-color); }
+    .qa-toc a.active { color: var(--bs-emphasis-color); border-left-color: var(--bs-primary); }
+    /* Normas: sin el círculo con icono; la nota del pilar como cifra (color solo si es floja) */
+    .rules-list .card-header .rounded-circle { display: none !important; }
+    .rules-list [id^="status-container-"] .badge { background: transparent !important; color: var(--bs-body-color) !important;
+                                                   font-family: inherit !important; font-weight: 600; font-size: .8rem !important; padding: 0 !important; }
+    .rules-list [id^="status-container-"] .badge.bg-warning { color: #fd7e14 !important; }
+    .rules-list [id^="status-container-"] .badge.bg-danger { color: var(--bs-danger) !important; }
+    /* sub-pestañas de la auditoría: subrayado discreto */
+    .af-subtabs { gap: 1.2rem; border-bottom: 1px solid var(--bs-border-color); font-size: .82rem; }
+    .af-subtabs .nav-link { color: var(--bs-secondary-color); padding-left: 0; padding-right: 0; }
+    .af-subtabs .nav-link.active { color: var(--bs-emphasis-color); font-weight: 600; }
     .qa-report { --qa-bg: #fff; background: var(--qa-bg); }
     [data-bs-theme="dark"] .qa-report { --qa-bg: var(--fin-card-bg); }
     /* del informe se ve solo el arranque (unas líneas); fortalezas y debilidades se quedan el resto del alto */
-    .qa-fill > .qa-report:not(.d-none) { flex: 2 1 0; max-height: 23rem; min-height: 100px; display: flex; flex-direction: column; }
+    .qa-fill > .qa-report:not(.d-none) { flex: 1 1 0; min-height: 100px; display: flex; flex-direction: column; }
     .qa-fill .qa-report > .qa-preview { flex: 1 1 0; min-height: 46px; container-type: size; position: relative; overflow: hidden; }
     .qa-fill.report-open > .qa-report:not(.d-none) { flex: 1 1 auto; max-height: none; }
     @container (max-height: 80px) { .qa-preview-fade > .btn { display: none; } }
-    @media (min-height: 860px) { .qa-fill .qa-list { font-size: .82rem; } .qa-fill .qa-list li { line-height: 1.45; margin-bottom: .35rem !important; } }
+    @media (min-height: 860px) { .qa-fill .qa-list { font-size: .76rem; } .qa-fill .qa-list li { line-height: 1.45; margin-bottom: .35rem !important; } }
     .qa-fill .qa-report > .qa-preview > .card-body { height: 100%; overflow: hidden; }
     .qa-fill.report-open .qa-report > .qa-preview > .card-body { overflow-y: auto; }
     .qa-preview-fade { position: absolute; left: 0; right: 0; bottom: 0; height: min(5.5rem, 75%); display: flex; align-items: flex-end;
@@ -405,12 +484,16 @@
                        background: linear-gradient(to bottom, transparent, var(--qa-bg) 70%); }
     .qa-fill.report-open .qa-preview-fade { display: none; }
     .qa-report-title { font-size: .8rem; font-weight: 600; color: var(--bs-emphasis-color); }
-    .qa-fill .report-header-toolbar { padding-bottom: .45rem; margin-bottom: .5rem !important; }
+    .qa-fill .report-header-toolbar { padding-bottom: .1rem; margin-bottom: .3rem !important; }
     .qa-report-date { font-size: .72rem; font-weight: 400; color: var(--bs-secondary-color); }
     .qa-report .report-content { max-width: 800px; padding: .35rem .5rem; }
+    /* en el arranque el título del informe repite la cabecera: fuera, y el texto empieza antes */
+    .qa-fill:not(.report-open) .qa-preview .report-content > h1:first-child, .qa-fill:not(.report-open) .qa-preview .report-content > h1:first-child + hr { display: none; }
+    .qa-fill:not(.report-open) .qa-preview .report-content > h2:first-of-type { margin-top: 0 !important; }
+    .qa-fill:not(.report-open) .qa-preview > .card-body { padding-top: .25rem !important; }
     /* la nota, en una píldora (el JS de los gauges le vuelve a poner score-badge-circle) */
     .qa-scoreline .score-badge-circle { width: auto; height: auto; min-width: 3.2rem; border-radius: 999px; padding: .05rem .6rem; font-size: 1rem; box-shadow: none; border-width: 1px; }
-    .qa-scorehead .score-badge-circle { font-size: 1.6rem; min-width: 4.6rem; padding: .1rem .8rem; border-width: 2px; }
+    .qa-scorehead .score-badge-circle { font-size: 1.3rem; min-width: 4rem; padding: 0 .6rem; border-width: 2px; }
     .qa-scorehead .qa-scorebar { flex: 0 0 140px; height: 7px; }
     .qa-scorebar { height: 5px; border-radius: 3px; background: var(--bs-secondary-bg); overflow: hidden; max-width: 260px; }
     .qa-scorebar > span { display: block; height: 100%; border-radius: 3px; }

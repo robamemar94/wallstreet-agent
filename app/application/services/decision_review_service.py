@@ -7,7 +7,8 @@ Balance de tus decisiones: cada compra y venta comparada con lo que habría hech
 - Momento: cómo venía el precio el mes antes de comprar (tras caída, tras subida o lateral) y, en las ventas, qué hizo
   la acción después.
 - El porqué: el comentario de cada operación (asset.data['tx_notes']) y, desde que existe, la foto de la valoración
-  al operar (asset.data['tx_snapshots']: zona respecto al precio de compra de la valoración base y veredicto de la tesis).
+  al operar (asset.data['tx_snapshots']: zona de la escala común —«zona» = a precio ≤ Barato— y veredicto de la tesis; las fotos de antes de
+  20/11/2026 son contra el precio al 18 %).
 Las compras (o ventas) de una misma empresa en un mismo día cuentan como una sola decisión. Las compras seguidas de una
 empresa forman una entrada por tramos (hasta 45 días sin comprarla o una venta): ¿compensa frente a comprarlo todo el
 primer día?
@@ -304,12 +305,14 @@ def campaigns(ops: List[Dict[str, Any]], series: Dict[str, Optional[pd.Series]],
 
 
 def snapshot(ticker: str, asset_data: Dict[str, Any], price: float, verdict: Optional[str]) -> Optional[Dict[str, Any]]:
-    """Foto de la valoración al operar: zona respecto al precio de compra de la valoración base (como la Watchlist)."""
-    from app.application.services import base_valuation_service
-    from app.interfaces.views.watchlist_views import proximity
+    """Foto de la valoración al operar: zona de la escala común (Ganga · Barato · Justo · Caro · Burbuja, como la Watchlist) y
+    distancia a Barato. «zona» = a un precio ≤ Barato (en zona de compra); «sin» si la empresa no tiene Barato fijado."""
+    from app.application.services import base_valuation_service, exit_plan_service
     val = base_valuation_service.live(ticker, asset_data, price)
-    zone, drop = proximity(val, price)
-    if zone == "sin" and not verdict:
+    lv = exit_plan_service.entry_level(ticker, asset_data, price)
+    scale = exit_plan_service.zone(price, lv)
+    if not scale and not verdict:
         return None
-    return {"zone": zone, "drop": drop, "buy_price": (val or {}).get("buy_price"), "cagr": (val or {}).get("cagr"),
-            "verdict": verdict}
+    drop = round(100 * (1 - lv["price"] / price), 1) if lv and price else None
+    return {"zone": "zona" if scale in ("ganga", "barato") else (scale or "sin"), "drop": drop, "scale": scale,
+            "buy_price": lv["price"] if lv else None, "cagr": (val or {}).get("cagr"), "verdict": verdict}

@@ -1,3 +1,4 @@
+import re
 import sys
 import os
 import logging
@@ -30,6 +31,7 @@ _agents_cache: Dict[Tuple[str, bool], Agent] = {}
 
 # Pasos de razonamiento/herramientas por agente: cada paso reenvía todo el prompt (antes 30; ninguno necesita tantos)
 MAX_ITER = 12
+HEADLINE_TASKS = {"forensic_audit_task", "moat_analyst_task", "capital_allocation_task", "investment_director_task", "thesis_destroyer_task"}
 
 def get_tools_for_agent(agent_name: str, has_audit_data: bool = False):
     """Devuelve solo las herramientas específicas que necesita cada agente."""
@@ -119,7 +121,10 @@ def create_task(task_name: str, agent: Agent, format_args: dict, methodology: st
     # business_model_task y evaluate_management_task no llevan <resumen>: son la primera mitad de un Crew
     # (merge_crew_outputs) y el resumen que cuenta es el del segundo agente
     elif task_name in ['forensic_audit_task', 'moat_analyst_task', 'investment_director_task', 'capital_allocation_task', 'rules_auditor_task', 'pe_forensic_task', 'thesis_task', 'thesis_destroyer_task'] or task_name.startswith('rules_pilar'):
-        expected_output = task_config['expected_output'].format(**args_with_methodology) + "\n\n" + prompts['summary_instruction']
+        summary_instruction = prompts['summary_instruction']
+        if task_name not in HEADLINE_TASKS:   # el <titular> solo lo piden los informes que lo muestran (no Normas ni abogado)
+            summary_instruction = re.sub(r'[ \t]*<titular>.*?</titular>\n', '', summary_instruction, flags=re.DOTALL)
+        expected_output = task_config['expected_output'].format(**args_with_methodology) + "\n\n" + summary_instruction
     else:
         # Para tareas intermedias especializadas de analistas, no forzamos la salida del XML de resumen
         expected_output = task_config['expected_output'].format(**args_with_methodology)

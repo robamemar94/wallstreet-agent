@@ -34,11 +34,23 @@ def _alerts(db, kind):
 
 def test_zone_change_creates_alert_but_first_pass_only_records(monkeypatch):
     db, repo = _setup(monkeypatch, high=150.0)
-    alerts_service.run_alerts_scan({"AAA": 150.0}, repo, db, {})      # CAGR ≈ 1,4 %: cara (solo se registra)
+    monkeypatch.setattr(alerts_service.exit_plan_service, "entry_level",
+                        lambda t, d, price: {"price": 70.0, "ganga": 60.0, "fair": 100.0, "trim": 150.0})
+    alerts_service.run_alerts_scan({"AAA": 160.0}, repo, db, {})      # burbuja (solo se registra)
     assert _alerts(db, "VALORACIÓN") == []
-    alerts_service.run_alerts_scan({"AAA": 65.0}, repo, db, {})       # precio de compra ≈ 70: ganga
+    alerts_service.run_alerts_scan({"AAA": 55.0}, repo, db, {})       # bajo su precio al 18 % y su Barato: ganga
     (a,) = _alerts(db, "VALORACIÓN")
-    assert (a["old_status"], a["new_status"]) == ("CARA", "GANGA") and a["cagr"] > 18 and a["buy_price"] > 65
+    assert (a["old_status"], a["new_status"]) == ("BURBUJA", "GANGA") and a["buy_price"] == 70.0
+
+
+def test_sin_barato_no_avisa_y_fijar_el_justo_no_avisa(monkeypatch):
+    db, repo = _setup(monkeypatch, high=150.0)
+    levels = {"v": {"price": 70.0, "ganga": None, "fair": None, "trim": None}}   # Barato sin Justo: «sobre Barato»
+    monkeypatch.setattr(alerts_service.exit_plan_service, "entry_level", lambda t, d, price: levels["v"])
+    alerts_service.run_alerts_scan({"AAA": 120.0}, repo, db, {})
+    levels["v"] = {"price": 70.0, "ganga": None, "fair": 100.0, "trim": 130.0}    # fijas el Justo: pasa a «caro», sin avisar
+    alerts_service.run_alerts_scan({"AAA": 120.0}, repo, db, {})
+    assert _alerts(db, "VALORACIÓN") == []
 
 
 def test_legacy_valuation_does_not_alert(monkeypatch):

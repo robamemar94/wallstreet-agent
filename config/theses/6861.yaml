@@ -1,0 +1,167 @@
+# Transcrito y revisado de data/theses/Keyence_Tesis_Maestra_Framework_v3.2_2026-11-06.md (06/11/2026).
+# Revisión del 06/11/2026 (bloques «Actualización 06/11/2026 · revisión de la tesis» en 1.7, 2.3, 3.3, 3.6, 4.5, 6.5,
+# 7.2, 7.4, 7.5, 8.2, 8.4, 9.1 y 9.3): fuera la tabla de precios en ¥ y las bandas de precio (valoración solo por
+# múltiplos, con contraste ex-caja); el dashboard de 13 filas pasa a 10 KPIs medibles, con 4 adelantados (diferencial
+# frente a pares, margen bruto, días de circulante y Hikrobot, este medido en el disruptor), 4 kill switches y un pilar
+# de ciclo que no puntúa (JMTBA). Corregido el dividendo: 650 ¥ pre-split es el previsto del FY2027.
+# Base pre-split: el split 5:1 es efectivo el 21/11/2026 (BPA, dividendo y acciones ÷5 a partir de ahí).
+# Ejercicio cerrado el 20 de marzo; publica trimestralmente, sin pedidos ni ventas por familia.
+ticker: 6861.T
+title: Keyence · Tesis de inversión
+version: "Framework v3.2 · revisión 06/11/2026"
+reference_date: "2026-11-06"
+reference_price: null
+source_document: "data/theses/Keyence_Tesis_Maestra_Framework_v3.2_2026-11-06.md"
+document: config/theses/6861.md
+verdict: INTACTA
+summary: >-
+  Automatización industrial fabless (sensores, medición, visión, códigos, marcado láser, microscopía) vendida con una
+  red técnica directa que convierte problemas de fábrica en productos: margen bruto ~83%, operativo ~51%, capex ~2,4% de
+  las ventas y FCF/beneficio ~90%. FY2026: ventas 1.169.289 M¥ (+10,4%), beneficio operativo 595.759 M¥. H1 FY2027:
+  ventas +34,9% y margen operativo ~55,5%, en máximo de ciclo. Balance con ~3,2 billones ¥ de activos financieros (~19%
+  de la capitalización) y payout ~25%. Negocio Tier S; dudas: crecimiento normalizado, competencia china e IA en visión,
+  y uso del excedente. Valoración cara (~30,6x PER TTM sobre beneficio de pico; ~18x EV/EBIT ex-caja): no comprar aún.
+hypothesis: "Keyence puede seguir creciendo con retornos extraordinarios porque combina productos industriales diferenciados con una red de venta técnica directa que detecta problemas de los clientes y los convierte en aplicaciones; si esa combinación sigue siendo relevante frente a rivales (Cognex, Omron, proveedores chinos, visión con IA), defiende precios y márgenes, amplía aplicaciones y crece fuera de Japón, y su modelo fabless convierte el beneficio en caja. Para ser buena inversión, además, el crecimiento tiene que llegar al FCF por acción, el excedente financiero debe asignarse bien y el múltiplo de entrada no puede descontar ya todo eso."
+hypotheses:
+  H1: "Conserva una diferenciación defendible en sus familias relevantes"
+  H2: "Crece orgánicamente a high-single-digit a través del ciclo (WATCH)"
+  H3: "La red internacional mantiene o mejora su productividad (WATCH)"
+  H4: "La innovación crea demanda nueva, no solo sustituye productos (WATCH)"
+  H5: "El capital incremental obtiene retornos atractivos (WATCH)"
+  H6: "La nueva dirección mejora la asignación del capital (WATCH)"
+  H7: "Se mantienen la calidad financiera y la conversión en caja"
+  H8: "El FCF por acción crece de forma atractiva (WATCH)"
+rules:
+  - "Un KPI rojo no rompe automáticamente la tesis: hay que analizar magnitud, duración, ciclo, inversión deliberada y mecanismo. El semáforo detecta, no decide."
+  - "Ciclo ≠ tesis: H1 FY2027 (+34,9% de ventas, margen operativo ~55,5%) está en máximo de ciclo. Un semestre excepcional no es una tasa sostenible y no se anualiza. Una caída de ventas con márgenes ≥50% y diferencial frente a pares positivo es ciclo, no rotura."
+  - "Escalera de alertas (7.4): nivel 0 ciclo (JMTBA <−10%, pares recortan previsión) → revisar la valoración con margen normalizado ~51%, sin cambiar el veredicto; nivel 1, dos señales de: margen bruto <82% en un semestre, diferencial frente a pares <0 dos trimestres, días de circulante >+10 interanual, Hikrobot − Keyence >15 pp con Asia frenando, retirada del catálogo de un rival grande en CADENAS/TraceParts, compra >2% de la capitalización sin precio → VIGILANCIA; kill switch 1, 3 o 4 → DEBILITADA; kill switch 2, o dos de 1, 3 y 4 a la vez → ROTA."
+  - "ROIC: el ~88% de FY2026 (NOPAT al 30% / capital operativo sin caja ni valores) es preliminar y siempre saldría verde, así que no es KPI. Fórmula fija cuando se reconcilie: EBIT × 0,70 / media de (activo total − efectivo − valores negociables − inversiones en valores − depósitos a largo plazo − pasivos sin coste)."
+  - "Base de las cifras: todo en JPY y pre-split hasta el 21/11/2026; desde entonces BPA, dividendo y acciones ÷5. Las acciones medias (~242,5m pre-split) son guardrail: solo preocupan si suben fuera del split."
+  - "M&A: CADENAS (mayo de 2025) y TraceParts (octubre de 2026) no cuentan como crecimiento orgánico ni crean valor por encajar en la narrativa; sin precio publicado no hay ROIC del M&A."
+  - "Valoración por múltiplos (8.4): PER TTM barata <24x · razonable 24–30x · cara 30–36x · muy cara >36x; EV/EBIT TTM ex-caja barata <15x · razonable 15–19x · cara 19–23x · muy cara >23x. La tesis no fija precios de compra ni pesos."
+  - "Empresa excelente ≠ acción atractiva: con un PER sobre beneficio de pico, el 15% anual exige el escenario alcista entero o entrar en la banda barata con la tesis intacta."
+master_questions:
+  - "¿Cuánto del crecimiento de H1 FY2027 es ciclo (semis/IA en Asia), cuánto divisa y cuánto ganancia de cuota?"
+  - "¿Mantiene Keyence el diferencial de crecimiento frente a Cognex y Omron cuando el ciclo se da la vuelta?"
+  - "¿Qué peso tienen semiconductores y electrónica en las ventas, y cómo se mueve?"
+  - "¿Crecen las ventas por empleado, o el crecimiento sale de contratar más comerciales?"
+  - "¿Los productos nuevos abren aplicaciones o solo sustituyen a los anteriores?"
+  - "¿Qué precio se pagó por CADENAS y TraceParts, y siguen en ellas los catálogos de los rivales?"
+  - "¿Presenta el nuevo CEO (Tetsuya Nakano) una política explícita de retorno al accionista o un uso de los ~3,2 billones de ¥ de activos financieros?"
+  - "¿Sustituyen la IA y las cámaras baratas a Keyence en visión, o le abren aplicaciones nuevas?"
+  - "¿Cambia la remuneración de la dirección hacia FCF por acción o retorno sobre el capital?"
+valuation:
+  question: "Escenarios a 5 años sobre el BPA TTM (~2.243 ¥ pre-split, en máximo de ciclo) y el PER de salida; rentabilidad anual con dividendo (~1%), sin divisa. Hoy ~30,6x PER TTM (cara) y ~18,4x EV/EBIT ex-caja (razonable alta). Media ponderada ~4% anual, lejos del 15%. Supuestos de sensibilidad, no predicciones."
+  columns:
+    - {key: name, label: Escenario}
+    - {key: prob, label: Prob., format: pct}
+    - {key: eps_cagr, label: BPA CAGR, format: pct}
+    - {key: multiple, label: PER de salida}
+    - {key: tsr, label: TSR anual}
+  scenarios:
+    - {name: Bajista severo, prob: 10, eps_cagr: -0.6, multiple: "20x", tsr: "~−8%",
+       metrics: "Gira el ciclo (BPA −20% el primer año) y la competencia china en visión deja el margen operativo en ~45–48%; luego +5% anual"}
+    - {name: Bear, prob: 25, eps_cagr: 4, multiple: "22x", tsr: "~−2%",
+       metrics: "Normalización desde el pico: margen operativo vuelve a ~51% y crecimiento estructural medio"}
+    - {name: Base, prob: 45, eps_cagr: 8, multiple: "26x", tsr: "~5,5%",
+       metrics: "High-single-digit a través del ciclo, márgenes estables, PER algo comprimido"}
+    - {name: Bull, prob: 20, eps_cagr: 12, multiple: "32x", tsr: "~14%",
+       metrics: "Superciclo de automatización e inspección con IA sin erosión de márgenes"}
+events:
+  - date: "2026-11-06"
+    type: thesis
+    impact: neutral
+    title: "Tesis de inversión (framework v3.2) y revisión · estado INTACTA, valoración cara"
+    body: "Negocio Tier S con moat probablemente fuerte (85/100) pero sin demostrar el crecimiento normalizado ni la disciplina con el excedente (~3,2 billones ¥ de activos financieros, payout ~25%). H1 FY2027 +34,9% con margen ~55,5%: máximo de ciclo. Revisión: fuera los precios en ¥; 10 KPIs (4 adelantados, uno medido en el disruptor, Hikrobot) más un pilar de ciclo que no puntúa; 4 kill switches; escalera de alertas para adelantarse a la rotura; matriz de riesgos; catalizadores con fecha; neutralidad de CADENAS/TraceParts como riesgo nuevo; escenarios con probabilidad (media ~4% anual). Decisión: no comprar al ~30,6x. Próximo: split 5:1 el 21/11/2026 y 3T FY2027 a finales de enero o en febrero de 2027."
+
+exit:
+  fair_multiple: 29.5
+  trim1_multiple: 40
+  trim2_multiple: 47
+  rationale: 'Sobre el BPA a 12 m de los analistas (2.624 antes del 1:5), algo inflado por el pico de semiconductores y del yen: los PER del plan salen ~5 % por debajo de los de su historia. Justo 29,5x (≈ 31x normalizado): mediana de su historia limpia (30,9x) y lo que justifica el negocio con caja (~30x). Recortar ⅓ 40x: su techo normal (39-41x en 2023-24); ahí comprar rinde ~4 %. Salir 47x: la euforia de 2019; rinde ~0,5 %. Habría salido en la burbuja de 2020-21 (57-71x).'
+
+pillars:
+  - key: growth
+    name: Crecimiento y posición frente al sector
+    description: "H2 / H3 / H1 — ¿Crece Keyence a high-single-digit a través del ciclo y más que sus pares? (El diferencial frente a pares separa la empresa del sector.)"
+    kpis:
+      - {key: revenue_yoy, name: Crecimiento de ventas (trimestre interanual), unit: "%", green_threshold: 8, red_threshold: 0,
+         auto_metric: revenue_yoy,
+         how_to_measure: "Ventas del trimestre / mismo trimestre del año anterior, en ¥ (resumen de resultados). Mezcla ciclo y divisa: se lee junto al diferencial frente a pares",
+         green_text: "≥8%", amber_text: "0–8%", red_text: "<0%",
+         frequency: Trimestral, source: Keyence (resumen de resultados trimestral),
+         observations: [{period: H1 FY2027, date: "2026-09-20", value: 34.9, note: "H1 +34,9% (2T solo +36,8%): máximo de ciclo, no anualizar"}]}
+      - {key: sales_cagr_3y, name: CAGR de ventas a 3 años, unit: "%", green_threshold: 8, red_threshold: 3,
+         how_to_measure: "(Ventas del ejercicio / ventas de hace tres ejercicios)^(1/3) − 1, en ¥. Anotar el efecto divisa si se publica",
+         green_text: "≥8%", amber_text: "3–8%", red_text: "<3%",
+         frequency: Anual, source: Keyence (informe anual),
+         is_kill_switch: true, kill_rule: "Madurez: CAGR de ventas a 3 años <3% con el PMI manufacturero global medio ≥50 en ese periodo (sin recesión que lo explique) → DEBILITADA",
+         observations: [{period: FY2026, date: "2026-03-20", value: 8.2, note: "FY2023→FY2026: 922.422 → 1.169.289 M¥"}]}
+      - {key: growth_vs_peers, name: Diferencial de crecimiento frente a pares, unit: "pp", green_threshold: 3, red_threshold: -3,
+         how_to_measure: "Crecimiento de ventas TTM de Keyence − media del de Cognex (ventas) y Omron (segmento IAB), en divisa local. Adelantado del moat: con el ciclo a la baja tiene que seguir positivo",
+         green_text: "≥+3 pp", amber_text: "−3 a +3 pp", red_text: "<−3 pp",
+         baseline: "N/D: rellenar con el 3T FY2027 y los resultados de Cognex y Omron", frequency: Trimestral, source: Keyence, Cognex (10-Q) y Omron (resultados, segmento IAB),
+         is_kill_switch: true, kill_rule: "Pierde frente al sector: diferencial <−5 pp en cuatro trimestres seguidos → DEBILITADA"}
+
+  - key: pricing
+    name: Poder de precio (márgenes)
+    description: "H1 / H4 — ¿Mantiene Keyence el precio frente a rivales más baratos? El margen bruto es la primera señal; el operativo, la confirmación."
+    kpis:
+      - {key: gross_margin, name: Margen bruto, unit: "%", green_threshold: 82, red_threshold: 80.5,
+         auto_metric: gross_margin,
+         how_to_measure: "Beneficio bruto / ventas del trimestre (Yahoo; contrastar con el resumen de resultados). Rango de diez años: 80,9–83,8%. Adelantado del poder de precio",
+         green_text: "≥82%", amber_text: "80,5–82%", red_text: "<80,5%",
+         frequency: Trimestral, source: Keyence (resumen de resultados) / Yahoo,
+         is_kill_switch: true, kill_rule: "Poder de precio: margen bruto <80% en dos semestres seguidos → DEBILITADA",
+         observations: [{period: FY2026, date: "2026-03-20", value: 83.0, note: "FY2026"}]}
+      - {key: operating_margin_fy, name: Margen operativo (ejercicio), unit: "%", green_threshold: 50, red_threshold: 47,
+         how_to_measure: "Beneficio operativo / ventas del ejercicio (o del semestre como lectura intermedia). Rango de diez años: 50,3–55,6%",
+         green_text: "≥50%", amber_text: "47–50%", red_text: "<47%",
+         frequency: Semestral, source: Keyence (resumen de resultados),
+         is_kill_switch: true, kill_rule: "Erosión estructural: margen operativo anual <45% en dos ejercicios seguidos → ROTA",
+         observations: [{period: FY2026, date: "2026-03-20", value: 51.0, note: "595.759 / 1.169.289 M¥"},
+                        {period: H1 FY2027, date: "2026-09-20", value: 55.5, note: "408.262 / 735.399 M¥: techo del rango, máximo de ciclo"}]}
+
+  - key: disruption
+    name: Disrupción (medida en el disruptor)
+    description: "H1 — ¿Ganan los rivales chinos de visión artificial (Hikrobot) terreno a Keyence? Se mide en sus propias cifras, que llegan antes que las de Keyence."
+    kpis:
+      - {key: hikrobot_spread, name: Hikrobot frente a Keyence, unit: "pp", direction: lower, green_threshold: 5, red_threshold: 15,
+         how_to_measure: "Crecimiento de ventas de Hikrobot (informes anual y semestral de Hikvision, 002415.SZ) − crecimiento de ventas de Keyence en el periodo más parecido. Anotar también el crecimiento de Keyence en Asia",
+         green_text: "≤5 pp", amber_text: "5–15 pp", red_text: ">15 pp (y peor si Keyence frena en Asia)",
+         frequency: Semestral, source: Hikvision (informes) / 36Kr; Keyence,
+         observations: [{period: "2025", date: "2025-12-31", value: 4, note: "Aprox.: Hikrobot H1 2025 +14,4% (ventas 2025 ~6.450 M CNY) frente a Keyence FY2026 +10,4%"}]}
+
+  - key: cash
+    name: Conversión en caja y valor por acción
+    description: "H7 / H8 — ¿El crecimiento llega al FCF por acción sin que el circulante se coma la caja?"
+    kpis:
+      - {key: fcf_per_share_cagr_3y, name: FCF por acción (CAGR 3 años), unit: "%", green_threshold: 8, red_threshold: 4,
+         auto_metric: fcf_per_share_cagr_3y,
+         how_to_measure: "CAGR de 3 años de (CFO − capex) / acciones medias, ajustadas por los splits (2:1 en 2019, 5:1 en noviembre de 2026)",
+         green_text: "≥8%", amber_text: "4–8%", red_text: "<4%",
+         baseline: "FY2026: FCF 402.309 M¥, ~1.659 ¥ por acción pre-split; serie de 3 años pendiente (P0)", frequency: Anual, source: Keyence (informe anual) / Yahoo}
+      - {key: working_capital_days, name: Días de circulante (variación interanual), unit: "días", direction: lower, green_threshold: 5, red_threshold: 15,
+         how_to_measure: "(Cuentas a cobrar + inventarios) / ventas TTM × 365, menos el mismo dato un año antes. Adelantado: si sube mucho, clientes que pagan peor, demanda que se enfría o inventario que no sale",
+         green_text: "≤+5 días", amber_text: "+5 a +15 días", red_text: ">+15 días",
+         baseline: "N/D: subieron en H1 FY2027; calcular con el balance semestral", frequency: Semestral, source: Keyence (balance del resumen de resultados)}
+
+  - key: capital
+    name: Asignación del capital
+    description: "H5 / H6 — ¿La dirección devuelve o invierte bien el excedente, en vez de acumular activos financieros de bajo rendimiento?"
+    kpis:
+      - {key: shareholder_payout, name: Retorno al accionista / beneficio neto, unit: "%", green_threshold: 40, red_threshold: 20,
+         how_to_measure: "(Dividendos pagados + recompras) / beneficio neto del ejercicio (estado de flujos de caja)",
+         green_text: "≥40%", amber_text: "20–40%", red_text: "<20%",
+         frequency: Anual, source: Keyence (informe anual, flujos de caja),
+         observations: [{period: FY2026, date: "2026-03-20", value: 24.5, note: "Dividendos 109.136 + recompras ~12 M¥ / beneficio neto 445.185 M¥"}]}
+
+  - key: cycle
+    name: Ciclo industrial (no puntúa)
+    weight: 0
+    description: "Nivel 0 de la escalera de alertas: anticipa la caída de ventas y del múltiplo, no la rotura de la tesis."
+    kpis:
+      - {key: jmtba_orders, name: Pedidos de máquina-herramienta de Japón (JMTBA), unit: "%", green_threshold: 0, red_threshold: -10,
+         how_to_measure: "Pedidos totales de la JMTBA, variación interanual en media móvil de 3 meses. Contraste: previsiones de Omron IAB y Fanuc, facturación de equipos de semiconductores (SEMI)",
+         green_text: "≥0%", amber_text: "−10 a 0%", red_text: "<−10% (ciclo a la baja: revisar valoración con margen normalizado)",
+         baseline: "N/D: rellenar con el dato mensual", frequency: Mensual, source: JMTBA (Japan Machine Tool Builders' Association)}

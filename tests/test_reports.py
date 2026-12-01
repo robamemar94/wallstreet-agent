@@ -9,7 +9,7 @@ from app.application.services import report_service as rs
 def test_periods_close_at_the_right_time():
     w = rs.period("W", datetime.date(2026, 10, 8))                       # jueves → semana del lunes 5 al viernes 9
     assert (w["key"], w["start"], w["end"]) == ("W2026-10-05", datetime.date(2026, 10, 5), datetime.date(2026, 10, 9))
-    assert w["ready"] == datetime.datetime(2026, 10, 10, 12)              # el sábado a mediodía (tras el radar)
+    assert w["ready"] == datetime.datetime(2026, 10, 10, 8)               # el sábado desde las 8:00; espera al radar (waits_for_radar)
     m, q, y = rs.period("M", datetime.date(2026, 2, 12)), rs.period("Q", datetime.date(2026, 8, 3)), rs.period("Y", datetime.date(2026, 5, 1))
     assert (m["key"], m["end"], m["label"]) == ("M2026-02", datetime.date(2026, 2, 28), "Febrero 2026")
     assert (q["key"], q["start"], q["end"]) == ("Q2026-3", datetime.date(2026, 7, 1), datetime.date(2026, 9, 30))
@@ -148,3 +148,62 @@ def test_weekly_and_monthly_get_curve_and_spark(monkeypatch):
     assert out["curve"]["port"] == [100.0, 102.0, 101.0] and out["curve"]["bench"][0] == 100.0 and out["spark"] == [50000, 51001, 50500]
     monkeypatch.setattr(rs, "nav_window", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sin serie")))
     assert rs.period_curves(None, None, datetime.date(2026, 10, 19), datetime.date(2026, 10, 23), "W") == {}   # falla: sin claves, para reintentar
+
+
+def test_performance_lists_every_position_with_its_eur_change():
+    df = _df()
+    txs = [{"ticker": "AAA", "date": "2026-01-05", "type": "BUY", "shares": 10, "price": 100.0, "currency": "USD", "fx": 1.0}]
+    p = rs.performance(df, txs, {}, datetime.date(2026, 2, 16), datetime.date(2026, 2, 20))   # la semana en que sube un 10 %
+    (pos,) = p["positions"]
+    assert pos["ticker"] == "AAA" and pos["pct"] == pytest.approx(10.0) and pos["pnl_eur"] == pytest.approx(100) and pos["weight"] == pytest.approx(100)
+
+
+def test_weekly_and_monthly_extras_from_the_curve():
+    curve = {"dates": ["2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07"], "port": [100.0, 103.0, 97.82, 99.0],
+             "bench": [100.0, 101.0, 100.0, 100.5]}
+    r = rs.display({"kind": "W", "curve": curve, "news": [{"ticker": "BKNG"}], "decisions": [],
+                    "performance": {"pct": 0.0, "bench_pct": 0.5, "n_up": 3, "n_down": 2, "fx_eur": -300.0, "pnl_eur": 400.0},
+                    "inaction": {"pct": 0.01}})
+    assert r["days"]["best"] == {"date": "2026-10-05", "pct": pytest.approx(3.0)} and r["days"]["worst"]["date"] == "2026-10-06"
+    assert r["drawdown"]["pct"] == pytest.approx(-5.03, abs=0.01) and r["news_tickers"] == ["BKNG"]
+    text = " ".join(r["takeaways"])
+    assert "3 de 5 empresas en positivo" in text and "divisa" not in text and "sesión" not in text   # ya están en las cifras
+    assert "Tus compras y ventas" not in text   # sin operaciones, no se compara con no tocar la cartera
+    assert "risk" not in r                      # volatilidad y beta, solo en el mensual
+
+
+def test_monthly_year_chains_the_saved_months(monkeypatch):
+    class Row:
+        def __init__(self, v): self.value = v
+    saved = [Row({"start": "2026-01-01", "label": "Enero 2026", "performance": {"pct": 10.0, "bench_pct": 1.0}}),
+             Row({"start": "2026-03-01", "label": "Marzo 2026", "performance": {"pct": 99.0, "bench_pct": 9.0}})]   # posterior: fuera
+    class Q:
+        def filter(self, *a): return self
+        def all(self): return saved
+    db = type("Db", (), {"query": lambda self, *a: Q()})()
+    out = rs.year_months(db, {"start": "2026-02-01", "label": "Febrero 2026", "performance": {"pct": -10.0, "bench_pct": 2.0}})
+    assert [m["label"] for m in out["year_months"]] == ["Enero 2026", "Febrero 2026"]
+    assert out["ytd"]["pct"] == pytest.approx(-1.0) and out["ytd"]["bench_pct"] == pytest.approx(3.02) and out["ytd"]["from"] is None
+    saved.pop(0)   # sin el mensual de enero, el año va desde febrero
+    assert rs.year_months(db, {"start": "2026-02-01", "label": "Febrero 2026", "performance": {"pct": 1.0}})["ytd"]["from"] == "Febrero"
+
+
+def test_exit_watch_keeps_only_what_needs_attention():
+    today, old = datetime.date.today().isoformat(), "2020-01-01"
+    steps = [{"n": 1, "price": 105.0, "done": False}]
+    last = lambda **k: {"date": today, "steps": steps, **k}
+    assets = {"A": {"exit_plan_last": last(status="below_fair", text="barata", ratio=0.7, last_price=50.0)},
+              "B": {"exit_plan_last": last(status="above_fair", text="cara", ratio=1.4, last_price=100.0)},
+              "C": {"exit_plan_last": last(status="trim1", text="Recortar ⅓ de la posición", ratio=1.6)},
+              "D": {"exit_plan_last": last(status="declined", text="no", ratio=1.45, last_price=100.0)},   # «cerca», no en las rechazadas
+              "E": {"exit_plan_last": {**last(status="sell_all", text="Salir", ratio=2.5), "date": old}}}       # viejo: no dice nada
+    out = rs.exit_watch(assets, ["A", "B", "C", "D", "E"])
+    assert [x["ticker"] for x in out] == ["C", "B"] and out[1]["text"] == "A un 5,0 % del corte 1"
+
+
+def test_weekly_radar_summary_only_for_its_week(monkeypatch):
+    from app.application.services import news_summary_service
+    saved = {"week": "2026-11-07", "headline": "Titular", "to_review": ["x"], "created_at": "2026-11-07T11:00:00"}
+    monkeypatch.setattr(news_summary_service, "load", lambda db: saved)
+    assert rs.radar_summary(None, rs.period("W", datetime.date(2026, 11, 2)))["headline"] == "Titular"
+    assert rs.radar_summary(None, rs.period("W", datetime.date(2026, 10, 26))) is None   # el resumen ya es de otra semana

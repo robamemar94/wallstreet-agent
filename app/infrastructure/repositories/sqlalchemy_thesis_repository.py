@@ -143,6 +143,10 @@ class SqlAlchemyThesisRepository(ThesisRepositoryInterface):
                 self.db.add(DBThesisEvent(thesis_id=thesis.id, date=str(e["date"]), type=e.get("type", "note"),
                                           title=e["title"], body=e.get("body"), impact=e.get("impact"),
                                           created_at=ts))
+        # el bloque `exit:` del YAML (justo y cortes) manda y se copia a la empresa: ficha y tesis ven lo mismo
+        from app.application.services import exit_plan_service
+        from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+        exit_plan_service.sync_from_thesis(SqlAlchemyAssetRepository(self.db), ticker, {"extra": thesis.extra})
         self.db.commit()
         self.db.refresh(thesis)
         return _thesis_dict(thesis)

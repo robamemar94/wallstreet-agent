@@ -8,36 +8,40 @@
 <table class="table table-modern align-middle mb-0 tbl-pt">
     <thead><tr style="cursor: pointer; user-select: none;">
         <th class="ps-4 sortable" data-type="text">Activo {{ sort_icon|safe }}</th>
-        {{ th('Empresa', end=false, text=true) }}
         {{ th('Último', title='Precio y, debajo, cuánto se ha movido en el periodo, en su moneda') }}
         <th class="sortable text-end">Var. <span class="pt-period-label">1D</span> % {{ sort_icon|safe }}</th>
         {{ th('Contrib.', title='Contribución: aportación a la variación de la cartera en el periodo, en puntos de % (respeta fechas de compra)') }}
-        {{ th('Máx. 52s', title='Caída desde el máximo de 52 semanas') }}
-        {{ th('Máx. hist.', title='Caída desde el máximo histórico (cierre ajustado por splits y dividendos)') }}
+        {{ th('Máx. 52s', title='Caída desde el máximo de 52 semanas y, debajo y apagada, desde el máximo histórico (cierre ajustado por splits y dividendos)') }}
         {{ th('PER fwd', title='PER forward: precio sobre el beneficio esperado a 12 meses (analistas). Verde 20x o menos, rojo más de 35x; sin valor si se esperan pérdidas. Mismos umbrales que Fundamentales') }}
         {{ th('CAGR est.', title='CAGR estimado: rentabilidad anual estimada comprando hoy según la valoración base de la ficha (con dividendos)') }}
         {{ th('Ampliar', title='Lo que falta para tu precio para ampliar (avisa al alcanzarlo). Todos en Watchlist → Mi precio') }}
         {{ th('Recortar', title='Lo que tendría que subir para recortar ⅓ y para salir (plan de salida), con el beneficio de hoy') }}
         {{ th('Prev. 90 d', title='Previsiones de los analistas: cuánto ha cambiado en 90 días el BPA que esperan para el año que viene (o este). Suele moverse antes que el precio; en rojo, un recorte del 5 % o más (avisa)') }}
+        <th class="sortable text-center" title="Media de Normas y Veredicto (0-10). El botón abre Foso, Auditoría, Dirección, Normas y Veredicto">Calidad <button type="button" class="pt-nc-btn" id="ptNcBtn" onclick="event.stopPropagation(); ptNotas()" aria-label="Mostrar todas las notas"><i class="bi bi-chevron-double-right"></i></button></th>
+        <th class="sortable text-center pt-note" title="Franquicia y Moat (0-10)">Foso</th>
+        <th class="sortable text-center pt-note" title="Auditoría financiera (0-10)">Audit.</th>
+        <th class="sortable text-center pt-note" title="Dirección y capital (0-10)">Direc.</th>
+        <th class="sortable text-center pt-note" title="Normas de calidad: suma de los 5 pilares (0-10)">Norm.</th>
+        <th class="sortable text-center pt-note" title="Veredicto del estudio de calidad (0-10)">Verd.</th>
         <th class="sortable" title="Próximos resultados (ordena por días que faltan)">Resultados {{ sort_icon|safe }}</th>
         <th class="sortable pe-4" data-type="text" title="Veredicto de la tesis: pulsa para abrirla">Tesis {{ sort_icon|safe }}</th>
     </tr></thead>
     <tbody>
     {% for r in rows %}{% set st = r.stats or {} %}
     <tr data-ticker="{{ r.ticker }}">
-        <td class="ps-4 align-middle" data-sort="{{ r.ticker }}">
-            <a href="/portfolio/ticker/{{ r.ticker }}" class="text-decoration-none text-dark fw-bold">{{ clean_ticker(r.ticker) }}</a>
-</td>
-        <td class="text-muted align-middle text-truncate" style="max-width: 130px;" data-sort="{{ r.name }}" title="{{ r.name }}">{{ r.name }}</td>
+        <td class="ps-4 align-middle" data-sort="{{ r.ticker }}" title="{{ r.name }}">
+            <img src="/logo/{{ r.ticker|urlencode }}" alt="" class="pos-logo{{ ' pos-logo-dark' if logo_claro(r.ticker) }}" loading="lazy" onerror="this.remove()"><a href="/portfolio/ticker/{{ r.ticker }}" class="text-decoration-none text-dark fw-bold">{{ clean_ticker(r.ticker) }}</a>
+            <span class="text-muted small ms-1">{{ r.name }}</span>
+        </td>
         <td class="text-end num-font align-middle cell-price" data-sort="{{ st.get('price') or '' }}">
             <div class="price-main">{{ num(st.get('price'), 2) ~ ' ' ~ r.cur if st.get('price') else '–' }}</div>
             <div class="price-move cell-move">–</div></td>
         <td class="text-end num-font align-middle cell-change">–</td>
         <td class="text-end num-font align-middle cell-contrib">–</td>
-        {% set fh = st.get('from_high_pct') %}
-        <td class="text-end num-font align-middle {{ 'text-danger' if fh is not none and fh <= -20 else '' }}" data-sort="{{ fh if fh is not none else '' }}">{{ num(fh, 1, sign=True) ~ '%' if fh is not none else '–' }}</td>
-        {% set fa = r.from_ath %}
-        <td class="text-end num-font align-middle {{ 'text-danger' if fa is not none and fa <= -20 else '' }}" data-sort="{{ fa if fa is not none else '' }}" title="{{ 'Máximo histórico: ' ~ num(r.ath.high, 2) ~ ' ' ~ r.cur ~ ' (' ~ r.ath.date[8:10] ~ '/' ~ r.ath.date[5:7] ~ '/' ~ r.ath.date[:4] ~ ')' if r.ath else 'Sin histórico' }}">{{ num(fa, 1, sign=True) ~ '%' if fa is not none else '–' }}</td>
+        {% set fh = st.get('from_high_pct') %}{% set fa = r.from_ath %}
+        <td class="text-end num-font align-middle" data-sort="{{ fh if fh is not none else '' }}" title="{{ 'Máximo histórico: ' ~ num(r.ath.high, 2) ~ ' ' ~ r.cur ~ ' (' ~ r.ath.date[8:10] ~ '/' ~ r.ath.date[5:7] ~ '/' ~ r.ath.date[:4] ~ ')' if r.ath else 'Sin histórico' }}">
+            <span class="fw-semibold {{ 'text-danger' if fh is not none and fh <= -20 else '' }}">{{ num(fh, 1, sign=True) ~ '%' if fh is not none else '–' }}</span>
+            <div class="pt-x text-muted" style="opacity: .7;" title="Desde el máximo histórico">{{ ('= hist.' if fa is not none and fh is not none and fa == fh else 'hist. ' ~ num(fa, 1, sign=True) ~ '%') if fa is not none else 'hist. –' }}</div></td>
         {% set fp = r.fwd_pe if r.fwd_pe is not none and r.fwd_pe > 0 else none %}
         <td class="text-end num-font align-middle {{ 'text-success' if fp is not none and fp <= 20 else ('text-danger' if fp is not none and fp > 35 else '') }}" data-sort="{{ fp if fp is not none else '' }}"
             title="{{ ('PER forward ' ~ num(fp, 1) ~ 'x: precio sobre el beneficio esperado a 12 meses') if fp is not none else ('Se esperan pérdidas: sin PER forward' if r.fwd_pe is not none else 'Sin dato de PER forward') }}">{{ (num(fp, 1) ~ 'x') if fp is not none else '–' }}</td>
@@ -66,6 +70,12 @@
         {% set c90 = ((r.rev or {}).get('chg') or {}).get('90d') %}
         <td class="text-end num-font align-middle {{ 'text-danger fw-bold' if r.rev_cut else 'text-success' if c90 is not none and c90 >= 1 else 'text-muted' }}" data-sort="{{ c90 if c90 is not none else '' }}"
             title="{% if r.rev %}BPA esperado ({{ {'+1y': 'año que viene', '0y': 'este año'}[r.rev.period] }}): {{ num(r.rev.current, 2) }} · 30 días {{ num(r.rev.chg.get('30d'), 1, sign=True) if r.rev.chg.get('30d') is not none else '–' }} %{% if r.rev.up_30 is not none %} · en 30 días lo suben {{ r.rev.up_30 }} y lo bajan {{ r.rev.down_30 or 0 }} analistas{% endif %}{% else %}Sin previsiones de analistas{% endif %}">{{ num(c90, 1, sign=True) ~ '%' if c90 is not none else '–' }}</td>
+        {% set q = r.nc.media %}
+        <td class="text-center num-font align-middle fw-bold {{ 'text-muted' if q is none else ('text-success' if q >= 8 else ('text-danger' if q <= 5 else 'text-warning')) }}" data-sort="{{ q if q is not none else '' }}"
+            title="{% if q is not none %}Normas {{ num(r.nc.rules, 1) if r.nc.rules is not none else '–' }} · Veredicto {{ num(r.nc.verdict, 1) if r.nc.verdict is not none else '–' }}{% else %}Sin notas de calidad{% endif %}">{{ num(q, 2) if q is not none else '–' }}</td>
+        {% for k in ['moat', 'fin', 'cap', 'rules', 'verdict'] %}{% set nv = r.nc[k] %}
+        <td class="text-center num-font align-middle small pt-note {{ 'text-muted' if nv is none else ('text-success' if nv >= 8 else ('text-danger' if nv <= 5 else 'text-warning')) }}" data-sort="{{ nv if nv is not none else '' }}">{{ num(nv, 1) if nv is not none else '–' }}</td>
+        {% endfor %}
         <td class="num-font align-middle" data-sort="{{ r.next.days if r.next and r.next.days is not none and r.next.days >= 0 else '' }}">{% if r.next %}<span title="{{ r.next.event }}">{{ r.next.date[8:10] }}/{{ r.next.date[5:7] }}/{{ r.next.date[2:4] }}</span>{% if r.next.days is not none and r.next.days >= 0 %} <span class="{{ 'text-warning fw-bold' if r.next.days <= 7 else 'text-muted' }}" style="font-size: .72rem;">({{ r.next.days }} d)</span>{% endif %}{% else %}<span class="text-muted">–</span>{% endif %}</td>
         <td class="align-middle pe-4" data-sort="{{ r.thesis_verdict or '' }}">{% if r.thesis_id %}<a href="/tesis/{{ r.thesis_id }}" class="text-decoration-none pt-verdict pt-vd-{{ (r.thesis_verdict or 'INTACTA')|lower }}" title="Abrir la tesis de {{ clean_ticker(r.ticker) }}">{{ r.thesis_verdict or 'TESIS' }}</a>{% else %}<span class="text-muted">–</span>{% endif %}</td>
     </tr>

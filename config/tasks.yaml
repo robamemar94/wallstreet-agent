@@ -53,9 +53,10 @@ analyze_balance_task:
     QUÉ MIRAR COMO MÍNIMO:
     - Deuda neta/EBITDA y cobertura de intereses, y su tendencia; vencimientos si los encuentras.
     - Circulante: cuentas por cobrar e inventario creciendo más que las ventas (DSO/DIO en los ratios) = posible forzado de ventas u obsolescencia.
-    - Fondo de comercio e intangibles frente al patrimonio: riesgo de deterioros y si el crecimiento se ha comprado.
+    - Fondo de comercio e intangibles frente al patrimonio: riesgo de deterioros y peso en el balance. Si las adquisiciones crean valor lo juzga Dirección y Asignación de Capital: aquí solo el riesgo de balance.
     - Patrimonio negativo o decreciente: distingue si es por recompras (aceptable con caja fuerte) o por pérdidas.
     - Altman Z'' de los ratios como señal de estrés (no como sentencia).
+    - Fuera de balance (notas del 10-K/10-Q o del informe anual): compromisos de compra, garantías a terceros, inversiones en clientes que a la vez compran, concentración de clientes. Si los hechos de las cuentas lo traen, júzgalo; si no, nómbralo como 🟡 a comprobar, sin restar nota.
 
     {forensic_red_flag_rule}
 
@@ -122,9 +123,10 @@ forensic_audit_task:
        - Beneficio neto frente a CFO y FCF (¿el beneficio es caja?).
        - Cuentas por cobrar e inventario frente a ventas (¿se fuerzan ventas?).
        - Capex frente a amortizaciones e intangibles comprados (¿se capitalizan gastos o se infra-invierte?).
-       - Fondo de comercio y pagos por adquisiciones frente al crecimiento (¿crecimiento comprado?).
+       - Fondo de comercio y pagos por adquisiciones frente al crecimiento (¿crecimiento comprado?). Comprar no es malo en sí (en un comprador en serie es el modelo): 🔴 solo si el crecimiento orgánico es negativo, las compras se pagan con deuda creciente o con acciones nuevas, o hay deterioros recurrentes; 🟡 si falta el dato del orgánico.
        - Recompras/dividendos frente a FCF y deuda emitida (¿se remunera con caja propia o con deuda?).
        - Partidas «otros» o no recurrentes que expliquen una parte material del beneficio.
+       - Compromisos fuera de balance (compras firmadas, garantías, financiación o inversión en clientes) frente a ventas y caja: 🔴 solo con la cifra y si es material; sin dato, 🟡 a comprobar en las notas.
     3. Identifica fortalezas y evalúa si las banderas rojas son baches puntuales (justificados) o debilidades estructurales (Líneas Rojas letales).
     4. Emite un veredicto de invertibilidad: [APTO PARA ANÁLISIS / DESCARTE] y el Score de Auditoría (0-10) con la escala.
 
@@ -196,7 +198,7 @@ business_model_task:
     - **Recurrencia y Ciclicidad:** [% de ingresos recurrentes (suscripción, mantenimiento, consumibles) frente a transaccionales; sensibilidad al ciclo económico]
     - **Unit Economics y Apalancamiento Operativo:** [Métricas de unidad del sector (CAC/LTV, ticket y frecuencia, utilización…) y qué muestran los márgenes cuando crecen las ventas]
     - **Posición en la Cadena de Valor:** [Quién le vende, a quién vende y quién captura el margen]
-    - **Catalizadores de Crecimiento:** [Principales factores de aceleración del negocio en el mediano plazo]
+    - **Catalizadores de Crecimiento:** [Principales factores de aceleración del negocio en el mediano plazo; cada uno con si ya factura (cuánto) o es todavía una opción]
     - **Riesgos Comerciales:** [Concentración de clientes, regulación, etc., y cómo los mitiga]
 
 moat_analyst_task:
@@ -240,14 +242,15 @@ moat_analyst_task:
     | Cornered Resource / Process Power | X/3 | |
     - **Fuente primaria:** [Cuál y por qué]
     - **Durabilidad estimada:** [X años]
-    - **Tendencia del foso:** [Ensanchándose / Estable / Erosionándose] — [evidencia]
+    - **Tendencia del foso:** [Ensanchándose / Estable / Erosionándose] — [indicador que lo muestra: cuota, margen frente a pares, precio o retención]
+    - **Segmento que da el beneficio:** [Solo si tiene varios: cuál, % del EBIT, y los segmentos sin foso]
 
     ## 📊 4. COMPETENCIA, PODER DE NEGOCIACIÓN Y RECORRIDO
     - **Competidores Analizados:** [Nombres de los 2 o 3 competidores clave]
     - **Comparativa de Márgenes y ROIC:** [Frente a sus pares, con cifras]
     - **Poder de Clientes y Proveedores:** [Concentración, dependencia, riesgo de integración vertical]
     - **Métricas de Clientes:** [Retención / NRR / churn / % recurrente, si aplican]
-    - **Recorrido de Reinversión:** [Tamaño de mercado, cuota actual, capacidad de reinvertir con ROIC alto]
+    - **Recorrido de Reinversión:** [Mercado servible (rango y fuente), crecimiento del mercado, cuota actual, años de pista (larga / media / corta) y capacidad de reinvertir con ROIC alto: ROIIC a 3 y 5 años y dónde reinvierte]
 
     ## 📊 5. TEST NOKIA/KODAK Y EVALUACIÓN DE RIESGO DISRUPTIVO MULTISECTORIAL
     | Riesgo | Probabilidad | Horizonte | Barrera que lo contiene |
@@ -268,6 +271,7 @@ moat_analyst_task:
 
     ## ⭐ PUNTUACIÓN DE FRANQUICIA: X.X / 10
     **Moat Rating:** Wide Moat / Narrow Moat Stable / Narrow Moat Eroding / No Moat
+    **Tendencia del foso:** Ensanchándose / Estable / Erosionándose (obligatoria también con Wide Moat; la misma que en el Paso 2)
     **Justificación:** [Breve justificación de la nota de franquicia con la prueba empírica y la fuente primaria]
     **Qué cambiaría la nota:** [Un hecho observable que la subiría un nivel y otro que la bajaría]
 
@@ -276,14 +280,14 @@ evaluate_management_task:
     Hoy es {current_date}. Evalúa al equipo directivo y su alineación de intereses para {target_name}.
 
     Sigue los pasos en orden estricto:
-    1. Paso 1 — Busca el Proxy DEF 14A con buscar_sec_filings para analizar la propiedad agregada del CEO y directiva.
+    1. Paso 1 — Busca el Proxy DEF 14A con buscar_sec_filings (fuera de EE. UU., el informe de remuneración del informe anual) para analizar la propiedad del CEO y la directiva.
     2. Paso 2 — Audita la estructura de incentivos y bonus: qué métricas rigen su sueldo variable.
     3. Paso 3 — Analiza noticias corporativas y la transcripción del último earnings call con buscar_transcripcion_earnings para evaluar franqueza y honestidad.
 
     {methodology}
 
   expected_output: |
-    ## 👔 1. ALINEACIÓN E INCENTIVOS (PROXY DEF 14A)
+    ## 👔 1. ALINEACIÓN E INCENTIVOS
     - **Skin in the Game (Propiedad del CEO):** [Porcentaje de acciones en propiedad de la directiva]
     - **Estructura de Incentivos y Bonus:** [¿Están vinculados a métricas de creación de valor (ROIC/FCF por acción) o crecimiento de tamaño?]
     - **Opinión sobre la Alineación:** [Breve veredicto sobre si están alineados con el accionista minoritario]
@@ -291,13 +295,14 @@ evaluate_management_task:
 
 capital_allocation_task:
   description: |
-    Hoy es {current_date}. Evalúa la asignación histórica de capital (The Outsiders Test) para {target_name}.
+    Hoy es {current_date}. Evalúa la asignación de capital de {target_name} (The Outsiders Test) con la rúbrica de tu metodología.
 
-    Sigue los pasos en orden estricto:
-    1. Paso 0 — Lee de forma prioritaria el CONTEXTO DE AUDITORÍA (más abajo). Los números de recompras, SBC, dividendos, M&A y los ratios forenses (ROIC aprox., SBC/FCF, variación de acciones) son tu verdad contable. No realices búsquedas financieras históricas duplicadas en internet.
-    2. Paso 1 — Evalúa la política de recompras de acciones (oportunistas o mecánicas en máximos) y el impacto dilutivo neto del Stock-Based Compensation (SBC).
-    3. Paso 2 — Analiza de forma rigurosa la tasa de retorno incremental de capital (ROIC) y el historial de adquisiciones M&A de los últimos 10 años (calculando de forma explícita el ROIC total medio a 10 años, el ROIC tangible sin Goodwill, y la evolución del ROIIC a 10, 5 y 3 años para juzgar la trayectoria completa de la directiva, y no únicamente el corto plazo reciente).
-    4. Scoring final de asignación (0-10) y veto si corresponde.
+    Sigue los pasos en orden:
+    1. Paso 0: lee el CONTEXTO DE AUDITORÍA (más abajo) y las MÉTRICAS DE LOS PILARES. Son tu verdad contable; no busques en internet cifras históricas que ya están.
+    2. A · Resultados por acción: ROIC total frente al coste de capital, ROIIC, FCF y BPA por acción a 10 años y acciones netas.
+    3. B · Destino de la caja: suma de 10 años y juicio de cada uso que pese (compras, recompras, dividendos, deuda).
+    4. C · Alineación e integridad, con el informe de tu compañero.
+    5. Nota ponderada, coherencia (no más de A + 1,5), líneas rojas y perfil.
 
     CONTEXTO DE AUDITORÍA CRÍTICA (Paso 0):
     {audit_context}
@@ -309,31 +314,31 @@ capital_allocation_task:
     > Análisis a fecha {current_date}
 
     ## ⚙️ 2. DECISIONES DE ASIGNACIÓN DE CAPITAL (CAPITAL ALLOCATION)
-    - **Recompras de Acciones:** [¿Recompras oportunistas a múltiplos bajos o mecánicas para cubrir dilución?]
-    - **Dilución y SBC:** [¿SBC controlada o destructiva? Impacto neto en el número de acciones en circulación]
-    - **Retorno sobre Capital (ROIC):** [¿Genera valor la reinversión de capital en el negocio?]
-    - **Historial de M&A (Adquisiciones):** [¿Adquisiciones pequeñas y rentables o adquisiciones destructivas impulsadas por el ego?]
+    - **A · Resultados por acción:** [ROIC total y nivel aplicado, ROIIC, FCF y BPA por acción a 10 años, acciones netas] → **A = X/10**
+    - **B · Destino de la caja (10 años):** [caja generada y en qué se fue, con cifras; compras, recompras, dividendos y deuda, cada uno con su juicio] → **B = X/10**
+    - **C · Alineación e integridad:** [incentivos, propiedad y conducta, transparencia] → **C = X/10**
+    - **Cuenta:** 0,5·A + 0,3·B + 0,2·C = X,X (coherencia: no más de A + 1,5)
 
     ---
-    [🛑 AVISO DE RECHAZO: Incluye este bloque aquí SOLO si has detectado destrucción sistemática de capital o graves problemas de integridad en la directiva].
+    [🛑 AVISO DE RECHAZO: Incluye este bloque aquí SOLO si hay una línea roja: fraude, conducta poco ética grave o destrucción sistemática de capital].
 
     ## ⭐ PUNTUACIÓN DE DIRECCIÓN Y CAPITAL: X.X / 10
-    **Perfil Directivo:** Outsider / Alineación Excelente / Aceptable / Gestión Frágil / Peligroso
-    **Justificación:** [Explicación de la nota asignada]
+    **Perfil Directivo:** Outsider / Excelente / Aceptable / Frágil / Peligroso [con su matiz si la nota la baja el resultado y no la conducta]
+    **Justificación:** [Por qué esa nota, en 2-3 frases: qué la sostiene y qué la frena]
 
 investment_director_task:
   description: |
     Hoy es {current_date}. Como Director de Inversiones, asume un enfoque de síntesis definitiva, de alto nivel y riguroso pero dotado de un profundo sentido pragmático y sensatez. Tu tarea es analizar y englobar todas las conclusiones previas de los agentes de calidad para {target_name} para emitir un veredicto definitivo de calidad/invertibilidad y una Nota de Calidad unificada.
 
     ORDEN DE EJECUCIÓN OBLIGATORIO:
-    1. Revisa los informes previos buscando banderas rojas o avisos de rechazo. Evalúa críticamente si el bache es de carácter temporal, puntual, reconocido y ya solucionado por la directiva, en cuyo caso aplica un castigo severo y restrictivo restando de forma drástica en el pilar afectado (ej: de -3.0 a -4.0 puntos), adviértelo en la tesis, pero NO decretes un descarte binario automático irracional si el resto de pilares (moat, balance, capital allocation Outsider, ROIC) son de una calidad excepcional (élite). Esto castigará fuertemente la nota general (quedando en un rango estricto de 5.5 a 6.5 para exigir un margen de seguridad colosal en valoración), pero la mantendrá en el radar de seguimiento. Reserva el descarte directo y las notas ≤ 4 únicamente para peligros estructurales continuos, falta de integridad flagrante, fraude o destrucción sistemática de capital que comprometa permanentemente la invertibilidad.
+    1. Revisa los informes previos buscando banderas rojas o avisos de rechazo. Evalúa críticamente si el bache es de carácter temporal, puntual, reconocido y ya solucionado por la directiva, en cuyo caso resta puntos de forma proporcional a la gravedad y a si está resuelto (ej: de -1.0 a -2.0 puntos en el pilar afectado), adviértelo en la tesis, pero NO decretes un descarte binario automático irracional si el resto de pilares (moat, balance, capital allocation, ROIC) son de una calidad excepcional (élite). Si el informe de ese pilar ya descontó el problema en su nota, no restes otra vez: dilo. La nota general bajará en proporción, pero la mantendrá en el radar de seguimiento. Reserva el descarte directo y las notas ≤ 4 únicamente para peligros estructurales continuos, falta de integridad flagrante, fraude o destrucción sistemática de capital que comprometa permanentemente la invertibilidad.
     2. Realiza una síntesis crítica, equilibrada y holística de todo el conjunto.
     3. Calcula y asigna la Nota de Calidad Global (Score Final) (0-10) ponderando:
-       - 35% Calidad de Franquicia y Moat (informe A)
-       - 35% Dirección y Asignación de Capital (informe B)
+       - 40% Calidad de Franquicia y Moat (informe A)
+       - 30% Dirección y Asignación de Capital (informe B)
        - 30% Auditoría Financiera Forense Histórica (informe C)
        - Sopesa también las Normas de Calidad (informe D) para restar puntos si incumple reglas inquebrantables.
-    4. Si existe el stress-test del abogado del diablo (informe E), tenlo en cuenta: cada amenaza de probabilidad ALTA debe quedar rebatida con datos o restar puntos en el pilar que ataca. No lo ignores ni lo copies; júzgalo.
+    4. Si existe el stress-test del abogado del diablo (informe E), tenlo en cuenta: cada amenaza de probabilidad ALTA debe quedar rebatida con datos o restar puntos en el pilar que ataca. Si el informe de ese pilar ya la puntuó (p. ej. el Test Nokia/Kodak de A para la disrupción), no restes otra vez; resta solo lo que ese informe no recogió. No lo ignores ni lo copies; júzgalo.
     5. Escribe la tesis cualitativa definitiva e indica el veredicto de Fase 1: [APTO PARA VALORACIÓN / DESCARTE DIRECTO].
     6. Para finalizar el informe, utiliza la herramienta `get_company_events` con el ticker {ticker} para obtener el calendario de próximos eventos y añádelo en la sección correspondiente.
 
@@ -370,12 +375,12 @@ investment_director_task:
 
     ## 2. EVALUACIÓN DE RIESGO ESTRUCTURAL Y VETOS
     **Banderas Rojas Críticas y Avisos de Rechazo:**
-    > [Resume las peores banderas rojas encontradas por los analistas. Si hay alguna nota <= 4 o si algún informe contiene un "🛑 AVISO DE RECHAZO", indícalo claramente aquí y marca la empresa para descarte inmediato. Si todo está sano, indica "Ningún defecto estructural grave detectado".]
+    > [Resume las peores banderas rojas encontradas por los analistas. Si hay alguna nota <= 4 o si algún informe contiene un "🛑 AVISO DE RECHAZO", indícalo claramente aquí y di si lleva al descarte según el Paso 1 (estructural: descarte; puntual y resuelto: resta en su pilar). Si todo está sano, indica "Ningún defecto estructural grave detectado".]
     **Amenazas del Abogado del Diablo:** [Solo si existe el informe E: para cada amenaza Media/Alta, si queda rebatida (y con qué dato) o si resta puntos y a qué pilar. Si no existe, omite esta línea.]
 
     ## 3. MATRIZ MULTIFACTORIAL Y CALIDAD GLOBAL
     - **Nota de Calidad Global (Score):** X.X / 10
-    - **Arquetipo de Inversión:** [Ej: 💎 COMPOUNDER / 🧠 COMPOUNDER "OUTSIDER" / 🏰 CASTILLO DORMIDO / etc.]
+    - **Arquetipo de Inversión:** [Elige SIEMPRE el más cercano de estas cuatro ideas y escríbelo tal cual: 💎 COMPOUNDER (reinvierte y crece) / 🏰 MADURA (buen negocio que crece poco y reparte caja) / 🛠️ GESTIÓN POR MEJORAR (negocio bueno, pero la dirección o la asignación de capital frenan) / ⚠️ RIESGO DE VALOR (puede destruir capital: trampa de valor, reestructuración incierta). Los matices van en la justificación, no en la etiqueta]
     - **Justificación del Arquetipo:** [Explica brevemente por qué encaja en este perfil según el cruce específico de sus 3 notas].
 
     ---
@@ -510,6 +515,7 @@ valuation_agent_task:
     ### ⚖️ ESCENARIO BASE (Consenso / Realista)
     - *Crecimiento:* X% | *Múltiplo de Salida:* Xx
     - *TIR Calculada:* X%
+    - *¿Cabe en su mercado?:* [Cuota implícita en el año 5 y si es creíble]
     
     **Proyección Año a Año (Escenario Base):**
     | Año | Crecimiento | Valor Total | Valor por Acción | Dividendo Acum. |
@@ -544,7 +550,7 @@ rules_pilar1_task:
     MÉTRICAS DEL PILAR (calculadas en Python):
     {pillar_metrics}
 
-    CONTEXTO DE AUDITORÍA (síntesis forense, las cuentas que necesita este pilar y ratios forenses):
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
     {audit_context}
 
     ════════════════════════════════════════════
@@ -570,13 +576,14 @@ rules_pilar1_task:
 rules_pilar2_task:
   description: |
     Hoy es {current_date}. Como Auditor de Normas de Calidad, evalúa el **Pilar 2: Crecimiento de Ventas, FCF Total y BPA** de {target_name}.
+    Aplica SOLO la parte A de la norma (trayectoria). La pista (parte B) la evalúa otro analista: no la estimes ni busques el tamaño del mercado. En <score> va tu nota de la trayectoria.
 
     {rules_pillar_method}
 
     MÉTRICAS DEL PILAR (calculadas en Python):
     {pillar_metrics}
 
-    CONTEXTO DE AUDITORÍA (síntesis forense, las cuentas que necesita este pilar y ratios forenses):
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
     {audit_context}
 
     ════════════════════════════════════════════
@@ -591,11 +598,50 @@ rules_pilar2_task:
     > Evaluación del Pilar 2 a fecha {current_date}
 
     ## INFORME DE AUDITORÍA: Pilar 2: Crecimiento de Ventas, FCF Total y BPA
-    * **Puntuación del Pilar:** X.X / 2.0 Puntos
+    * **Puntuación de la trayectoria:** X.X / 2.0 Puntos
     * **Estado:** [Aprobado / Suspenso / Excelente]
 
     ### Desarrollo Analítico:
     - Cálculos y tabla de métricas (Ingresos, FCF Total y BPA CAGR a 3, 5 y 10 años, evolución de acciones en circulación, crecimiento orgánico, impacto de M&A y análisis de dilución).
+    - Cambio de perímetro, aceleración o bache, si los hay, con la regla aplicada.
+
+    SITUACIÓN ESPECIAL: solo si la norma la pide, añade dentro de <resumen>, tras <score>, una línea así:
+    <situacion tipo="bache|perimetro|reestructuracion|cambio_modelo|aceleracion" revisar="AAAA-MM">Causa en una línea, con su cifra</situacion>
+    («revisar»: el mes en que deberían verse confirmados el bache o el cambio, normalmente tras los próximos resultados anuales). Si no hay situación especial, no la pongas.
+
+rules_pilar2_pista_task:
+  description: |
+    Hoy es {current_date}. Como Auditor de Normas de Calidad, evalúa la **pista de crecimiento** del **Pilar 2: Crecimiento de Ventas, FCF Total y BPA** de {target_name}.
+    Aplica SOLO la parte B de la norma (pista). La trayectoria (parte A) la puntúa otro analista y no recibes su nota. Tú no puntúas: pones el tope.
+    En <score> pon el TOPE con el formato X.X/2.0 (2.0 si no hay tope). Puedes hacer hasta 3 búsquedas en internet.
+    Para ti, los puntos 2, 5 y 7 del método se leen como tope: sin dato fiable del mercado no hay tope (2.0/2.0), nunca 1.0 por falta de datos.
+    Dentro de <resumen>, tras <score>, añade también <pista>larga|media|corta</pista> y <crecimiento>X-Y %</crecimiento> (crecimiento sostenible por acción a 5 años, al año).
+
+    {rules_pillar_method}
+
+    MÉTRICAS DEL PILAR (calculadas en Python):
+    {pillar_metrics}
+
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
+    {audit_context}
+
+    ════════════════════════════════════════════
+    NORMA DEL USUARIO PARA ESTE PILAR (MANDA)
+    ════════════════════════════════════════════
+    {custom_evaluation_rules}
+
+    {methodology}
+
+  expected_output: |
+    ## PISTA DE CRECIMIENTO (Pilar 2)
+    * **Pista:** [Larga / Media / Corta] (≈ N años)
+    * **Tope:** X.X / 2.0 [o «sin tope»]
+    * **Crecimiento sostenible por acción a 5 años:** X-Y % al año
+
+    ### Desarrollo:
+    - Mercado servible (rango, año y fuente) y su crecimiento; cuota y penetración.
+    - Crecimiento que viene frente al consenso.
+    - Expansión del techo: lo que ya factura (cuánto) y las opciones aún sin ventas.
 
 rules_pilar3_task:
   description: |
@@ -606,7 +652,7 @@ rules_pilar3_task:
     MÉTRICAS DEL PILAR (calculadas en Python):
     {pillar_metrics}
 
-    CONTEXTO DE AUDITORÍA (síntesis forense, las cuentas que necesita este pilar y ratios forenses):
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
     {audit_context}
 
     ════════════════════════════════════════════
@@ -636,7 +682,7 @@ rules_pilar4_task:
     MÉTRICAS DEL PILAR (calculadas en Python):
     {pillar_metrics}
 
-    CONTEXTO DE AUDITORÍA (síntesis forense, las cuentas que necesita este pilar y ratios forenses):
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
     {audit_context}
 
     ════════════════════════════════════════════
@@ -666,7 +712,7 @@ rules_pilar5_task:
     MÉTRICAS DEL PILAR (calculadas en Python):
     {pillar_metrics}
 
-    CONTEXTO DE AUDITORÍA (síntesis forense, las cuentas que necesita este pilar y ratios forenses):
+    CUENTAS DEL PILAR (hechos de las cuentas, las cuentas que necesita este pilar y ratios forenses; sin opiniones de otros informes):
     {audit_context}
 
     ════════════════════════════════════════════
@@ -896,11 +942,6 @@ thesis_destroyer_task:
        - En <score> debes indicar la puntuación de inmunidad del negocio a la destrucción (0.0 a 10.0, donde 10.0 significa un negocio prácticamente indestructible con bajísima probabilidad de amenazas reales, y 0.0 significa un negocio altamente vulnerable).
        - En <pros> debes listar en elementos <item> los factores de inmunidad o mitigación más fuertes del negocio.
        - En <cons> debes listar en elementos <item> los riesgos destructivos más probables o peligrosos.
-
-    ════════════════════════════════════════════
-    NORMAS DE CALIDAD DEL USUARIO
-    ════════════════════════════════════════════
-    {custom_evaluation_rules}
 
     {methodology}
 

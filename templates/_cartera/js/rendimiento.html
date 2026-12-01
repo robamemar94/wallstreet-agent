@@ -499,35 +499,93 @@
             if (perfChartInit) renderPerfChart();
         };
 
-        // Gráfico de Dividendos
-        const divDataRaw = {{ div_data | tojson | safe }};
-        const divTraces = [];
-        const years = divDataRaw.years;
-        const tickers = divDataRaw.tickers;
-
-        tickers.forEach(ticker => {
-            const yValues = years.map(year => {
-                return (divDataRaw.data[year] && divDataRaw.data[year][ticker]) ? divDataRaw.data[year][ticker] : 0;
-            });
-            
-            // Solo añadir traza si hay dividendos para este ticker en algún año
-            if (yValues.some(val => val > 0)) {
-                divTraces.push({
-                    x: years,
-                    y: yValues,
-                    name: ticker,
-                    type: 'bar'
-                });
+        // Dividendos cobrados: periodo (12 m, un año natural o todo) y, al pulsar una barra, un mes
+        const divPaid = {{ div_paid | tojson | safe }};
+        const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        const divYears = [...new Set(divPaid.map(x => x.d.slice(0, 4)))].sort().reverse();
+        let divPeriod = urlState.get('divp'), divMonth = null, divTicker = null;
+        if (divPeriod !== 'todo' && !divYears.includes(divPeriod)) divPeriod = '12m';
+        let divLastMonthly = divPeriod === 'todo' ? '12m' : divPeriod;
+        const divInPeriod = () => {
+            const now = new Date(), pad = n => String(n).padStart(2, '0');
+            if (divPeriod === 'todo') return divPaid;
+            if (divPeriod === '12m') {
+                const from = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+                const k = `${from.getFullYear()}-${pad(from.getMonth() + 1)}`;
+                return divPaid.filter(x => x.d.slice(0, 7) >= k);
             }
-        });
-
+            return divPaid.filter(x => x.d.startsWith(divPeriod));
+        };
+        function renderDivPaid() {
+            const rows = divInPeriod(), now = new Date(), pad = n => String(n).padStart(2, '0');
+            const box = document.getElementById('divPeriods'), todo = divPeriod === 'todo';
+            box.style.display = todo ? 'none' : '';
+            box.innerHTML = [['12m', '12 m'], ...divYears.map(y => [y, y])].map(([k, l]) =>
+                `<button type="button" class="btn btn-outline-secondary ${k === divPeriod ? 'active' : ''}" data-divp="${k}">${l}</button>`).join('');
+            box.querySelectorAll('button').forEach(b => b.onclick = () => { divPeriod = divLastMonthly = b.dataset.divp; divMonth = null; urlState.set({ divp: divPeriod === '12m' ? '' : divPeriod }); renderDivPaid(); });
+            document.querySelectorAll('#divMode button').forEach(b => {
+                b.classList.toggle('active', (b.dataset.divmode === 'anio') === todo);
+                b.onclick = () => { divPeriod = b.dataset.divmode === 'anio' ? 'todo' : divLastMonthly; divMonth = null; urlState.set({ divp: divPeriod === '12m' ? '' : divPeriod }); renderDivPaid(); };
+            });
+            // barras apiladas por empresa: meses (12 m o un año natural) o, en «Por año», todos los años
+            let keys, labels;
+            if (todo) { keys = [...divYears].reverse(); labels = keys; }
+            else if (divPeriod === '12m') {
+                keys = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; });
+                labels = keys.map(k => `${MESES[+k.slice(5) - 1]} ${k.slice(2, 4)}`);
+            } else {
+                keys = Array.from({ length: 12 }, (_, i) => `${divPeriod}-${pad(i + 1)}`);
+                labels = keys.map(k => MESES[+k.slice(5) - 1]);
+            }
+            const cut = todo ? 4 : 7, byTk = {};
+            rows.forEach(x => { (byTk[x.t] = byTk[x.t] || {})[x.d.slice(0, cut)] = ((byTk[x.t] || {})[x.d.slice(0, cut)] || 0) + x.e; });
+            const tks = Object.keys(byTk).sort((a, b) => Object.values(byTk[b]).reduce((s, v) => s + v, 0) - Object.values(byTk[a]).reduce((s, v) => s + v, 0));
+            const traces = tks.map(t => ({ x: labels, y: keys.map(k => byTk[t][k] || 0), name: cleanTk(t), meta: t, type: 'bar', customdata: keys,
+                marker: { opacity: divTicker && divTicker !== t ? 0.18 : 1 },
+                hovertemplate: `<b>%{x}</b> · ${cleanTk(t)}<br>%{y:,.2f} €<extra></extra>` }));
+            const el = document.getElementById('div-chart');
+            if (!traces.length) el.innerHTML = '<div class="text-center text-muted py-5 small">Sin cobros en este periodo</div>';
+            else {
+                Plotly.react(el, traces, { ...layoutDiv, xaxis: { type: 'category', tickfont: { color: textColor }, fixedrange: true }, yaxis: { ...layoutDiv.yaxis, fixedrange: true }, legend: { orientation: 'h', y: -0.15, font: { color: textColor } } }, { responsive: true, displayModeBar: false });
+                if (!el.__divClick) {
+                    el.__divClick = true;
+                    // la leyenda no oculta barras: marca una empresa (el resto se apaga y la lista se filtra a ella)
+                    el.on('plotly_legendclick', ev => { const t = ev.data[ev.curveNumber].meta; divTicker = divTicker === t ? null : t; renderDivPaid(); return false; });
+                    el.on('plotly_legenddoubleclick', () => false);
+                    el.on('plotly_click', ev => {
+                        const k = ev.points[0].customdata;
+                        if (divPeriod === 'todo') { divPeriod = divLastMonthly = k; divMonth = null; urlState.set({ divp: k }); }   // un año: pasa a verlo por meses
+                        else divMonth = divMonth === k ? null : k;
+                        renderDivPaid();
+                    });
+                }
+            }
+            // lista y cifras del periodo (o del mes elegido)
+            if (divTicker && !rows.some(x => x.t === divTicker)) divTicker = null;
+            const list = rows.filter(x => (!divMonth || x.d.startsWith(divMonth)) && (!divTicker || x.t === divTicker));
+            const tot = list.reduce((s, x) => s + x.e, 0);
+            const name = divPeriod === 'todo' ? 'Todo' : divPeriod === '12m' ? 'Últimos 12 meses' : divPeriod;
+            const chip = (txt, js) => `<span class="badge bg-secondary bg-opacity-25 text-body fw-normal ms-1">${txt} <i class="bi bi-x ms-1" style="cursor:pointer" onclick="${js}"></i></span>`;
+            document.getElementById('divPaidTitle').innerHTML = name
+                + (divMonth ? chip(`${MESES[+divMonth.slice(5) - 1]} ${divMonth.slice(2, 4)}`, 'divMonth=null;renderDivPaid()') : '')
+                + (divTicker ? chip(cleanTk(divTicker), 'divTicker=null;renderDivPaid()') : '');
+            document.getElementById('divPaidHint').innerHTML = `<span class="text-success fw-semibold num-font">${fmtNum(tot, 2)} €</span> · ${list.length} cobros`;
+                        const sum = {}; rows.forEach(x => sum[x.t] = (sum[x.t] || 0) + x.e);
+            document.getElementById('divPaidTop').innerHTML = Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 5)
+                .map(([t, v]) => `<span class="fw-semibold">${cleanTk(t)}</span> ${fmtNum(v, 0)} €`).join(' · ');
+            document.getElementById('latestCount').textContent = list.length;
+            document.getElementById('latestBody').innerHTML = list.length ? list.map(x => `<tr class="div-latest-row">
+                <td class="ps-3 fw-bold">${cleanTk(x.t)}</td><td class="num-font">${x.d.slice(8, 10)}/${x.d.slice(5, 7)}/${x.d.slice(0, 4)}</td>
+                <td class="text-end num-font text-muted">${fmtNum(x.ps, 4)} ${x.c}</td>
+                <td class="text-end pe-3 fw-bold text-success num-font">+${fmtNum(x.e, 2)} €</td></tr>`).join('')
+                : '<tr><td colspan="4" class="text-center text-muted py-4 small">Sin cobros en este periodo</td></tr>';
+            divPagState.latest = 1;
+            divPage('latest', 0);
+        }
         const layoutDiv = {
             barmode: 'stack',
-            // años como categorías: sin 2.022,5 entre barras; sin título de eje (se montaba sobre la leyenda)
-            xaxis: { type: 'category', tickfont: { color: textColor } },
-            yaxis: { title: { text: 'Dividendos (€)', font: { color: textColor } }, tickfont: { color: textColor }, gridcolor: gridColor, separatethousands: true },
-            margin: { t: 10, b: 40, l: 60, r: 10 },
-            legend: { orientation: 'h', y: -0.2, font: { color: textColor } },
+            yaxis: { title: { text: '€', font: { color: textColor } }, tickfont: { color: textColor }, gridcolor: gridColor, separatethousands: true },
+            margin: { t: 10, b: 50, l: 60, r: 10 },
             separators: ',.', hoverlabel: plotHover(), paper_bgcolor: 'rgba(0,0,0,0)',
             plot_bgcolor: 'rgba(0,0,0,0)'
         };
@@ -617,12 +675,7 @@
                 if (!divChartInit) {
                     divChartInit = true;
                     renderDivForecast();
-                    if (divTraces.length > 0) {
-                        Plotly.newPlot('div-chart', divTraces, layoutDiv, { responsive: true, displayModeBar: false });
-                    } else {
-                        document.getElementById('div-chart').innerHTML =
-                            '<div class="text-center text-muted py-5 small">Sin datos de dividendos</div>';
-                    }
+                    renderDivPaid();
                 } else {
                     Plotly.Plots.resize('div-chart');
                     Plotly.Plots.resize('div-forecast-chart');

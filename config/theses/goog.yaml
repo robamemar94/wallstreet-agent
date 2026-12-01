@@ -96,7 +96,7 @@ exit:
   fair_multiple: 22
   trim1_multiple: 27
   trim2_multiple: 32
-  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~21x, máximo ~25x. Crecimiento ~15 % con riesgo en Search: justo apenas sobre la mediana; recortar por encima de su máximo.'
+  rationale: 'PER 12 m sin plusvalías. Historia sin 2020-21: pánico 15-16 (2022, abr. 2025), normal 18-25 (mediana ~21), techo ~25-26. Justo 22x, apenas sobre la mediana: crece ~15 % con riesgo en Búsqueda y capex de IA. Recortar 27x, sobre su máximo normal («cara» de la tesis); Salir 32x, «muy cara».'
 
 pillars:
   - key: search

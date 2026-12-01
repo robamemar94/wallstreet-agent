@@ -54,6 +54,7 @@ master_questions:
   - "¿Cambia la cuota frente a AMD y los ASICs (TPU, Trainium, MTIA, chips propios de OpenAI)? Contexto: cifras sectoriales de cuota de aceleradores y de ASICs."
   - "¿Mantiene Rubin ventaja de coste por token frente a TPU/Trainium en benchmarks independientes (MLPerf)?"
   - "¿Crecen las garantías, participaciones y compromisos con clientes (NeoClouds) más que el FCF? (financiación circular)"
+  - "¿Mantiene NVIDIA la ejecución y el talento sin Jensen Huang (nuevo CEO, salidas de directivos clave, calendario de Rubin Ultra y Feynman, conclusiones de la investigación)?"
 valuation:
   target_year: 2036
   question: "Base: H1 FY27 FCF ~$69,9B anualizado ≈ $139,8B; ~24,34B acciones → FCF/share ≈ $5,74. A ~$225, ≈39x FCF."
@@ -89,10 +90,12 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 28
-  trim1_multiple: 45
-  trim2_multiple: 55
-  rationale: 'PER 12 m. Historia: mediana ~35x, rango ~25-60x; cíclica y con beneficio de posible pico. Justo por debajo de su mediana por el riesgo de ciclo; cortes altos y separados por su volatilidad.'
+  trim2_multiple: 30
+  trim1_multiple: 25
+  fair_multiple: 18
+  # 10/11/2026: sin múltiplos fijos. Cíclica: el BPA a 12 meses está en pico y un múltiplo fijo sobre él no avisa a
+  # tiempo (hoy ~12x). Justo = el precio que da un 10 % con la valoración base; cortes de serie 1,5× / 2,0×.
+  rationale: 'PER 12 m de los analistas (no el real: va un año por detrás de un BPA que crece ~90 % y con múltiplo bajo castigaría dos veces). Justo 18x ≈ 23x el BPA de mitad de ciclo (~11), bajo TSMC/Broadcom por ciclo y chips propios de clientes. Recortar 25x (con la valoración rinde ~0 %), Salir 30x (~−4 %). Si los analistas recortan ≥10 % en 90 días, el plan se pausa: aviso de giro del ciclo.'
 
 pillars:
   - key: data_center

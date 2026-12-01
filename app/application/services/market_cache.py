@@ -3,6 +3,7 @@
 Sobrevive a los reinicios de la app, así la primera carga de Mercado no espera a yfinance.
 Cada dato caduca a las `ttl` horas: el BPA/FCF de partida se renueva al menos una vez al día.
 """
+import atexit
 import json
 import os
 import threading
@@ -27,12 +28,42 @@ def _ensure_loaded() -> None:
     _loaded = True
 
 
-def _save() -> None:
+def _write() -> None:
+    """Escribe el fichero entero (~30 MB, ~0,6 s con el GIL tomado). Llamar con _lock."""
     os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    tmp = CACHE_FILE + ".tmp"
+    tmp = f"{CACHE_FILE}.{os.getpid()}.tmp"   # uno por proceso: la app y los scripts no se pisan el temporal
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(json.dumps(_data, ensure_ascii=False))   # de una vez: json.dump escribe a trozos y es ~4× más lento
     os.replace(tmp, CACHE_FILE)
+
+
+# Guardado diferido: al arrancar, el precalentador pide cientos de datos y reescribir el fichero en cada uno dejaba la app
+# sin responder varios minutos (01/12/2026). Se marca como pendiente y se escribe como mucho cada SAVE_DELAY_S, y al salir.
+SAVE_DELAY_S = 30
+_dirty = False
+_timer = None
+
+
+def flush() -> None:
+    global _dirty, _timer
+    with _lock:
+        _timer = None
+        if _dirty:
+            _dirty = False
+            _write()
+
+
+def _save() -> None:
+    """Llamar con _lock: programa la escritura (no escribe ya)."""
+    global _dirty, _timer
+    _dirty = True
+    if _timer is None:
+        _timer = threading.Timer(SAVE_DELAY_S, flush)
+        _timer.daemon = True
+        _timer.start()
+
+
+atexit.register(flush)
 
 
 NONE_RETRY_HOURS = 1   # un None (Yahoo falló o no tiene el dato) se vuelve a pedir antes que un valor bueno
@@ -86,7 +117,7 @@ def save_snapshot(obj: Any) -> None:
     """Última foto de precios (para mostrar algo al instante tras un reinicio mientras se actualiza)."""
     with _lock:
         os.makedirs(os.path.dirname(SNAPSHOT_FILE), exist_ok=True)
-        tmp = SNAPSHOT_FILE + ".tmp"
+        tmp = f"{SNAPSHOT_FILE}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False)
         os.replace(tmp, SNAPSHOT_FILE)

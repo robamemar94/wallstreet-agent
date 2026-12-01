@@ -621,31 +621,18 @@ class ExitApply(BaseModel):
 
 @router.post("/theses/{thesis_id}/exit/apply")
 def apply_exit_plan(thesis_id: int, payload: ExitApply, repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository)):
-    """Aplica los múltiplos del plan de salida que propone la revisión de resultados: al YAML (bloque `exit:`), reimporta y
-    lo anota en el timeline con el antes, el después y el motivo."""
+    """Aplica los múltiplos del plan de salida que propone la revisión de resultados: al YAML (bloque `exit:`) y a la
+    empresa (misma configuración que la ficha), reimporta y lo anota en el timeline con el antes, el después y el motivo."""
     from app.application.services import exit_plan_service
     thesis = _get_or_404(repo, thesis_id)
     spec_path = thesis["extra"].get("spec_path")
     if not spec_path or not os.path.exists(spec_path):
         raise HTTPException(status_code=400, detail="No se encuentra el YAML de la tesis; reimpórtala primero")
     values = payload.model_dump(include=set(exit_plan_service.EXIT_FIELDS))
-    if not 0 < values["fair_multiple"] < values["trim1_multiple"] < values["trim2_multiple"]:
-        raise HTTPException(status_code=400, detail="Los múltiplos deben ir de menor a mayor: justo, recorte 1, recorte 2")
-    old = thesis["extra"].get("exit") or {}
-    with open(spec_path, encoding="utf-8") as f:
-        text = f.read()
     try:
-        new = exit_plan_service.set_yaml_exit(text, values, payload.rationale)
+        exit_plan_service.save_cfg(repo.db, thesis["ticker"], values, payload.rationale, payload.reason, payload.period)
     except (ValueError, AssertionError) as e:
         raise HTTPException(status_code=400, detail=str(e))
-    with open(spec_path, "w", encoding="utf-8") as f:
-        f.write(new)
-    repo.import_spec(load_thesis_yaml(spec_path))
-    was = " · ".join(f"{old.get(k, '-')}x" for k in exit_plan_service.EXIT_FIELDS)
-    now = " · ".join(f"{values[k]:g}x" for k in exit_plan_service.EXIT_FIELDS)
-    body = f"Justo · recortar ⅓ · salir: {was} → {now}" + (f"\nMotivo: {payload.reason}" if payload.reason else "")
-    repo.add_event(thesis_id, date.today().isoformat(), "thesis",
-                   f"Plan de salida ajustado{' · ' + payload.period if payload.period else ''}", body, "neutral")
     return {"status": "success"}
 
 

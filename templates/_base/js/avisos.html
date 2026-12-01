@@ -160,7 +160,7 @@
                 <div class="notif-item ${i.read ? 'read' : 'unread'} ${i.portfolio ? 'held' : ''}" data-key="${notifEsc(i.key)}">
                     <i class="bi ${NOTIF_ICON[i.group]} notif-icon text-muted"></i>
                     <div class="flex-grow-1">
-                        <div><a href="${notifEsc(i.href)}" class="text-decoration-none fw-bold" data-notif-open>${notifEsc(i.ticker || '')}</a>
+                        <div><a href="${notifEsc(i.href)}" class="text-decoration-none fw-bold" data-notif-open>${notifEsc(i.name || i.ticker || '')}</a>${i.name && i.ticker ? `<span class="notif-kind ms-1">${notifEsc(i.ticker.includes('.') ? i.ticker.slice(0, i.ticker.lastIndexOf('.')) : i.ticker)}</span>` : ''}
                             <span class="notif-kind ms-1">${notifEsc(i.kind)}</span>${i.portfolio ? '<span class="notif-kind notif-held ms-1" title="La tienes en cartera: cuenta en el globo">cartera</span>' : ''}</div>
                         <div>${i.href ? `<a href="${notifEsc(i.href)}" class="text-reset text-decoration-none" data-notif-open>${notifEsc(i.text)}</a>` : notifEsc(i.text)}${i.url ? ` <a href="${notifEsc(i.url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>` : ''}</div>
                         <div class="notif-meta">${notifWhen(i.date)}</div>

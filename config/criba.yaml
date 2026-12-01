@@ -1,0 +1,33 @@
+# Criba de calidad (criba_service): umbrales sobre las notas ya guardadas. Sin IA.
+# Las notas de los informes van de 0 a 10; las de los pilares, de 0 a 2.
+
+# Líneas rojas: con una basta.
+rojas:
+  veredicto_min: 6.5        # nota del Veredicto
+  normas_min: 6.5           # suma de los 5 pilares (solo si están los cinco)
+  crecimiento_min: 1.5      # Pilar 2 (trayectoria con el tope de la pista): crecer poco no lo compensa ningún foso
+
+# «Sin destacar»: pasa los filtros, pero el Veredicto y las Normas dicen «aceptable, sin más» a la vez. Aviso suave
+# («a revisar»), no descarte: con 15 plazas, una empresa del montón ocupa el sitio de una mejor.
+justito:
+  veredicto: 7.5
+  normas: 7.5
+
+# Qué cuenta como «flojo» en cada tema (se juntan en las combinaciones).
+flojo:
+  foso:       {franquicia: 7.0, pilar1: 1.4}
+  roic:       {pilar3: 1.2}
+  direccion:  {direccion: 6.5, pilar5: 1.2}
+  deuda:      {pilar4: 1.0}
+  cuentas:    {auditoria: 7.5}
+  riesgo:     {abogado: 6.5}
+
+# Compensación: un ROIC bajo no cuenta si la asignación de capital (Pilar 5) es buena (compradoras en serie).
+roic_compensado_por_pilar5: 1.5
+
+# Foso en construcción: foso aún flojo, pero crece mucho y se ensancha. Las combinaciones de foso (con riesgo o con ROIC)
+# no descartan; en cuanto la tendencia deje de ser «ensanchándose», se juzga como cualquier otra.
+construccion:
+  crecimiento_min: 1.7      # Pilar 2
+  tendencia: ensanchándose
+  pista_excluida: corta

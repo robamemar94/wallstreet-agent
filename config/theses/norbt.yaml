@@ -98,6 +98,12 @@ events:
     title: "Tesis definitiva · INTACT — WATCH (en seguimiento, sin posición)"
     body: "Emerging Compounder: calidad ~8,3/10, convicción ~7,8/10. Precio de referencia ~158 NOK (~22x FCF). En vigilancia: Oceans débil en H1 2026, Innomar sin demostrar, Water Linked recién comprada, cross-selling sin cuantificar, concentración de PIR y Connectivity, I+D capitalizada y valoración exigente. Próximo resultado: Q3 2026, 12/11/2026."
 
+exit:
+  fair_multiple: 20.2
+  trim1_multiple: 26.9
+  trim2_multiple: 31.4
+  rationale: 'Sobre el BPA real de 12 meses (7,46; se actualiza con cada trimestre, sin depender de los analistas, que fallan por arriba). Justo 20,2x (≈ 150 NOK; 18x sobre el BPA real a un año): entre su historia limpia (~15x) y el negocio (~24x). Recortar ⅓ 26,9x (≈ 200 NOK; rinde ~6,5 %) y Salir 31,4x (≈ 234 NOK; rinde ~3 %): adelantados porque el margen parece un pico de ciclo (PIR y defensa).'
+
 pillars:
   - key: growth
     name: Crecimiento

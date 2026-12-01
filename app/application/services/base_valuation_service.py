@@ -19,6 +19,7 @@ El año en curso puede partir de los analistas (por defecto, solo BPA): su estim
 31/12 del año natural con g; o de la media entre analistas y TTM; o solo del TTM. Sin estimaciones, con FCF o con
 la métrica fijada a mano, siempre del TTM.
 """
+import math
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -91,7 +92,12 @@ def year0_start(v: Dict[str, Any], metric0: float, year0: int, ttm_end: Optional
                 estimates: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Valor del año en curso sin corrección manual: {value, source, ttm, analysts}. ttm = el TTM llevado al 31/12."""
     ttm = metric0 * (1 + v["growth"]) ** ttm_offset(ttm_end, year0)
-    est = calendar_estimates(estimates, v["growth"]).get(year0) if v.get("metric", "eps") == "eps" else None
+    cal = calendar_estimates(estimates, v["growth"]) if v.get("metric", "eps") == "eps" else {}
+    est = cal.get(year0)
+    if not est and cal.get(year0 + 1):   # ejercicio que cierra entre jul y dic ya cerrado (TDG en nov.): el siguiente, hacia atrás
+        est = cal[year0 + 1] / (1 + v["growth"])
+    if est and ttm > 0 and not 1 / UNIT_RATIO <= est / ttm <= UNIT_RATIO:
+        est = None   # otra escala (p. ej. por acción ordinaria frente a ADR): manda el BPA real
     source = v.get("year0_source") if v.get("year0_source") in YEAR0_SOURCES else "analysts"
     if not est or source == "ttm":
         return {"value": ttm, "source": "ttm", "ttm": ttm, "analysts": est}
@@ -191,8 +197,11 @@ def normalize(data: Dict[str, Any], is_manual: bool = True) -> Dict[str, Any]:
     return {"metric": metric, "metric_value": f("metric_value", None),   # None → TTM automático
             "growth": f("growth"), "exit_multiple": f("exit_multiple"), "dps": f("dps"),
             "div_growth": f("div_growth"), "years": DEFAULT_YEARS,
+            "buy_multiple": f("buy_multiple", None),   # marcador propio en la escalera; no cambia precio de compra ni avisos
             "anchor": _anchor(data.get("anchor"), metric),
             "year0_source": data.get("year0_source") if data.get("year0_source") in YEAR0_SOURCES else "analysts",
+            # BPA de los analistas frente al contable al valorar (%): si se mueve, los múltiplos cambian de escala
+            "basis_gap_pct": f("basis_gap_pct", None),
             "rationale": data.get("rationale") or "", "is_manual": is_manual,
             "last_updated": datetime.now().strftime("%Y-%m-%d")}
 
@@ -222,17 +231,24 @@ def _market_info(ticker: str) -> Dict[str, Any]:
             info = yf.Ticker(ticker).info or {}
             factor = quote_unit_factor(info.get("currency"))   # Londres: BPA y dividendo en libras, precio en peniques
             out = {k: float(info[k]) * factor if info.get(k) else None for k in ("trailingEps", "dividendRate")}
-            if not out["trailingEps"]:   # Yahoo no lo da en algunas (Corea): beneficio neto 12 meses / acciones, si van en la misma moneda
-                net, shares = info.get("netIncomeToCommon"), info.get("sharesOutstanding")
-                same_ccy = info.get("financialCurrency") in (None, info.get("currency"))
-                if net and shares and same_ccy:
-                    out["trailingEps"] = float(net) / float(shares) * factor
+            # Yahoo no lo da en algunas (Corea) o lo redondea a 2 decimales (XRF.AX: 0,07 por 0,0725): beneficio neto 12
+            # meses / acciones, si van en la misma moneda (redondeado, solo si da lo mismo)
+            net, shares = info.get("netIncomeToCommon"), info.get("sharesOutstanding")
+            same_ccy = info.get("financialCurrency") in (None, info.get("currency"))
+            calc = float(net) / float(shares) * factor if net and shares and same_ccy else None
+            eps = info.get("trailingEps")
+            if calc is not None and (not out["trailingEps"] or (abs(eps) < 1 and round(eps, 2) == eps
+                                                                and abs(calc - eps) <= 0.0051)):
+                out["trailingEps"] = calc
             mrq = info.get("mostRecentQuarter")
             out["ttm_end"] = datetime.fromtimestamp(mrq, timezone.utc).date().isoformat() if mrq else None
-            return out
+            # respuesta a medias de Yahoo (sin BPA ni trimestre: HARVIA.HE, 25/11/2026): como un fallo, para no dejar
+            # la empresa «sin valorar» 12 h; la caché sigue con lo último bueno y lo reintenta en 1 h
+            return out if out["trailingEps"] is not None or out["ttm_end"] else None
         except Exception:
-            return {"trailingEps": None, "dividendRate": None, "ttm_end": None}
-    return market_cache.cached("market_info_v4", ticker, download)   # v4: con el BPA calculado si Yahoo no lo da
+            return None
+    return (market_cache.cached("market_info_v5", ticker, download)   # v5: BPA calculado si Yahoo no lo da o lo redondea
+            or {"trailingEps": None, "dividendRate": None, "ttm_end": None})
 
 
 def ttm_end_date(ticker: str) -> Optional[date]:
@@ -240,6 +256,7 @@ def ttm_end_date(ticker: str) -> Optional[date]:
     return date.fromisoformat(end) if end else None
 
 
+UNIT_RATIO = 4.0   # estimación del año más de 4× por encima o por debajo del BPA real: otra escala (ADR: TSM), no se usa
 BASIS_GAP_PCT = 10.0   # a partir de esta diferencia entre el BPA del último año de los analistas y el contable se avisa
 
 
@@ -259,11 +276,27 @@ def analyst_eps_estimates(ticker: str) -> Optional[Dict[str, Any]]:
             next_fy = info.get("nextFiscalYearEnd")
             if est is None or est.empty or "0y" not in est.index or not next_fy:
                 return None
+            num = lambda x: float(x) if x is not None and x == x else None   # NaN → None
+            year_ago = num(est.loc["0y", "yearAgoEps"]) if "yearAgoEps" in est.columns else None
+            try:
+                gaap = num(stock.income_stmt.loc["Diluted EPS"].dropna().iloc[0])
+            except Exception:
+                gaap = None
             trade, fin = info.get("currency"), info.get("financialCurrency")
             major, factor = MINOR_UNITS.get(trade or "", (trade, 1.0))
+            gaap_factor = factor
             if fin and major and fin != major:   # Evolution estima en euros y cotiza en coronas
-                factor *= float(yf.Ticker(f"{fin}{major}=X").fast_info["last_price"])
-            num = lambda x: float(x) if x is not None and x == x else None   # NaN → None
+                fx = float(yf.Ticker(f"{fin}{major}=X").fast_info["last_price"])
+                gaap_factor *= fx
+                # Un ADR (TSM: cuentas en TWD, cotiza en USD) ya estima en la moneda de cotización: el BPA del año
+                # pasado de los analistas está a la escala del cambio frente al contable, no a la par. Solo se mira
+                # con monedas a escalas muy distintas: con un cambio parecido (CSU.TO, USD/CAD 1,42) el BPA ajustado
+                # (3,3× el contable) se confunde con el cambio, y Yahoo estima en la moneda de las cuentas.
+                in_quote = (year_ago and gaap and gaap > 0 and fx > 0
+                            and not 1 / UNIT_RATIO <= fx <= UNIT_RATIO
+                            and abs(math.log(year_ago / gaap / fx)) < abs(math.log(year_ago / gaap)))
+                if not in_quote:
+                    factor *= fx
             fy0 = datetime.fromtimestamp(next_fy, timezone.utc).date()
             rows = []
             fy1 = fy0.replace(year=fy0.year + 1, day=28) if (fy0.month, fy0.day) == (2, 29) else fy0.replace(year=fy0.year + 1)
@@ -274,18 +307,63 @@ def analyst_eps_estimates(ticker: str) -> Optional[Dict[str, Any]]:
                                  "analysts": int(num(est.loc[key, "numberOfAnalysts"]) or 0)})
             if not rows:
                 return None
-            year_ago = num(est.loc["0y", "yearAgoEps"]) if "yearAgoEps" in est.columns else None
-            try:
-                gaap = num(stock.income_stmt.loc["Diluted EPS"].dropna().iloc[0])
-            except Exception:
-                gaap = None
-            gap = round(100 * (year_ago / gaap - 1), 1) if year_ago and gaap and gaap > 0 else None
+            gap = (round(100 * (year_ago * factor / (gaap * gaap_factor) - 1), 1)
+                   if year_ago and gaap and gaap > 0 else None)
             return {"estimates": rows, "basis_gap_pct": gap,
                     "year_ago": round(year_ago * factor, 4) if year_ago else None,
-                    "gaap_last_fy": round(gaap * factor, 4) if gaap else None}
+                    "gaap_last_fy": round(gaap * gaap_factor, 4) if gaap else None}
         except Exception:
             return None
-    return market_cache.cached("eps_estimates_v1", ticker, download)
+    return market_cache.cached("eps_estimates_v3", ticker, download)   # v3: con monedas parecidas, siempre en la de las cuentas (CSU.TO)
+
+
+BASIS_DRIFT_PCT = 10.0   # la proporción analistas/contable cambia esto o más desde que se valoró → revisar los múltiplos (como mucho una vez al año: es la del último ejercicio cerrado)
+
+
+def basis_gap_now(ticker: str) -> Optional[float]:
+    """Diferencia (%) entre el BPA del último año de los analistas y el contable; se guarda al valorar o revisar."""
+    return (analyst_eps_estimates(ticker) or {}).get("basis_gap_pct")
+
+
+def basis_drift(v: Optional[Dict[str, Any]], est: Optional[Dict[str, Any]], plan_ttm: bool = False) -> Optional[Dict[str, Any]]:
+    """Valoración hecha con BPA ajustado (≥ BASIS_GAP_PCT frente al contable) cuya proporción analistas/contable ha
+    cambiado ≥ BASIS_DRIFT_PCT (ISRG 1,135 → 1,25): los múltiplos, razonados en la escala de entonces, ya no equivalen
+    al mismo PER contable. Fuera: otra escala (ADR, unidades: más de UNIT_RATIO) y lo que no mide sobre los analistas
+    (valoración y plan sobre el BPA real)."""
+    if not v or v.get("legacy") or v.get("metric", "eps") != "eps":
+        return None
+    if v.get("year0_source") == "ttm" and plan_ttm:
+        return None
+    saved, now = v.get("basis_gap_pct"), (est or {}).get("basis_gap_pct")
+    if saved is None or now is None or abs(saved) < BASIS_GAP_PCT:
+        return None
+    r0, r1 = 1 + saved / 100, 1 + now / 100
+    if not all(1 / UNIT_RATIO <= r <= UNIT_RATIO for r in (r0, r1)) or abs(100 * (r1 / r0 - 1)) < BASIS_DRIFT_PCT:
+        return None
+    return {"saved": saved, "now": now}
+
+
+def basis_notices(db) -> List[Dict[str, Any]]:
+    """Aviso `basis_drift` por empresa con valoración en BPA ajustado cuya diferencia con el contable ha cambiado.
+    Sin descargas: solo las estimaciones ya en caché (la precarga las renueva). La clave lleva lo guardado: al volver a
+    guardar o revisar la valoración, se cierra."""
+    import json
+    from sqlalchemy import func
+    from app.infrastructure.db.models import DBAsset
+    from utils.number_format import es
+    d = DBAsset.data
+    rows = db.query(DBAsset.ticker, func.json_extract(d, "$." + ASSET_KEY), func.json_extract(d, "$.exit_plan_base")) \
+        .filter(func.json_extract(d, "$." + ASSET_KEY + ".basis_gap_pct").isnot(None)).all()
+    out = []
+    for ticker, raw, plan_base in rows:
+        v = json.loads(raw) if isinstance(raw, str) else raw
+        drift = basis_drift(v, market_cache.peek("eps_estimates_v2", ticker), plan_ttm=plan_base == "ttm")
+        if drift:
+            out.append({"key": f"valoracion|att|basis_drift|{ticker}|{drift['saved']}", "ticker": ticker, "kind": "basis_drift",
+                        "href": f"/ticker/{ticker}#valoracion",
+                        "text": f"BPA de los analistas {es(drift['now'], 0, sign=True)} % sobre el contable "
+                                f"({es(drift['saved'], 0, sign=True)} % al valorar): revisa los múltiplos"})
+    return out
 
 
 def fetch_ttm_eps(ticker: str) -> Optional[float]:

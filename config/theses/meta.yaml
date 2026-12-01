@@ -90,10 +90,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 22
-  trim1_multiple: 29
-  trim2_multiple: 35
-  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~23x, rango 12-29x: muy volátil. Crecimiento ~15 %: justo en la mediana; cortes separados por su volatilidad.'
+  fair_multiple: 20.5
+  trim1_multiple: 25
+  trim2_multiple: 30
+  rationale: 'PER 12 m, historia limpia sin 2020-21 ni años de múltiplo inflado (2023-24): pánico 8-15 (2022), bajo 17-19, normal 20-23, euforia 25-28. Justo 20,5x = mediana limpia (20,4x): crece igual o menos que antes, SBC en el 94 % del FCF y gobierno sin contrapeso. Recortar 25x, justo sobre el techo normal (23,3x), sin margen extra porque 2023-24 fue sobre todo múltiplo. Salir 30x, nunca visto fuera de burbuja.'
 
 pillars:
   - key: ads_growth

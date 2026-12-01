@@ -379,6 +379,21 @@ def is_us_listing(ticker: str) -> bool:
 templates.env.globals["is_us_listing"] = is_us_listing
 
 
+def results_icon(m: dict) -> Optional[dict]:
+    """Icono «presentó resultados» de una fila de Actividad del día: {tip} si el movimiento que enseña es la reacción a ellos.
+    La fila de hoy (también la del pre-market) es la de hoy; la de «sin abrir», la de su última sesión."""
+    from app.application.services import results_reaction_service
+    today = datetime.date.today()
+    day = today if (not m.get("not_open") or m.get("lead")) else (INDEX_CACHE["data"].get(m.get("name")) or {}).get("last_date")
+    try:
+        return results_reaction_service.icon(m["name"], day, today) if day else None
+    except Exception:   # un extra: si falla, la fila sale igual
+        return None
+
+
+templates.env.globals["results_icon"] = results_icon
+
+
 def extended_from_bars(closes: pd.DataFrame, data: dict) -> dict:
     """Último precio fuera de horario (pre-market antes de las 9:30 o post-market desde las 16:00, hora de Nueva York) de
     cada valor, frente a su último cierre: {ticker: {price, pct, kind 'pre'|'post', time 'HH:MM' en hora de aquí}}.
@@ -507,15 +522,15 @@ def post_today(ticker: str, now: Optional[datetime.datetime] = None) -> Optional
 
 
 def lead_copy(m: dict) -> Optional[dict]:
-    """La fila «de hoy» de un valor de EE. UU. que aún no ha abierto y tiene pre-market de EXT_BIG_PCT o más: con el precio
-    del pre-market (frente al último cierre). Su otra fila, con la última sesión, solo sale con el ojo «sin abrir»."""
+    """La fila «de hoy» de un valor de EE. UU. que aún no ha abierto y tiene pre-market de EXT_BIG_PCT o más: enseña el
+    último cierre (precio y sesión) y el pre-market va a la derecha, junto al icono (como el post-market); `pct` es el del
+    pre-market, que decide el orden y la lista. Su otra fila, con la última sesión, solo sale con el ojo «sin abrir»."""
     ext = m.get("ext") or {}
     if not (m.get("not_open") and ext.get("kind") == "pre" and ext.get("price") and ext.get("pct")
             and abs(ext["pct"]) >= EXT_BIG_PCT):
         return None
     row = {k: v for k, v in m.items() if k != "total_change_eur"}   # el € del día de la cartera es solo de la sesión
-    return {**row, "not_open": False, "lead": True, "price": ext["price"], "change_abs": ext["price"] - m["price"],
-            "pct": ext["pct"], "session_pct": m["pct"]}
+    return {**row, "not_open": False, "lead": True, "pct": ext["pct"], "session_pct": m["pct"]}
 
 
 def activity_key(m: dict, descending: bool = True) -> tuple:

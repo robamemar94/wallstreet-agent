@@ -171,3 +171,34 @@ def test_next_results_notify_again_after_dismissing(repo):
     new = _results("2027-02-22")   # sin revisar los anteriores, salen los del trimestre siguiente
     att, _, _ = notice_service.track(repo, notice_service.CENTER_SCOPE, [_center(new)], [])
     assert len(att) == 1 and att[0]["key"] == notice_service.thesis_notice_key(new)
+
+
+def test_senal_del_dia_no_parpadea(repo):
+    from datetime import date
+    hoy = date.today().isoformat()
+    sig = _sig(kind="anormal", tone="down", text="-5,0% en el día", date=hoy)
+    notice_service.track(repo, "resumen", [], [sig])
+    # el precio vuelve a quedar bajo el umbral a media sesión: la señal del día se mantiene
+    _, active, history = notice_service.track(repo, "resumen", [], [])
+    assert len(active) == 1 and active[0]["text"] == "-5,0% en el día" and history == []
+    # una de otro día (sesión pasada) sí se cierra como siempre
+    notice_service.track(repo, "watchlist", [], [_sig(kind="anormal", tone="down", date="2026-01-02")])
+    _, active, history = notice_service.track(repo, "watchlist", [], [])
+    assert active == [] and len(history) == 1
+
+
+def test_senal_descartada_en_un_sitio_lo_esta_en_el_otro(repo):
+    from datetime import date
+    sig = _sig(kind="anormal", tone="down", date=date.today().isoformat())
+    _, res, _ = notice_service.track(repo, "resumen", [], [sig])
+    repo.set_dismissed([res[0]["key"]])
+    # ya existe en la Watchlist (descartada junto con la del Resumen)…
+    _, wl, _ = notice_service.track(repo, "watchlist", [], [sig])
+    assert wl == []
+    # …y la que se abre después de descartar la otra también nace descartada
+    sig2 = _sig(ticker="BBB", kind="anormal", tone="down", date=date.today().isoformat())
+    _, wl2, _ = notice_service.track(repo, "watchlist", [], [sig2])
+    _, res2, _ = notice_service.track(repo, "resumen", [], [sig2])
+    repo.set_dismissed([wl2[0]["key"]])
+    _, res2, _ = notice_service.track(repo, "resumen", [], [sig2])
+    assert res2 == []

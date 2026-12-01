@@ -173,6 +173,15 @@
                     matrixEl.className = 'fw-bold num-font ' + (total >= 8.5 ? 'text-success' : total >= 7.0 ? 'text-warning' : total >= 5.0 ? 'text-orange' : 'text-danger');
                 }
             }
+
+            // y en el índice lateral de Análisis (3.1)
+            const rulesTab = document.getElementById('rules-tab');
+            if (rulesTab && complete) {
+                let side = rulesTab.querySelector('.af-side-score');
+                if (!side) { side = document.createElement('span'); rulesTab.appendChild(side); }
+                side.className = 'af-side-score num-font' + (total < 5 ? ' text-danger' : total < 7 ? ' af-side-mid' : '');
+                side.textContent = fmtNum(total, 1);
+            }
         }
 
         // Ejecutar inicialmente al cargar la página

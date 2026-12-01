@@ -236,9 +236,11 @@ ESTRUCTURA EXACTA DEL JSON:
     except Exception as e:
         return {"error": str(e)}
 
-def generate_base_valuation_json(ticker: str, company_name: str = "", metric: str = "eps", suggested_multiple: float = None) -> dict:
+def generate_base_valuation_json(ticker: str, company_name: str = "", metric: str = "eps", suggested_multiple: float = None,
+                                 previous: str = "") -> dict:
     """Hipótesis del caso base a 5 años sobre la métrica elegida (BPA o FCF por acción): valor de partida,
-    crecimiento anual, crecimiento del dividendo y múltiplo de salida."""
+    crecimiento anual, crecimiento del dividendo y múltiplo de salida. previous: la valoración guardada con su porqué,
+    el plan de salida y los hechos de las cuentas, para revisarla en vez de empezar de cero."""
     try:
         api_key = os.environ.get("GEMINI_API_KEY")
         if not api_key:
@@ -251,7 +253,15 @@ def generate_base_valuation_json(ticker: str, company_name: str = "", metric: st
         name, multiple = ("flujo de caja libre por acción (FCF/acción)", "P/FCF") if metric == "fcf" else ("beneficio por acción (BPA)", "PER")
 
         multiple_instruction = ""
-        if suggested_multiple and metric == "eps":
+        if previous:
+            multiple_instruction = f"""
+- VALORACIÓN ANTERIOR: es tu punto de partida, no la rehagas de cero. Respeta su método (base de medida,
+  normalizaciones, escala del múltiplo, dividendo que cubre la caja real) y mantén cada supuesto que siga valiendo.
+  Cámbialo solo si hay datos nuevos que lo justifiquen, a mejor o a peor (resultados, guía, márgenes, deuda, compras,
+  recompras, regulación). En "rationale", empieza por «Sin cambios» o di qué supuesto cambia, de cuánto a cuánto y por
+  qué; conserva el porqué de lo que no cambia.
+{previous}"""
+        elif suggested_multiple and metric == "eps":
             multiple_instruction = f"\n- MÚLTIPLO SUGERIDO: el usuario ha fijado un PER justo de {suggested_multiple}. Úsalo como 'exit_multiple' salvo que sea claramente incoherente, y explícalo."
 
         prompt = f"""
@@ -275,6 +285,7 @@ ESTRUCTURA EXACTA DEL JSON:
   "metric_value": [float, valor de partida por acción, ej. 6.25],
   "metric_explanation": "[cómo has calculado o verificado el valor de partida]",
   "growth": [float, crecimiento anual en decimal, ej. 0.11 para 11%],
+  "dps": [float, dividendo anual por acción de partida en la unidad de cotización; el que cubre la caja libre real; 0 si no paga],
   "div_growth": [float, crecimiento anual del dividendo en decimal, ej. 0.08],
   "exit_multiple": [float, múltiplo de salida al año 5, ej. 22.0],
   "rationale": "[justificación concisa de las hipótesis]"

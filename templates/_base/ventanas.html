@@ -13,11 +13,12 @@
                 <div class="modal-header py-2 flex-wrap gap-2">
                     <h6 class="modal-title fw-bold mb-0" id="calModalLabel"><i class="bi bi-calendar3 text-primary me-1"></i>Calendario</h6>
                     <div class="d-flex gap-2 flex-wrap cal-legend">
-                        <span class="badge chip-portfolio"><i class="bi bi-briefcase-fill"></i> Cartera</span>
-                        <span class="badge chip-favorite"><i class="bi bi-star-fill"></i> Favorito</span>
-                        <span class="badge chip-seguimiento"><i class="bi bi-eye-fill"></i> Seguimiento</span>
-                        <span class="badge chip-dividend"><i class="bi bi-cash-stack"></i> Dividendo</span>
-                        <span class="badge cal-chip-past chip-more" style="font-style: normal;" title="Lo que ya ha ocurrido (resultados presentados, dividendos cobrados) sale apagado y tachado"><span>Ya ocurrido</span></span>
+                        <span class="badge chip-portfolio" data-cat="portfolio"><i class="bi bi-briefcase-fill"></i> Cartera</span>
+                        <span class="badge chip-favorite" data-cat="favorite"><i class="bi bi-star-fill"></i> Favorito</span>
+                        <span class="badge chip-seguimiento" data-cat="seguimiento"><i class="bi bi-eye-fill"></i> Seguimiento</span>
+                        <span class="badge chip-dividend" data-cat="dividend"><i class="bi bi-cash-stack"></i> Dividendo</span>
+                        <span class="badge chip-macro" data-cat="macro" title="Tipos de la Fed y del BCE, IPC y empleo de EE. UU."><i class="bi bi-bank"></i> Macro</span>
+                        <span class="badge cal-chip-past chip-more" data-cat="past" style="font-style: normal;" title="Lo que ya ha ocurrido (resultados presentados, dividendos cobrados) sale apagado y tachado"><span>Ya ocurrido</span></span>
                     </div>
                     <div class="d-flex align-items-center gap-2 ms-auto">
                         <button class="btn btn-outline-secondary btn-sm" onclick="calMove(-1)" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
@@ -53,13 +54,15 @@
         .chip-favorite   { background:#ffc10733; color:#b8860b; border:1px solid #ffc10766; }
         .chip-seguimiento{ background:#19875422; color:#198754; border:1px solid #19875455; }
         .chip-dividend   { background:#6f42c122; color:#6f42c1; border:1px solid #6f42c155; }
+        .chip-macro      { background:var(--bs-secondary-bg); color:var(--bs-secondary-color); border:1px solid var(--bs-border-color); }
         /* lo que ya ha ocurrido: apagado y tachado (el día entero, si todo lo de ese día ya pasó) */
         .cal-chip-past { opacity: .45; }
         .cal-chip-past span { text-decoration: line-through; }
         .cal-cell.past-day .cal-day-num { opacity: .5; }
         .cal-ev-row.past { opacity: .55; }
         .chip-more       { background:var(--bs-secondary-bg); color:var(--bs-secondary-color); border:1px solid var(--bs-border-color); font-style:italic; }
-        .cal-legend .badge { font-size: 0.68rem; font-weight: 600; }
+        .cal-legend .badge { font-size: 0.68rem; font-weight: 600; cursor: pointer; user-select: none; }
+        .cal-legend .badge.off { opacity: .35; text-decoration: line-through; }
         .cal-ev-row { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--bs-border-color); }
         .cal-ev-row:last-child { border-bottom:none; }
         [data-bs-theme="dark"] .cal-cell { background:#1e2328; border-color:#373d44; }
@@ -74,8 +77,29 @@
             favorite:    {cls: 'chip-favorite',    dot: '#ffc107', icon: 'bi-star-fill',      label: 'Favorito'},
             seguimiento: {cls: 'chip-seguimiento', dot: '#198754', icon: 'bi-eye-fill',       label: 'Seguimiento'},
             dividend:    {cls: 'chip-dividend',    dot: '#6f42c1', icon: 'bi-cash-stack',     label: 'Dividendo'},
+            macro:       {cls: 'chip-macro',       dot: '#6c757d', icon: 'bi-bank',           label: 'Macro'},
         };
         let events = null, today = null, cur = null;
+        // las cajitas de la leyenda son filtros: pulsar apaga o enciende esa categoría (se recuerda)
+        const hidden = new Set();
+        try { JSON.parse(localStorage.getItem('calHidden') || '[]').forEach(c => hidden.add(c)); } catch (e) {}
+        const paintLegend = () => document.querySelectorAll('.cal-legend [data-cat]').forEach(b => b.classList.toggle('off', hidden.has(b.dataset.cat)));
+        paintLegend();
+        document.querySelector('.cal-legend').addEventListener('click', e => {
+            const b = e.target.closest('[data-cat]');
+            if (!b) return;
+            const c = b.dataset.cat, cats = Object.keys(CAT);
+            if (c === 'past' || e.ctrlKey || e.shiftKey) {   // «Ya ocurrido», o con Ctrl/Mayús: apaga o enciende solo esa
+                hidden.has(c) ? hidden.delete(c) : hidden.add(c);
+            } else {   // una categoría: deja solo esa; si ya era la única, vuelven todas
+                const only = cats.every(k => (k === c) !== hidden.has(k));
+                cats.forEach(k => hidden.delete(k));
+                if (!only) cats.filter(k => k !== c).forEach(k => hidden.add(k));
+            }
+            try { localStorage.setItem('calHidden', JSON.stringify([...hidden])); } catch (err) {}
+            paintLegend();
+            if (events) render();
+        });
         const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
         function render() {
@@ -90,7 +114,7 @@
             for (let i = 0; i < total; i++) {
                 const d = new Date(year, month, i - startDow + 1), ds = iso(d);
                 // primero lo que aún no ha pasado; lo ya ocurrido, debajo, apagado y tachado
-                const evs = events.filter(e => e.date === ds).sort((a, b) => (a.past ? 1 : 0) - (b.past ? 1 : 0));
+                const evs = events.filter(e => e.date === ds && !hidden.has(e.category) && !(e.past && hidden.has('past'))).sort((a, b) => (a.past ? 1 : 0) - (b.past ? 1 : 0) || (a.type === 'Macro') - (b.type === 'Macro'));   // la macro, tras las empresas
                 const cell = document.createElement('div');
                 cell.className = 'cal-cell' + (d.getMonth() !== month ? ' other-month' : '') + (ds === today ? ' today' : '') + (evs.length ? ' has-events' : '') + (ds < today ? ' past-day' : '');
                 cell.innerHTML = `<div class="cal-day-num">${d.getDate()}</div>`;
@@ -98,8 +122,8 @@
                     const chips = document.createElement('div');
                     chips.className = 'cal-chips';
                     evs.slice(0, 3).forEach(ev => {
-                        const m = CAT[ev.category];
-                        chips.insertAdjacentHTML('beforeend', `<div class="cal-chip ${m.cls}${ev.past ? ' cal-chip-past' : ''}" title="${ev.ticker} · ${ev.type}${ev.past ? ' (ya ocurrido)' : ''}"><i class="bi ${m.icon}" style="font-size:0.6rem;"></i><span>${ev.ticker}</span></div>`);
+                        const m = CAT[ev.category], icon = ev.type === 'Split' ? 'bi-scissors' : m.icon;
+                        chips.insertAdjacentHTML('beforeend', `<div class="cal-chip ${m.cls}${ev.past ? ' cal-chip-past' : ''}" title="${ev.desc || ev.ticker} · ${ev.type === 'Macro' ? (ev.hora || '') : ev.type + (ev.ratio ? ' ' + ev.ratio : '')}${ev.past ? ' (ya ocurrido)' : ''}"><i class="bi ${icon}" style="font-size:0.6rem;"></i><span>${ev.ticker}</span></div>`);
                     });
                     if (evs.length > 3) chips.insertAdjacentHTML('beforeend', `<div class="cal-chip chip-more">+${evs.length - 3} más</div>`);
                     cell.appendChild(chips);
@@ -116,7 +140,13 @@
             document.getElementById('calDayBody').innerHTML = evs.map(ev => {
                 const c = CAT[ev.category];
                 let detail = '<small class="text-muted">Resultados</small>';
-                if (ev.type === 'Resultados' && ev.past) {
+                const mv = v => ev.unit === 'k' ? `${fmtNum(v, 0)} mil` : `${fmtNum(v, 2)} %`;
+                if (ev.type === 'Macro') {
+                    detail = (ev.actual !== null && ev.actual !== undefined ? `<small class="fw-bold">${mv(ev.actual)}</small>` : `<small class="text-muted">${ev.hora || ''}</small>`)
+                        + (ev.last !== null && ev.last !== undefined ? `<small class="text-muted ms-2">anterior ${mv(ev.last)}</small>` : '');
+                } else if (ev.type === 'Split') {
+                    detail = `<small class="text-muted">${ev.reverse ? 'Contrasplit' : 'Split'} ${ev.ratio}</small>`;
+                } else if (ev.type === 'Resultados' && ev.past) {
                     const s = ev.surprise_pct;
                     detail = '<small class="text-muted">Presentó</small>' + (s === null || s === undefined ? '' :
                         ` <small class="fw-bold ${s > 0 ? 'text-success' : s < 0 ? 'text-danger' : ''}" title="BPA frente a lo esperado">BPA ${fmtNum(s, 1, true)} %</small>`);
@@ -127,7 +157,7 @@
                     if (ev.pay_date) detail += `<small class="text-muted ms-2">Cobro: ${ev.pay_date.split('-').reverse().join('/')}</small>`;
                 }
                 return `<div class="cal-ev-row${ev.past ? ' past' : ''}"><span style="width:10px;height:10px;border-radius:3px;background:${c.dot};flex-shrink:0;"></span>
-                    <div class="flex-grow-1"><a href="/ticker/${encodeURIComponent(ev.ticker)}" class="fw-bold text-decoration-none small">${ev.ticker}</a>
+                    <div class="flex-grow-1">${ev.type === 'Macro' ? `<span class="fw-bold small">${ev.desc}</span>${ev.period ? ` <small class="text-muted">(${ev.period})</small>` : ''}` : `<a href="/ticker/${encodeURIComponent(ev.ticker)}" class="fw-bold text-decoration-none small">${ev.ticker}</a>`}
                     <span class="badge ms-1" style="font-size:0.6rem;background:${c.dot}22;color:${c.dot};border:1px solid ${c.dot}44;"><i class="bi ${c.icon}"></i> ${c.label}</span></div>
                     <div class="text-end">${detail}</div></div>`;
             }).join('');

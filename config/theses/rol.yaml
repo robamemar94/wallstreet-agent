@@ -93,6 +93,12 @@ events:
     title: "Revisión de la tesis: cuadro de mando de 8 KPIs, kill switches medibles y valoración por múltiplos"
     body: "Umbrales recalibrados a la guía vigente (orgánico 4–6%); residencial como KPI central; 2 KPIs adelantados (leads de Rollins y de Rentokil Norteamérica), publicidad/ventas y ROIC incremental. 4 kill switches medibles. Matriz de riesgos, catalizadores con fecha, opciones de futuro, escenario bajista severo y probabilidades; bandas EV/EBITDA y P/FCF sin precios. Ver los bloques «Actualización» de 0.2, 1.8, 2.12, 2.13, 5.2, 7.2, 8.1, 8.2, 8.5, 8.7, 9.4 y 9.5."
 
+exit:
+  fair_multiple: 30
+  trim1_multiple: 40
+  trim2_multiple: 46
+  rationale: 'Sobre el FCF por acción limpio (~1,285, sin la devolución de impuestos del 3T 2026). Justo 30x (≈ 38,5 $): lo que justifica el negocio con ROIC ~30 % y crecimiento del 9 %; sus 30-36x de 2016-24 llevaban prima de tipos bajos. Recortar ⅓ 40x (≈ 51 $): encima de su techo normal (36,5x); ahí comprar rinde ~4,6 %. Habría recortado antes de la caída del 34 % desde el pico de 2025 (59 $, ~46x). Salir 46x (≈ 59 $): el pico de 2025 y la burbuja de 2020 (47x); rinde ~1,7 %.'
+
 pillars:
   - key: organic
     name: Organic growth

@@ -7,7 +7,7 @@ amortizaciones y ventas), dilución (SBC, acciones), deuda (deuda neta/EBITDA, c
 Z'' (versión con patrimonio contable, válida para no industriales). Lo que no se puede calcular sale «N/A».
 Las filas cambian de nombre según la fuente, así que se buscan por varios nombres (como en financial_trends_service).
 """
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.application.services.financial_trends_service import _row, _num
 
@@ -97,6 +97,12 @@ class _Fin:
         parts = [self.get(n, i, 1) for n in DEBT_PARTS]
         return sum(p for p in parts if p is not None) if any(p is not None for p in parts) else None
 
+    def da(self, i):
+        """Amortizaciones: primero las del flujo de caja (totales). En la cuenta de resultados algunas solo llevan la
+        parte de gastos generales (4369.T: 80 M¥ frente a 1.917 M¥ en caja)."""
+        v = self.get(DA, i, 2)
+        return v if v is not None else self.get(DA, i)
+
     def capex(self, i):
         v = self.get(CAPEX, i, 2)
         return abs(v) if v is not None else None
@@ -117,7 +123,8 @@ class _Fin:
 
 
 def _growth(f: _Fin, fn: Callable, i: int) -> Optional[float]:
-    if i == 0:
+    # el LTM frente al último ejercicio no es un crecimiento anual (confundía a los agentes: RBC 8 % con un real del 17 %)
+    if i == 0 or f.years[i].upper() == "LTM":
         return None
     a, b = fn(i), fn(i - 1)
     return a / b - 1 if a is not None and b and b > 0 else None
@@ -170,7 +177,7 @@ def _metrics(f: _Fin) -> List[tuple]:
         ("DSO (días)", "days", days(lambda i: f.get(RECEIVABLES, i, 1), f.revenue)),
         ("DIO (días)", "days", days(lambda i: f.get(INVENTORY, i, 1), f.cogs)),
         ("DPO (días)", "days", days(lambda i: f.get(PAYABLES, i, 1), f.cogs)),
-        ("Capex / Amortizaciones", "x", lambda i: _div(f.capex(i), abs(f.get(DA, i) or 0) or None)),
+        ("Capex / Amortizaciones", "x", lambda i: _div(f.capex(i), abs(f.da(i) or 0) or None)),
         ("Capex / Ventas", "pct", lambda i: _div(f.capex(i), f.revenue(i))),
         ("SBC / FCF", "pct", lambda i: _div(abs(f.get(SBC, i, 2)), f.fcf(i))
             if f.get(SBC, i, 2) is not None and (f.fcf(i) or 0) > 0 else None),
@@ -330,6 +337,70 @@ def _cagr_avg3(series: List[Optional[float]], idx: List[int]) -> Optional[float]
     a, b = sum(first) / 3, sum(last) / 3
     years = (len(idx) - 1) - 2          # de centro a centro de cada trío
     return (b / a) ** (1 / years) - 1 if a > 0 and b > 0 and years > 0 else None
+
+
+def _net_debt_ebitda(f: _Fin, i: int) -> Optional[float]:
+    """Deuda neta con arrendamientos / EBITDA de un ejercicio (sin la fila de EBITDA, EBIT + amortizaciones); None sin
+    EBITDA positivo."""
+    ebitda = f.get(EBITDA, i, 0)
+    if ebitda is None and f.ebit(i) is not None and f.da(i) is not None:
+        ebitda = f.ebit(i) + abs(f.da(i))
+    if not ebitda or ebitda <= 0:
+        return None
+    debt = (f.debt(i) or 0) + sum(f.get(n, i, 1) or 0 for n in (("leases", "long-term leases"),
+                                                              ("current portion of leases",)))
+    return (debt - (f.get(CASH, i, 1) or 0)) / ebitda
+
+
+COLLAPSE = -1.0   # crecimiento de una serie que pasa de positiva a ≤ 0 (beneficio o FCF hundidos): incumple seguro
+
+
+def _growth_per_share(series: List[Optional[float]], idx: List[int]) -> Tuple[Optional[float], int]:
+    """(CAGR de medias de 3 años, años de recorrido) de una serie por acción, desde su primer dato (se quitan los
+    vacíos del principio). Si la media final es ≤ 0 y la inicial > 0, COLLAPSE. Con < 6 ejercicios, (None, años)."""
+    idx = idx[next((k for k, i in enumerate(idx) if series[i] is not None), len(idx)):]
+    years = max(len(idx) - 1, 0)
+    if len(idx) < 6 or any(series[i] is None for i in idx[:3] + idx[-3:]):
+        return None, years
+    a = sum(series[i] for i in idx[:3]) / 3
+    b = sum(series[i] for i in idx[-3:]) / 3
+    if a > 0 >= b:
+        return COLLAPSE, years
+    return _cagr_avg3(series, idx), years
+
+
+def minimum_metrics(struct: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Las cifras de los «mínimos que exigimos» (minimums_service), con los mismos cálculos que los pilares.
+    Crecimiento por acción: CAGR de medias de 3 años (hasta 10 años), solo con los ejercicios posteriores al último
+    salto anómalo de acciones (split sin ajustar, salida a bolsa); `growth_years` = recorrido usado.
+    Deuda: el último de los 3 ejercicios con EBITDA y la media de los 3."""
+    out: Dict[str, Any] = {"years": 0, "growth_years": 0}
+    if not struct or not struct.get("years"):
+        return out
+    f = _Fin(struct)
+    idx = _full_idx(f)[-11:]
+    span = len(idx) - 1
+    out["years"] = span
+    if span < 1:
+        return out
+    n_all = len(f.years)
+    fcf = [f.fcf(i) for i in range(n_all)]
+    eps = [f.get(("diluted eps", "basic eps", "eps"), i, 0) for i in range(n_all)]
+    shares = [f.get(SHARES, i, 0) for i in range(n_all)]
+    fcf_ps = [fc / s if fc is not None and s else None for fc, s in zip(fcf, shares)]
+    jumps = [k for k in range(1, len(idx)) if shares[idx[k]] and shares[idx[k - 1]]
+             and abs(shares[idx[k]] / shares[idx[k - 1]] - 1) > 0.5]
+    clean = idx[jumps[-1]:] if jumps else idx           # solo lo comparable: desde el último salto
+    (out["growth_fcf_ps"], y1), (out["growth_eps"], y2) = _growth_per_share(fcf_ps, clean), _growth_per_share(eps, clean)
+    out["growth_years"] = max(y1, y2)
+    last10 = idx[-10:]
+    out["roic_avg"] = _avg([_div(_nopat(f, i), _invested(f, i)) if (_invested(f, i) or 0) > 0 else None
+                            for i in last10])
+    out["roiic5"] = _roiic(f, idx, min(5, span))
+    nd = [_net_debt_ebitda(f, i) for i in idx[-3:]]
+    out["nd_ebitda_last"] = next((v for v in reversed(nd) if v is not None), None)
+    out["nd_ebitda_avg3"] = _avg(nd)
+    return out
 
 
 def pillar_metrics_markdown(struct: Optional[Dict[str, Any]]) -> str:

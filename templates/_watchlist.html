@@ -19,25 +19,38 @@
     .tbl-wl th.sortable[data-dir="desc"]::after { content: "\25BC"; opacity: .9; }
     .note-input { border: 1px solid transparent; background: transparent; font-size: .78rem; width: 100%; min-width: 160px; }
     .note-input:hover, .note-input:focus { border-color: var(--bs-border-color); }
-    .wl-filters .btn { font-size: .75rem; }
+    .wl-filters .btn { font-size: .74rem; padding: .2rem .42rem; }
     #wlDist .btn { padding-left: .4rem; padding-right: .4rem; }
     /* barra de distancia (llena = en zona; vacía = a un 50 % o más); filtro por tramo con su color */
-    .wl-dist-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .3rem; vertical-align: baseline; }
+    .wl-dist-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .25rem; vertical-align: baseline; }
     .wl-mine { font-size: .8rem; line-height: 1.1; color: var(--bs-body-color); }
     .wl-dist { display: flex; align-items: center; gap: .5rem; min-width: 9.5rem; }
     .wl-dist-track { flex: 0 0 4.5rem; height: 6px; border-radius: 3px; background: var(--bs-secondary-bg); overflow: hidden; }
     .wl-dist-fill { height: 100%; border-radius: 3px; } .bg-orange { background-color: #f0883e !important; }
-    .wl-tabs .btn { font-size: .8rem; }
+    /* mini-escala de la fila: tramos de la empresa, punto = hoy, marca morada = mi precio (color suave: lo fuerte son los marcadores) */
+    .wl-scale { position: relative; width: 9rem; height: 8px; border-radius: 4px; background: var(--bs-secondary-bg); }
+    .wl-seg { position: absolute; top: 0; height: 100%; opacity: .55; }
+    .wl-seg:first-child { border-radius: 4px 0 0 4px; } .wl-seg:last-of-type { border-radius: 0 4px 4px 0; }
+    .wl-seg.z-ganga { background: #16a34a; opacity: .85; } .wl-seg.z-barato { background: #22c55e; }
+    .wl-seg.z-justo { background: var(--bs-secondary-color); opacity: .3; } .wl-seg.z-sobre { background: var(--bs-secondary-color); opacity: .18; }
+    .wl-seg.z-caro { background: #f59e0b; } .wl-seg.z-burbuja { background: #ef4444; opacity: .7; }
+    .wl-mk { position: absolute; transform: translateX(-50%); }
+    .wl-mk-price { top: -3px; width: 4px; height: 14px; border-radius: 2px; background: var(--bs-body-color); box-shadow: 0 0 0 1px var(--bs-body-bg); }
+    .wl-mk-mine { top: -2px; width: 3px; height: 12px; border-radius: 2px; background: #a78bfa; }
     .tbl-wl .wl-add-mine { opacity: 0; } .tbl-wl tr:hover .wl-add-mine { opacity: .6; }
     .wl-panel { --bs-offcanvas-width: 520px; }
     .wl-filter-menu { min-width: 17rem; }
+    .wl-flabel { font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); margin-right: .45rem; }
 </style>
 <div class="card">
     <div class="card-header bg-transparent">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold"><i class="bi bi-eye me-1"></i>Watchlist</span>
-                {% call wl_info() %}Empresas candidatas con su valoración base al precio de hoy. El precio de compra es el que te daría un {{ num(target, 0) }}% anual con dividendos. Entran el Tier 1, el Tier 2, las listas que sigues y las que tienen tu precio. Añadir = Tier 2.{% endcall %}
+                <div class="btn-group btn-group-sm" role="group" aria-label="Vista">
+                    <button type="button" class="btn btn-outline-secondary wl-view-btn" data-view="wl"><i class="bi bi-eye me-1"></i>Watchlist</button>
+                    <button type="button" class="btn btn-outline-secondary wl-view-btn" data-view="plano" title="Calidad frente a precio de las analizadas con Claude"><i class="bi bi-bullseye me-1"></i>Plano</button>
+                </div>
+                {% call wl_info() %}Empresas candidatas con su escala de precio (Ganga · Barato · Justo · Caro · Burbuja). La distancia y los avisos se miden hasta tu Barato (PER de compra); sin Barato, «por valorar». Entran el Tier 1, el Tier 2, las listas que sigues y las que tienen tu precio. Añadir = Tier 2.{% endcall %}
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <div class="input-group input-group-sm" style="width: 14rem;">
@@ -62,48 +75,42 @@
         </div>
     </div>
         <div class="d-flex flex-wrap gap-2 align-items-center wl-filters d-none" id="wlFilters">   {# se coloca encima de la tabla al cargar #}
-            <div class="btn-group btn-group-sm wl-tabs" id="wlTabs" role="tablist" aria-label="Vista">
-                <button type="button" class="btn btn-outline-secondary" data-tab="objetivo" title="Las que tienen tu precio objetivo, por lo que falta para llegar"><i class="bi bi-crosshair me-1"></i>Precio objetivo <span class="wl-n opacity-75"></span></button>
-                <button type="button" class="btn btn-outline-secondary" data-tab="universo" title="El resto de la watchlist, por distancia al precio de compra de la valoración"><i class="bi bi-grid-3x3-gap me-1"></i>Universo <span class="wl-n opacity-75"></span></button>
+            <div class="d-flex align-items-center"><span class="wl-flabel">Mostrar</span>
+                <div class="btn-group btn-group-sm" id="wlShow" role="group" aria-label="Mostrar">
+                    {% for k, label, tip in [('cartera', 'Cartera', 'Las que ya tienes: su escala dice cuándo ampliar o recortar'), ('tier1', 'Tier 1', 'Objetivo: las comprarías si llegan a precio'), ('tier2', 'Tier 2', 'Vigilancia: te gustan, sin prisa'), ('tier3', 'Tier 3', 'Seguimiento: solo agenda y resultados (no avisan desde aquí)'), ('lista', 'Listas', 'Las de las listas que sigues y las que tienen tu precio sin nivel')] %}
+                    <button type="button" class="btn btn-outline-secondary" data-show="{{ k }}" title="{{ tip }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
             </div>
-            <div class="btn-group btn-group-sm" id="wlDist" role="group" aria-label="Distancia a compra">
-                {% for k, label, dot, tip in [('zona', 'En zona', 'bg-success', 'Ya cotiza por debajo de su precio de compra'), ('cerca', '&lt;15 %', 'bg-warning', 'A menos del 15 % de su precio de compra'), ('seguimiento', '15–30 %', 'bg-secondary', 'Entre el 15 y el 30 % de su precio de compra'), ('lejos', '&gt;30 %', 'bg-danger', 'Lejos: a más del 30 % de su precio de compra'), ('sin', 'Sin val.', '', 'Sin valoración base')] %}
-                <button type="button" class="btn btn-outline-secondary" data-dist="{{ k }}" title="{{ tip }}">{% if dot %}<span class="wl-dist-dot {{ dot }}"></span>{% endif %}{{ label|safe }} <span class="wl-n opacity-75"></span></button>
-                {% endfor %}
+            <div class="d-flex align-items-center ms-2"><span class="wl-flabel">Zona</span>
+                <div class="btn-group btn-group-sm" id="wlDist" role="group" aria-label="Zona">
+                    {% for k, label, dot, tip in [('zona', 'En zona', 'bg-success', 'Ya cotiza por debajo de su Barato (incluye Ganga)'), ('cerca', '&lt;15 %', 'bg-warning', 'A menos del 15 % de su Barato'), ('justo', 'Justo', 'bg-secondary', 'En la horquilla de su Justo'), ('caro', 'Caro', 'bg-orange', 'Por encima de la horquilla del Justo, antes de su corte'), ('burbuja', 'Burbuja', 'bg-danger', 'En su primer corte de recorte o por encima'), ('valorar', 'Por valorar', '', 'Sin Barato fijado en la valoración base')] %}
+                    <button type="button" class="btn btn-outline-secondary" data-dist="{{ k }}" title="{{ tip }}">{% if dot %}<span class="wl-dist-dot {{ dot }}"></span>{% endif %}{{ label|safe }} <span class="wl-n opacity-75"></span></button>
+                    {% endfor %}
+                </div>
             </div>
             <div class="dropdown">
                 <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="wlFilterBtn">
-                    <i class="bi bi-funnel me-1"></i>Filtros <span class="badge text-bg-primary d-none" id="wlFilterN"></span></button>
+                    <i class="bi bi-funnel me-1"></i>Más filtros <span class="badge text-bg-primary d-none" id="wlFilterN"></span></button>
                 <div class="dropdown-menu p-3 wl-filter-menu"><div class="d-grid gap-2">
-            <div class="btn-group btn-group-sm" id="wlLevel" role="group" aria-label="Nivel">
-                {% for k, label, tip in [('', 'Todas', 'Tier 1, Tier 2, las de las listas que sigues y las que tienen tu precio'), ('tier1', 'Tier 1', 'Objetivo: las comprarías si llegan a precio'), ('tier2', 'Tier 2', 'Vigilancia: te gustan, sin prisa'), ('lista', 'Listas', 'Las de las listas que sigues en la watchlist')] %}
-                <button type="button" class="btn btn-outline-secondary {{ 'active' if not k }}" data-level="{{ k }}" title="{{ tip }}">{{ label }}</button>
-                {% endfor %}
-            </div>
-            <select class="form-select form-select-sm" id="wlTheme" aria-label="Lista" title="Filtrar por lista">
-                <option value="" data-label="Todas las listas">Todas las listas</option>
-            </select>
-            <select class="form-select form-select-sm" id="wlRole" aria-label="Rol en cartera">
-                <option value="" data-label="Todos los roles">Todos los roles</option>
-                {% for r in portfolio_roles() %}<option value="{{ r.key }}" data-label="{{ r.name }}">{{ r.name }}</option>{% endfor %}
-                <option value="none" data-label="Sin rol">Sin rol</option>
-            </select>
-            <button type="button" class="btn btn-sm btn-outline-danger" id="wlOnlyStale" aria-pressed="false" title="Solo las valoraciones anticuadas o antiguas sin revisar">
-                <i class="bi bi-clock-history me-1"></i>Por revisar <span class="wl-n"></span></button>
-            <div class="form-check form-switch small mb-0 mt-1">
-                <input class="form-check-input" type="checkbox" id="wlHideHeld" checked>
-                <label class="form-check-label" for="wlHideHeld">Ocultar las de cartera</label>
-            </div>
-            <div class="form-check form-switch small mb-0">
-                <input class="form-check-input" type="checkbox" id="wlShowT2">
-                <label class="form-check-label" for="wlShowT2" title="Las que solo están en Tier 2 (sin lista, sin tu precio ni añadidas a mano)">Mostrar Tier 2</label>
-            </div>
+                    <select class="form-select form-select-sm" id="wlTheme" aria-label="Lista" title="Filtrar por lista">
+                        <option value="" data-label="Todas las listas">Todas las listas</option>
+                    </select>
+                    <select class="form-select form-select-sm" id="wlRole" aria-label="Rol en cartera">
+                        <option value="" data-label="Todos los roles">Todos los roles</option>
+                        {% for r in portfolio_roles() %}<option value="{{ r.key }}" data-label="{{ r.name }}">{{ r.name }}</option>{% endfor %}
+                        <option value="none" data-label="Sin rol">Sin rol</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" id="wlOnlyMine" aria-pressed="false" title="Solo las que tienen tu precio de compra">
+                        <i class="bi bi-crosshair me-1"></i>Con mi precio <span class="wl-n float-end"></span></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" id="wlOnlyStale" aria-pressed="false" title="Solo las valoraciones anticuadas o antiguas sin revisar">
+                        <i class="bi bi-clock-history me-1"></i>Por revisar <span class="wl-n float-end"></span></button>
                 </div></div>
             </div>
             <span class="ms-auto small text-muted" id="wlShown"></span>
-            {% call wl_info() %}<div class="mb-1">Color de la rentabilidad estimada = zona: <span class="cagr-green">ganga ≥{{ num(ZONE.ganga, 0) }}%</span> · <span class="cagr-amber">barata {{ num(ZONE.barata, 0) }}–{{ num(ZONE.ganga, 0) }}%</span> · <span class="cagr-orange">justo {{ num(ZONE.justo, 0) }}–{{ num(ZONE.barata, 0) }}%</span> · <span class="cagr-red">cara &lt;{{ num(ZONE.justo, 0) }}%</span>.</div>
-<div class="mb-1">Distancia a compra, barra y cifra del mismo color: <span class="text-success fw-bold">en zona</span> · <span class="text-warning">a menos del 15 %</span> · <span class="text-muted">15–30 %</span> · <span class="text-danger">más del 30 %</span>.</div>
-<div class="mb-1"><i class="bi bi-crosshair"></i> Precio objetivo: las que tienen tu precio. Revisión a los 90 días (<i class="bi bi-clock-history text-warning"></i>); a los 180 pasan a Universo.</div>
+            {% call wl_info() %}<div class="mb-1"><b>Escala</b> de cada empresa, con tus PER razonados: <span class="text-success">Ganga y Barato</span> · Justo (horquilla) · <span class="text-warning">Caro</span> · <span class="text-danger">Burbuja</span> (su primer corte). Punto = hoy; marca morada = tu precio.</div>
+<div class="mb-1"><b>Hasta Barato:</b> <span class="text-success fw-bold">en zona</span> si ya cotiza por debajo; <span class="text-warning">ámbar</span> a menos del 15 %. «Por valorar»: sin Barato fijado (salen solo con ese filtro o si tienen tu precio).</div>
+<div class="mb-1"><b>Mi precio:</b> revisión a los 90 días (<i class="bi bi-clock-history text-warning"></i>); a los 180 sin revisar queda en rojo.</div>
 <div class="mb-1"><b>Resultados:</b> próxima presentación; en ámbar si es en 7 días o menos.</div>
 <div><i class="bi bi-clock-history text-danger"></i> valoración anticuada: dos presentaciones de resultados desde tu última revisión (o 7 meses si no hay calendario).</div>{% endcall %}
         </div>
@@ -129,32 +136,34 @@
 </div>
 
 <script>
-const wlFilter = {origin: '', group: '', role: '', stale: false, theme: '', q: ''}, WL_PER_PAGE = {{ per_page|int }};
+const WL_SHOW_DEFAULT = ['cartera', 'tier1', 'tier2', 'lista'];   // de serie, sin el Tier 3
+const wlFilter = {show: new Set(WL_SHOW_DEFAULT), group: '', role: '', stale: false, mine: false, theme: '', q: ''}, WL_PER_PAGE = {{ per_page|int }};
 // los filtros van en la dirección (?nivel=&lista=&rol=&distancia=&revisar=1&cartera=1&q=): siguen al recargar o volver atrás
-const WL_URL = {origin: 'nivel', theme: 'lista', role: 'rol', group: 'distancia', stale: 'revisar', q: 'q'};
+const WL_URL = {theme: 'lista', role: 'rol', group: 'zona', stale: 'revisar', mine: 'miprecio', q: 'q'};
 function wlSaveUrl() {
     const st = Object.fromEntries(Object.entries(WL_URL).map(([k, p]) => [p, wlFilter[k]]));
-    st.cartera = !document.getElementById('wlHideHeld').checked;   // por defecto se ocultan: solo se apunta si se ven
-    st.tier2 = document.getElementById('wlShowT2').checked;   // por defecto se ocultan las que solo son Tier 2
+    const sh = [...wlFilter.show].sort().join(','); st.mostrar = sh === [...WL_SHOW_DEFAULT].sort().join(',') ? '' : sh;   // solo si no es lo de serie
     window.urlState && urlState.set(st);
 }
 function wlRestoreUrl() {
     if (!window.urlState) return;
-    Object.entries(WL_URL).forEach(([k, p]) => { const v = urlState.get(p); if (v) wlFilter[k] = k === 'stale' ? true : v; });
-    if (wlFilter.group === 'mine') { wlFilter.group = ''; wlTab = wlTab || 'objetivo'; }   // la antigua pestaña «Mi precio»
-    if (wlFilter.origin === 'manual') wlFilter.origin = '';
-    document.querySelectorAll('#wlLevel [data-level]').forEach(x => x.classList.toggle('active', x.dataset.level === wlFilter.origin));
+    Object.entries(WL_URL).forEach(([k, p]) => { const v = urlState.get(p); if (v) wlFilter[k] = ['stale', 'mine'].includes(k) ? true : v; });
+    if (location.hash === '#objetivo') wlFilter.mine = true;   // la antigua pestaña «Precio objetivo»
+    if (!document.querySelector('#wlDist [data-dist="' + wlFilter.group + '"]')) wlFilter.group = '';   // zonas de antes (?distancia=…) o inexistentes
+    const sh = urlState.get('mostrar'), old = urlState.get('nivel');   // ?mostrar=tier1,tier3 (antes ?nivel=tier1)
+    if (sh) wlFilter.show = new Set(sh.split(',').filter(k => document.querySelector(`#wlShow [data-show="${k}"]`)));
+    else if (['tier1', 'tier2', 'lista'].includes(old)) wlFilter.show = new Set([old]);
+    wlMarkShow();
     document.getElementById('wlRole').value = wlFilter.role;
     document.getElementById('wlSearch').value = wlFilter.q;
     wlMarkDist();
     const st = document.getElementById('wlOnlyStale');
     st.classList.toggle('active', wlFilter.stale); st.setAttribute('aria-pressed', wlFilter.stale);
-    if (urlState.get('cartera')) document.getElementById('wlHideHeld').checked = false;
-    if (urlState.get('tier2') || wlFilter.origin === 'tier2') document.getElementById('wlShowT2').checked = true;
+    const mn = document.getElementById('wlOnlyMine');
+    mn.classList.toggle('active', wlFilter.mine); mn.setAttribute('aria-pressed', wlFilter.mine);
 }
 let wlPage = 0;
-// pestaña en la dirección (#objetivo / #universo); de serie, «Precio objetivo» si hay alguna
-let wlTab = ['objetivo', 'universo'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
+let wlTab = '';   // sin pestañas desde el 20/11/2026 (la usa watchlist.html solo para el #plano)
 async function wlApi(url, method, body) {
     const r = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
     const d = await r.json().catch(() => ({}));
@@ -163,32 +172,24 @@ async function wlApi(url, method, body) {
 }
 const wlRows = () => [...document.querySelectorAll('#wlBody tr[data-wl-ticker]')];
 function wlApplyFilters() {
-    const hideHeld = document.getElementById('wlHideHeld').checked;
-    // las de cartera, ocultas de serie; las de Precio objetivo (tu precio para ampliar) se ven siempre
-    // las que solo son Tier 2 (sin Tier 1, lista, tu precio ni «a mano») salen solo si se piden
-    const showT2 = document.getElementById('wlShowT2').checked || wlFilter.origin === 'tier2';
-    const onlyT2 = tr => tr.dataset.origins.trim() === 'tier2';
-    const inBase = tr => (showT2 || !onlyT2(tr)) && (tr.dataset.mira === 'true' || !(hideHeld && tr.dataset.held === 'true'));
+    // «Mostrar»: solo por nivel (cartera, Tier 1, 2, 3; sin nivel = «Listas»). Tener «Mi precio» no cambia si sale o no
+    const tierKey = tr => ({'cartera': 'cartera', '1': 'tier1', '2': 'tier2', 'seg': 'tier3'})[tr.dataset.tier] || 'lista';
+    const hasMine = tr => tr.dataset.mine !== '';
+    const inBase = tr => wlFilter.show.has(tierKey(tr));
     const base = wlRows().filter(inBase);
-    const byOrigin = tr => !wlFilter.origin || tr.dataset.origins.split(' ').includes(wlFilter.origin);
     const byTheme = tr => !wlFilter.theme || (tr.dataset.themes || '').split('|').includes(wlFilter.theme);
-    const inDist = (tr, k) => !k || tr.dataset.group === k, byGroup = tr => inDist(tr, wlFilter.group);
+    // zona de la escala común; «<15 %» es por distancia a Barato; «por valorar» = sin Barato (de serie no salen, salvo con tu precio)
+    const inZone = (tr, k) => k === 'cerca' ? tr.dataset.group === 'cerca' : k === 'valorar' ? tr.dataset.zone === 'sin'
+        : k === 'zona' ? ['ganga', 'barato'].includes(tr.dataset.zone) : tr.dataset.zone === k;
+    const inView = tr => tr.dataset.zone !== 'sin' || hasMine(tr);
+    const byGroup = tr => wlFilter.group ? inZone(tr, wlFilter.group) : inView(tr);
+    const byMine = tr => !wlFilter.mine || hasMine(tr);
     const roleIs = (tr, k) => !k || (k === 'none' ? !tr.dataset.role : tr.dataset.role === k), byRole = tr => roleIs(tr, wlFilter.role);
     const isStale = tr => tr.dataset.stale === 'true', byStale = tr => !wlFilter.stale || isStale(tr);
     const q = wlFilter.q.trim().toLowerCase(), byQ = tr => !q || tr.dataset.search.includes(q);
-    const tabOf = tr => tr.dataset.mira === 'true' ? 'objetivo' : 'universo', byTab = tr => tabOf(tr) === wlTab;
-    if (!wlTab) wlTab = base.some(tr => tabOf(tr) === 'objetivo') ? 'objetivo' : 'universo';
-    // los tramos de distancia (contra la valoración) solo se usan en Universo; en Precio objetivo manda tu precio
-    const useDist = wlTab === 'universo';
-    document.getElementById('wlDist').classList.toggle('d-none', !useDist);
-    document.querySelectorAll('#wlTabs [data-tab]').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === wlTab);
-        b.querySelector('.wl-n').textContent = base.filter(tr => tabOf(tr) === b.dataset.tab && byOrigin(tr) && byTheme(tr) && byRole(tr) && byStale(tr) && byQ(tr)
-                                                              && (b.dataset.tab !== 'universo' || byGroup(tr))).length;
-    });
     wlRows().forEach(tr => tr.classList.add('d-none'));
-    const shown = base.filter(tr => byTab(tr) && byOrigin(tr) && byTheme(tr) && (!useDist || byGroup(tr)) && byRole(tr) && byStale(tr) && byQ(tr));
-    if (!wlSort) {   // de serie: en Precio objetivo, por lo que falta a tu precio; en Universo, por distancia a compra
+    const shown = base.filter(tr => byTheme(tr) && byGroup(tr) && byMine(tr) && byRole(tr) && byStale(tr) && byQ(tr));
+    if (!wlSort) {   // de serie: por lo que falta hasta Barato (las que ya están en zona, primero)
         const tbody = document.querySelector('.tbl-wl tbody'), end = tbody?.querySelector('.wl-empty');
         const order = wlOrder.filter(tr => !tr.classList.contains('wl-empty'));
         if (tbody) order.forEach(tr => tbody.insertBefore(tr, end));
@@ -202,16 +203,17 @@ function wlApplyFilters() {
     if (empty) empty.classList.toggle('d-none', shown.length > 0);
     // cada opción dice cuántas quedarían con los otros filtros aplicados
     document.querySelectorAll('#wlDist [data-dist]').forEach(b => b.querySelector('.wl-n').textContent =
-        wlRows().filter(inBase).filter(tr => byTab(tr) && byOrigin(tr) && byTheme(tr) && byRole(tr) && byStale(tr) && byQ(tr) && inDist(tr, b.dataset.dist)).length);
+        base.filter(tr => byTheme(tr) && byMine(tr) && byRole(tr) && byStale(tr) && byQ(tr) && inZone(tr, b.dataset.dist)).length);
     document.querySelectorAll('#wlRole option').forEach(o => o.textContent = `${o.dataset.label} (${
-        base.filter(tr => byTab(tr) && byOrigin(tr) && byTheme(tr) && (!useDist || byGroup(tr)) && byStale(tr) && byQ(tr) && roleIs(tr, o.value)).length})`);
+        base.filter(tr => byTheme(tr) && byGroup(tr) && byMine(tr) && byStale(tr) && byQ(tr) && roleIs(tr, o.value)).length})`);
     document.querySelectorAll('#wlTheme option').forEach(o => o.textContent = `${o.dataset.label} (${
-        base.filter(tr => byTab(tr) && byOrigin(tr) && (!useDist || byGroup(tr)) && byRole(tr) && byStale(tr) && byQ(tr) && (!o.value || (tr.dataset.themes || '').split('|').includes(o.value))).length})`);
-    document.querySelector('#wlOnlyStale .wl-n').textContent = base.filter(tr => byTab(tr) && byOrigin(tr) && byTheme(tr) && (!useDist || byGroup(tr)) && byRole(tr) && byQ(tr) && isStale(tr)).length;
-    const inTab = base.filter(byTab).length, shownEl = document.getElementById('wlShown');
-    if (shownEl) shownEl.textContent = shown.length < inTab ? `${shown.length} de ${inTab}` : '';
+        base.filter(tr => byGroup(tr) && byMine(tr) && byRole(tr) && byStale(tr) && byQ(tr) && (!o.value || (tr.dataset.themes || '').split('|').includes(o.value))).length})`);
+    document.querySelector('#wlOnlyStale .wl-n').textContent = base.filter(tr => byTheme(tr) && byGroup(tr) && byMine(tr) && byRole(tr) && byQ(tr) && isStale(tr)).length;
+    document.querySelector('#wlOnlyMine .wl-n').textContent = base.filter(tr => byTheme(tr) && byGroup(tr) && byRole(tr) && byStale(tr) && byQ(tr) && hasMine(tr)).length;
+    const inAll = base.filter(byGroup).length, shownEl = document.getElementById('wlShown');
+    if (shownEl) shownEl.textContent = shown.length < inAll ? `${shown.length} de ${inAll}` : '';
     // el botón «Filtros» dice cuántos hay puestos
-    const nf = [wlFilter.origin, wlFilter.theme, wlFilter.role, wlFilter.stale].filter(Boolean).length;   // la distancia y la vista van fuera
+    const nf = [wlFilter.theme, wlFilter.role, wlFilter.stale, wlFilter.mine].filter(Boolean).length;   // la zona va fuera
     const fb = document.getElementById('wlFilterN'); if (fb) { fb.textContent = nf; fb.classList.toggle('d-none', !nf); }
     const n = document.getElementById('wlCount'); if (n) n.textContent = wlRows().filter(inBase).length;
 }
@@ -234,9 +236,11 @@ function wlRenderPager(total, pages) {
 [['wlRole', 'role'], ['wlTheme', 'theme']].forEach(([id, key]) => document.getElementById(id).addEventListener('change', e => {
     wlPage = 0; wlFilter[key] = e.target.value; wlApplyFilters(); wlSaveUrl();
 }));
-document.querySelectorAll('#wlLevel [data-level]').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('#wlLevel [data-level]').forEach(x => x.classList.toggle('active', x === b));
-    wlFilter.origin = b.dataset.level; wlPage = 0; wlApplyFilters(); wlSaveUrl();
+function wlMarkShow() { document.querySelectorAll('#wlShow [data-show]').forEach(x => x.classList.toggle('active', wlFilter.show.has(x.dataset.show))); }
+document.querySelectorAll('#wlShow [data-show]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.show;
+    if (wlFilter.show.has(k)) wlFilter.show.delete(k); else wlFilter.show.add(k);
+    wlMarkShow(); wlPage = 0; wlApplyFilters(); wlSaveUrl();
 }));
 // Repasar niveles: Tier 1 y Tier 2 en una lista, cada una con sus botones (Tier 1 · Tier 2 · Tier 3 · Ninguno)
 const WL_LEVELS = [['1', 'T1', 'success', 'Tier 1 · objetivo'], ['2', 'T2', 'info', 'Tier 2 · vigilancia'], ['seg', 'T3', 'secondary', 'Tier 3: sin avisos, solo agenda y resultados'], ['', 'Quitar', 'danger', 'Sin nivel']];
@@ -263,11 +267,6 @@ document.getElementById('wlLevelsModal')?.addEventListener('hidden.bs.modal', e 
 function wlMarkDist() { document.querySelectorAll('#wlDist [data-dist]').forEach(x => x.classList.toggle('active', x.dataset.dist === wlFilter.group)); }
 function wlShowGroup(g) { wlFilter.group = g; wlPage = 0; wlMarkDist(); wlApplyFilters(); wlSaveUrl(); }
 document.querySelectorAll('#wlDist [data-dist]').forEach(b => b.addEventListener('click', () => wlShowGroup(wlFilter.group === b.dataset.dist ? '' : b.dataset.dist)));   // otro clic lo quita
-document.querySelectorAll('#wlTabs [data-tab]').forEach(b => b.addEventListener('click', () => {
-    wlTab = b.dataset.tab; wlPage = 0;
-    history.replaceState(null, '', location.pathname + location.search + '#' + wlTab);
-    wlApplyFilters();
-}));
 document.getElementById('wlSearch').addEventListener('input', e => { wlPage = 0; wlFilter.q = e.target.value; wlApplyFilters(); wlSaveUrl(); });
 document.getElementById('wlOnlyStale').addEventListener('click', e => {
     wlPage = 0; wlFilter.stale = !wlFilter.stale;
@@ -275,8 +274,12 @@ document.getElementById('wlOnlyStale').addEventListener('click', e => {
     e.currentTarget.setAttribute('aria-pressed', wlFilter.stale);
     wlApplyFilters(); wlSaveUrl();
 });
-document.getElementById('wlHideHeld').addEventListener('change', () => { wlPage = 0; wlApplyFilters(); wlSaveUrl(); });
-document.getElementById('wlShowT2').addEventListener('change', () => { wlPage = 0; wlApplyFilters(); wlSaveUrl(); });
+document.getElementById('wlOnlyMine').addEventListener('click', e => {
+    wlPage = 0; wlFilter.mine = !wlFilter.mine;
+    e.currentTarget.classList.toggle('active', wlFilter.mine);
+    e.currentTarget.setAttribute('aria-pressed', wlFilter.mine);
+    wlApplyFilters(); wlSaveUrl();
+});
 
 // «Requiere tu atención» del Resumen: las candidatas que ya cotizan por debajo de su precio de compra
 // (misma clave que en el panel de la watchlist: si lo marcas como visto en un sitio, lo está en los dos)
@@ -287,7 +290,7 @@ function wlAttention() {
     const seenKeys = new Set(JSON.parse(document.getElementById('wlSeenKeys')?.textContent || '[]'));
     const dismissed = new Set(JSON.parse(document.getElementById('wlDismissedKeys')?.textContent || '[]'));
     const key = tr => `watchlist|att|zona|${tr.dataset.wlTicker}|`;
-    const hits = wlRows().filter(tr => tr.dataset.group === 'zona' && tr.dataset.held !== 'true' && tr.dataset.legacy !== 'true'
+    const hits = wlRows().filter(tr => tr.dataset.group === 'zona' && tr.dataset.held !== 'true' && tr.dataset.silent !== 'true' && tr.dataset.legacy !== 'true' && tr.dataset.buy && tr.dataset.price
                                        && !dismissed.has(key(tr)) && !(window.dismissedNoticeKeys || new Set()).has(key(tr)));
     const make = (keys, html, seen) => {
         const div = document.createElement('div');
@@ -302,14 +305,14 @@ function wlAttention() {
     const goTo = `onclick="bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-hash=watchlist]')).show()"`;
     if (hits.length > 3) {   // muchas a la vez: una sola línea que lleva a la watchlist filtrada
         const keys = hits.map(key);
-        const div = make(keys, `<a href="#watchlist" class="text-decoration-none" ${goTo}><strong>Watchlist</strong></a> · ${hits.length} candidatas por debajo de su precio de compra al {{ '%.0f'|format(target) }}%: <span></span>`,
+        const div = make(keys, `<a href="#watchlist" class="text-decoration-none" ${goTo}><strong>Watchlist</strong></a> · ${hits.length} candidatas por debajo de su Barato: <span></span>`,
                          keys.every(k => seenKeys.has(k)));
         div.querySelector('span').textContent = hits.map(tr => tr.dataset.wlTicker).join(', ');
         div.querySelector('a').addEventListener('click', () => wlShowGroup('zona'));
     } else hits.forEach(tr => {
         const cagr = (tr.dataset.cagr ? `; rentabilidad estimada ${parseFloat(tr.dataset.cagr).toFixed(1)}%` : '')
             + (tr.dataset.stale === 'true' ? ' · valoración anticuada: revísala antes de comprar' : '');
-        const div = make([key(tr)], `<a href="/ticker/${encodeURIComponent(tr.dataset.wlTicker)}#valoracion" class="text-decoration-none"><strong></strong></a> · Watchlist: cotiza a ${parseFloat(tr.dataset.price).toFixed(2)}, por debajo de su precio de compra al {{ '%.0f'|format(target) }}% (${parseFloat(tr.dataset.buy).toFixed(2)})${cagr}`,
+        const div = make([key(tr)], `<a href="/ticker/${encodeURIComponent(tr.dataset.wlTicker)}#valoracion" class="text-decoration-none"><strong></strong></a> · Watchlist: cotiza a ${parseFloat(tr.dataset.price).toFixed(2)}, por debajo de su Barato (${parseFloat(tr.dataset.buy).toFixed(2)})${cagr}`,
                          seenKeys.has(key(tr)));
         div.querySelector('strong').textContent = tr.dataset.wlTicker;
     });
@@ -397,7 +400,7 @@ async function wlEditMyPrice(ticker, btn) {
     const cur = btn.dataset.minePrice ? parseFloat(btn.dataset.minePrice) : null;
     if (await editMyPrice(ticker, btn.dataset.cur, cur, btn.closest('tr')?.dataset.held === 'true')) await wlLoad();
 }
-// Confirmar «Mi precio» sin cambiarlo: vuelve a contar los 90 días (y lo devuelve a Precio objetivo si había caducado)
+// Confirmar «Mi precio» sin cambiarlo: vuelve a contar los 90 días
 async function wlConfirmMyPrice(ticker, price) {
     try { await wlApi(`/api/watchlist/${encodeURIComponent(ticker)}/mi-precio`, 'PUT', {price}); await wlLoad(); }
     catch (x) { showToast('Mi precio', x.message, 'error'); }

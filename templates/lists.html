@@ -115,7 +115,7 @@
                                  title="Opcional: cuántas posiciones y qué peso quieres en esta lista, para ver tu progreso"><i class="bi bi-plus-lg me-1"></i>Objetivo</button>
                          {% endif %}
                          {% if list.best %}{% set b = list.best %}
-                         <span class="ms-auto small" title="Sin posición y con valoración: la más cerca de su precio de compra y, a igualdad, la de más CAGR">
+                         <span class="ms-auto small" title="Sin posición y con valoración: la más cerca de su Barato y, a igualdad, la de más CAGR">
                              <i class="bi bi-trophy-fill text-warning me-1"></i>Mejor para entrar: <a href="/ticker/{{ b.ticker }}" class="fw-bold text-decoration-none">{{ b.ticker }}</a>
                              · {% if b.drop_pct <= 0 %}<b class="text-success">en zona de compra</b>{% else %}falta caer <b>{{ num(b.drop_pct, 1) }} %</b>{% endif %}
                              {% if b.cagr is not none %}· CAGR {{ num(b.cagr, 1) }} %{% endif %}</span>
@@ -146,7 +146,7 @@
                                      <th class="text-end py-2.5 select-none" onclick="sortListTable({{ list.id }}, 'cagr')" title="Rentabilidad anual estimada comprando hoy (valoración base de la ficha)" style="cursor: pointer;">
                                          CAGR est. <i class="bi bi-arrow-down-up ms-1 text-muted" id="sort-icon-{{ list.id }}-cagr" style="font-size: 0.68rem;"></i>
                                      </th>
-                                     <th class="text-end py-2.5 select-none" onclick="sortListTable({{ list.id }}, 'drop')" title="Lo que tendría que caer el precio para llegar al de compra de la valoración base" style="cursor: pointer;">
+                                     <th class="text-end py-2.5 select-none" onclick="sortListTable({{ list.id }}, 'drop')" title="Lo que tendría que caer el precio para llegar a su Barato (tu PER de compra)" style="cursor: pointer;">
                                          Hasta compra <i class="bi bi-arrow-down-up ms-1 text-muted" id="sort-icon-{{ list.id }}-drop" style="font-size: 0.68rem;"></i>
                                      </th>
                                      <th class="text-center py-2.5 select-none" onclick="sortListTable({{ list.id }}, 'media')" title="Ordenar por Nota Media (Normas + Veredicto)" style="cursor: pointer;">

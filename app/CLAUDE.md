@@ -21,12 +21,22 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - **`day_change()`** (`portfolio_views.py`): la variación del día de una posición. La usan Contable, la tarjeta del día y
   Seguimiento. Da `closed`, `last_pct` y `last_abs`.
 - **Tareas en segundo plano:** `cache_warmer` (precarga cada 6 h), `price_scheduler`, el radar de noticias y los informes.
+- **Histórico de precios** (`price_monitor_service.download_history`, caché de 30 min por conjunto de valores): si otra pantalla
+  ya descargó un conjunto que incluye los pedidos, se recorta sin volver a Yahoo (`_from_cached_superset`). El hilo
+  `cache_warmer.warm_history_in_background` renueva cada 25 min el conjunto mayor (cartera + tesis + watchlist + índice,
+  `force=True`) para que Watchlist, Cartera y Portada no esperen a la descarga (03/11/2026).
+- **Leer `assets.data` entero cuesta** (~25 MB de JSON en 236 empresas): para recorrer todas las empresas por nivel, silencio o
+  «Mi precio» usa `tier_service.light_assets` (solo esos campos, con `json_extract`), no `query(DBAsset).all()`.
 
 ## Cambios de zona (alertas)
-- Hace falta un margen de ±0,5 pp de CAGR para cambiar de zona (`ZONE_MARGIN`).
+- Zonas de la escala común (`exit_plan_service.zone`: GANGA, BARATO, JUSTO, CARO, BURBUJA; «SOBRE BARATO» si no hay Justo
+  fijado), guardadas en `last_zones_v2` (20/11/2026; antes `last_zones`, por CAGR 18/13/8 %). La primera pasada solo registra.
+  Sin Barato fijado no hay zona ni aviso. Fijar o quitar el Justo cambia de/a «sobre Barato» sin avisar. Las alertas ya guardadas
+  conservan sus nombres antiguos (BARATA, PRECIO JUSTO, CARA).
+- Hace falta pasar un nivel por el 1 % del precio para cambiar de zona (`ZONE_MARGIN`).
 - El mismo cambio de una empresa no vuelve a avisar en 30 días (`ZONE_COOLDOWN_DAYS`). El historial se limpia de esas
   repeticiones en cada escaneo (`drop_repeated_zone_changes`).
-- Entrar en barata o ganga es «zona de compra» y enciende los globos.
+- Entrar en barato o ganga es «zona de compra» y enciende los globos.
 
 ## Avisos y señales
 - `notice_service.track()` les da una clave estable y guarda leído/descartado en la BBDD (`/api/notices/seen`,
@@ -42,6 +52,9 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   - la campana, la Bandeja de hoy y Avisos lo escuchan.
 - Ese recuento aparece en varios sitios (lista, pestaña del Centro, Resumen, globo del menú, `/api/centro/pulso`). Si se
   cambia uno, hay que revisar los demás.
+- **Señales del monitor de precios** (`notice_service.track`, 20/11/2026): el movimiento anormal del día (`kind=anormal`, ventana `1d`) no
+  parpadea: una vez que salta, sigue toda la sesión aunque el precio vuelva a cruzar el umbral (`day_signals`). Descartar una señal en el Resumen
+  la descarta también en la Watchlist, y al revés (`SIGNAL_SCOPES`, `mirror_dismissed_signals`).
 - Para crear un tipo de aviso nuevo, ver `docs/pantallas/avisos.md`.
 - Los avisos de resultados pendientes de revisar (`new_results`, `review_ready`) se quitan también desde Tesis con la clave
   del Centro (`notice_service.thesis_notice_key`); la marca de las fichas sigue hasta revisarlos.
@@ -92,6 +105,22 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   (`lessons_rejected` en settings). No se aplica al Director de Comparar (ignora a propósito precio y múltiplos) ni a la
   revisión de resultados de las tesis.
 
+## Arquitecto de cartera (`portfolio_architect_service`)
+- «Analizar cartera» en Portfolio ideal → Análisis: Gemini Pro, solo al pulsar. Prompt en `config/portfolio_architect.md`.
+- La app calcula y le pasa la diversificación de cada bloque (rol) y de la cartera: N efectivo, mayor posición, reparto por
+  sector/país/divisa y correlación de rendimientos **semanales** de 1 año. La IA no recalcula cifras: opina de motores
+  económicos y decide (como mucho 5 cambios; sustitutos solo de las candidatas con rol).
+- Se guardan los 8 últimos en `settings['portfolio_architect_runs']`. Detalle: `docs/pantallas/portfolio_ideal.md`.
+
+## Arquitectura: plazas y motores (`architecture_service`)
+- Como mucho 15 empresas (`max_positions`), en plazas por rol (`slots` en `portfolio_roles.yaml`; lo cambiado en pantalla,
+  en `settings['architecture']`). Cada empresa tiene un motor económico (`config/portfolio_motors.yaml`, o
+  `assets.data['motor']` elegido a mano). Dentro de un bloque, dos plazas no comparten motor.
+- Los rangos de peso dirigen el dinero nuevo («aportar aquí» / «no aportar»); nunca proponen vender. Con las plazas llenas,
+  solo cambios uno por uno, con su impuesto (`savings_tax`) y el rendimiento extra que necesitan.
+- Sin IA ni descargas propias: usa las empresas del Portfolio ideal (`_ideal_companies`) y las correlaciones semanales del
+  histórico ya en caché (`price_monitor_service.cached_history`).
+
 ## Diario de cada empresa (`company_notes_service`, tabla `company_notes`)
 - Notas libres con fecha para cualquier empresa, en un panel lateral de la ficha, junto con las operaciones (su porqué) y
   lo de la tesis. Todas juntas, en la pantalla Diario del menú (`/diario`), con las operaciones sin porqué.
@@ -102,6 +131,15 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   llegó, si compraste y qué hizo después (`waiting_entries`: lo que costó apurar).
 
 ## Cuentas anuales (`financials_update_service`)
+- El texto pegado de fiscal.ai se lee sin IA (`fiscal_paste_service.parse`); Gemini solo si no se entiende.
+- Al pegar, `known_errors` repasa los errores conocidos de fiscal.ai y los apunta en los hechos de las cuentas
+  (`accounts_notes`, los leen los informes) y en el mensaje:
+  - EBITDA igual al EBIT con amortizaciones en la caja: se corrige;
+  - BPA de céntimos redondeado a 2 decimales (XRF.AX, 23/11/2026): se rehace con beneficio / acciones si redondea a lo mismo;
+  - deuda a largo mayor que todo el pasivo a largo: solo aviso, la causa cambia (16/11/2026: LAGR-B.ST deuda inflada,
+    deuda neta/EBITDA 3,8x en vez de 1,5x; NEE deuda fuera del pasivo; VACN.SW bono que vence; ERF.PA híbridos). Se
+    contrasta con la deuda neta que publica la empresa y se corrige a mano;
+  - el no operativo que no cuadra no se toca (partidas intermedias de verdad en DGE.L, OMAB).
 - Las cuentas pegadas de fiscal.ai (`full_audit_structure`) ganan el año nuevo solas desde Yahoo, solo con las cifras que
   cuadran en el año que ya tienes, y al volver a pegarlas se conservan los años antiguos (`merge`). Detalle en
   `docs/pantallas/ficha.md` (Finanzas).
@@ -113,6 +151,8 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - No salen en Avisos ni en la Bandeja. Están en Noticias y en la ventana «N noticias esta semana» de la portada.
 - El radar corre cada sábado desde las 8:00 (`RADAR_WEEKDAY`/`RADAR_START_HOUR` en `thesis_ai_service`) y repasa la semana
   hábil que acaba de cerrar.
+- Corre igualmente en la semana de resultados (07/11/2026): la revisión de resultados solo lee el comunicado y la call, no
+  busca noticias, así que no la sustituye.
 - Las consultas a la IA van en paralelo (`THESIS_NEWS_WORKERS`, 3).
 - Una consulta por tesis de cartera (≥4/5). Las de seguimiento, todas en una sola consulta conjunta y solo 5/5
   (`tracking_due`, `run_tracking_digest`); su resumen lleva `joint`. El resumen semanal solo cubre la cartera.
@@ -178,10 +218,26 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   - en la pestaña Resultados, todas las revisiones en una tabla y, en cada una, «Frente a <la anterior>»
     (`review_changes`: veredicto, KPIs que se mueven, hipótesis que cambian). En el cuadro de mando, la evolución por
     periodo con las cifras y el valor anterior junto al último (`evaluate_kpi` → `prev`).
-- **Valoración:** un único caso base con selector BPA o FCF. Las zonas están en `config/settings.json` → `valuation`.
+- **Valoración:** un único caso base con selector BPA o FCF.
+- **Escala de precio común (20/11/2026): Ganga · Barato · Justo · Caro · Burbuja**, la misma en Watchlist, Base de datos,
+  Plano y ficha. Todo con los PER razonados de cada empresa, sin porcentajes comunes (`exit_plan_service.entry_level` +
+  `zone`, etiquetas en `ZONE_LABELS`):
+  - Ganga: ≤ precio al 18 % (la única con fórmula) y ≤ Barato; Barato: ≤ tu PER de compra (`buy_multiple`) × BPA a 12 meses del plan;
+  - Justo es una horquilla: desde Barato hasta la mitad entre su Justo y su primer corte; Caro: hasta el corte; Burbuja: el corte o más;
+  - sin PER de compra → «Sin valorar»; con Barato pero sin Justo fijado → «Sobre Barato» (gris), sin inventar un Justo;
+  - Recortar ⅓ y Salir son acciones del plan: solo en lo que tienes (en la ficha, para lo demás el corte se dibuja como «Burbuja»).
+  - Los avisos también (20/11/2026): cambios de zona (`alerts_service`), «zona de compra» y «cerca» de la Watchlist y la
+    previsión al alza se miden contra Barato; sin Barato no avisan. Portada (agenda y Watchlist del día) y Listas usan
+    `watchlist_views.entry_proximity`. Para que el cambio no soltara avisos, se hizo un paso único (`_baseline_barato`,
+    `settings['watchlist_notices_basis']`) que descartó los que salían de más. Los descartados no vuelven mientras dure la situación.
+    La foto de Decisiones (`decision_review_service.snapshot`) guarda también la zona de la escala (`scale`); «zona» = a precio ≤ Barato
+    (las anteriores al 20/11/2026 son contra el precio al 18 %).
+  - `entry_level` es ligero (`levels_only`: sin cuentas, cambios de divisa ni revisiones de estimaciones, que no cambian los niveles; una sola
+    `bv.live`); la Base de datos lo calcula en paralelo. 77 empresas: ~0,7 s en frío de caché de disco.
 - **Plan de salida** (`exit_plan_service`; pestaña «Valoración y salida» de la tesis y «Salida N×» en su franja; lo que falta
-  para el próximo recorte, en la columna «Recortar» de Cartera › Seguimiento (del resumen guardado); en el gráfico de la ficha, líneas grises del justo y
-  los cortes que caen dentro del gráfico y, los que quedan por encima, en una etiqueta arriba (`_exit_lines`)):
+  para el próximo recorte, en la columna «Recortar» de Cartera › Seguimiento (del resumen guardado); en los gráficos de la ficha (Resumen y Valoración › Niveles
+  de precio), los mismos niveles —Ganga, Barato, Justo, Recortar ⅓, Salir, «Mi precio»— que da `/api/ticker/{t}/precio-valoracion`
+  (`levels`); solo se dibujan los que caen dentro de lo que se ve):
   - precio justo = el que da un 10 % al año con la valoración base (tu crecimiento y tu múltiplo de salida); ratio =
     precio / justo. Por encima de 1,0× no se amplía (regla del usuario);
   - dos escalones (02/11/2026): primer corte → recortar ⅓; segundo → salir (vender lo que quede). Sin núcleo. El plan
@@ -201,6 +257,17 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
     cartera»; `exit_countdown` (cuenta atrás) solo en Otros.
     Sustituye a `lesson_multiple`. Si Yahoo no da los cierres, no se guarda nada (no se cierran avisos). «No lo hago» a
     un escalón no silencia el siguiente; vender todo (o comprar más) reinicia el ciclo;
+  - **base de los múltiplos:** el BPA a 12 meses de los analistas; en una cíclica en pico se puede medir sobre el BPA real de
+    12 meses («Medir sobre el BPA real», `exit_plan_base` = "ttm" en `assets.data`, solo en la ficha, no va al YAML; etiqueta
+    «PER TTM»). Si la estimación de los analistas está en otra escala que el BPA real (más de 4×, `UNIT_RATIO`: ADR como OMAB),
+    no se usa ni en la valoración base (año en curso) ni como base del plan (11/11/2026). Un ADR que ya estima en la moneda de
+    cotización (TSM: cuentas en TWD, estimaciones en USD) no se reconvierte (`analyst_eps_estimates`, 23/11/2026);
+  - **por empresa, con o sin tesis (10/11/2026):** justo y cortes se ajustan en la ficha › Valoración base (`exit_plan_cfg` en
+    `assets.data`; `exit_cfg`, `validate_cfg`, `save_cfg`). Vacío = automático (justo al 10 % con tu valoración; cortes 1,5×/2,0×).
+    Una sola fuente en las dos pantallas: con tesis, `save_cfg` reescribe también el bloque `exit:` del YAML (con evento en
+    el timeline) y `import_spec` copia el `exit:` del YAML a la empresa (`sync_from_thesis`: el YAML editado a mano manda).
+    Mientras la empresa no tenga `exit_plan_cfg`, vale el `exit:` de la tesis. API: `GET/POST /api/ticker/{t}/salida` y
+    `POST …/salida/no-lo-hago` (`full_plan`, `plan_json`). `valuation` y `deadline` siguen solo en la tesis.
   - por tesis (`exit:` del YAML; la importación lo guarda en `extra`): `fair_multiple` (el justo del plan: manda sobre la valoración base) y `trim1_multiple`/`trim2_multiple` (mandan
     sobre 1,5×/2,0×), razonados con datos reales (historia propia sin 2020-21, crecimiento, ROIC, volatilidad). Las
     empresas en BPA se miden sobre el BPA a 12 meses (`forward_metric`, estimaciones de los analistas); las de FCF y las que
@@ -212,9 +279,18 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
     bloque del YAML (`set_yaml_exit`), reimporta y lo anota en el timeline con el antes y el después;
   - plazo de prueba (`exit: {deadline: {date, kpi, text}}` en el YAML): pasada la fecha sin ese KPI en verde → «vender o
     revisar la tesis» (`trial`). Los «No lo hago» salen en el trimestral y el anual (`report_service.exit_declines`).
+- **BPA ajustado de los analistas** (21/11/2026, ISRG): si la empresa publica BPA ajustado, la valoración y el plan se miden
+  en esa escala (múltiplos pasados con la proporción ajustado/contable), sin fijar años a mano. Al guardar o revisar la valoración
+  se guarda esa diferencia (`basis_gap_pct`, la de `analyst_eps_estimates`); si la proporción cambia un 10 % o más (como mucho una vez al año: es la del último ejercicio cerrado)
+  (`BASIS_DRIFT_PCT`) y la diferencia era ≥ 10 %, aviso `basis_drift` (alcance `valoracion`, Tu cartera; `basis_notices`,
+  solo con las estimaciones en caché). Fuera: escalas de más de 4× (ADR, unidades) y lo que todo mide sobre el BPA real.
 - **Supuestos frente a lo real** (`valuation_reality_service`):
   - compara con el crecimiento de la métrica por acción a 3/5/10 años y con el múltiplo real (cierre de año / métrica;
     media 5 a, mediana 10 a);
+  - **moneda** (03/11/2026): si las cuentas van en otra moneda que la cotización (Accelleron: USD y CHF; EVO: EUR y SEK),
+    la métrica se convierte con el cambio medio de cada año (`fx_by_year`; antes el múltiplo salía un 20 % más bajo o
+    absurdo, 251x en EVO). Si el último ejercicio no cuadra con el BPA/FCF de 12 meses de Yahoo (ADR: OMAB; las
+    cuentas son por acción ordinaria y el precio por ADR), el múltiplo no se compara (`TTM_TOLERANCE`); el crecimiento sí;
   - los clasifica en conservador / ajustado (hasta +5 pp o +20 % de múltiplo) / optimista;
   - se ve en la pestaña Valoración (bajo cada supuesto y en la casilla «Supuestos»);
   - solo si son optimistas sale también en Señales, con un ⚠ junto al CAGR de la Watchlist, y añadido a los avisos de zona
@@ -277,6 +353,51 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
 - Pantalla propia `/roboadvisor` (ver `docs/pantallas/roboadvisor.md`); en Cartera solo suma al Patrimonio del Resumen.
   La renta fija del usuario se dejó fuera (25/10/2026).
 
+## Mínimos que exigimos (`minimums_service`, 16/11/2026)
+- Lo que no toleramos, sea cual sea la nota. Sin IA: cuentas guardadas (`forensic_ratios_service.minimum_metrics`, las
+  mismas cifras que los pilares) y notas de los informes. Las notas miden calidad; los mínimos solo marcan lo intolerable.
+- Incumple si:
+  - crecimiento: FCF por acción y BPA < 6 %/año (CAGR de medias de 3 años, hasta 10, desde el último salto anómalo de
+    acciones y su primer dato; < 5 años = sin datos). Un BPA o FCF que pasa a negativo incumple. Por acción: la dilución
+    ya va descontada, así que no hay mínimo de dilución;
+  - foso: Franquicia ≤ 5, o Pilar 1 < 1.0 con Franquicia ≤ 6;
+  - rentabilidad: ROIC medio con fondo de comercio < 10 % y ROIIC 5 a < 10 %, salvo FCF por acción ≥ 12 %/año (prueba por
+    acción de los compradores en serie);
+  - deuda: deuda neta / EBITDA > 3x el último año con EBITDA (o EBIT + amortizaciones) y de media en 3;
+  - veredicto: lo descarta (`verdict_rejection`). Los descartes de otros informes, solo «a revisar».
+  - «A revisar» también si el abogado del diablo saca ≤ 5/10 (`MAX_DESTROYER`, alta vulnerabilidad; 19/11/2026): no
+    incumple ni cambia notas; en una de cartera, aviso `destroyer_low` (Tu cartera) mientras siga ≤ 5.
+  - Sin rentabilidad ni deuda: bancos, aseguradoras (no corredores), bolsas con cámara de compensación y fabricantes con
+    financiera propia (`OWN_FINANCE`: Deere, Caterpillar…).
+- Marca en la ficha (junto a la nota; en el globo, el detalle y lo que queda «sin datos»); en la Base de datos no (ensucia
+  la tabla, decisión del usuario). Aviso `min_fail`, uno por empresa y solo de la cartera; vuelve a avisar si cambia lo que incumple.
+- Mira el pasado: una empresa que sale de un bache (MIPS) puede incumplir crecimiento aunque se espere mucho; es una
+  señal para mirarla, no un descarte automático.
+
+## Criba de calidad (`criba_service`, `config/criba.yaml`, 20/11/2026)
+- ¿Pasa la empresa tus normas? Sin IA ni descargas: combina las notas ya guardadas (Veredicto, Franquicia, Dirección,
+  Auditoría, abogado del diablo y los 5 pilares). Complementa a los mínimos (que miran las cuentas); no los sustituye.
+- Resultado: `pasa` (no se enseña), `revisar` (gris), `construccion` (ámbar) o `no_pasa` (rojo), con los motivos. Solo en el Resumen de la ficha.
+- **Líneas rojas** (con una basta): Veredicto o Normas < 6,5; Pilar 2 < 1,5 («crece poco»: el foso no lo compensa; el
+  Pilar 2 ya mezcla trayectoria y pista). El motivo de descarte que escriben los informes no descarta aquí (como en los
+  mínimos: «a revisar»).
+- **Combinaciones** (descartan juntas, no por separado): foso flojo + riesgo alto, foso flojo + ROIC bajo (se compensa con
+  Pilar 5 ≥ 1,5: compradoras en serie), dirección floja + deuda, cuentas dudosas + dirección floja. Foso erosionándose =
+  foso flojo, nunca descarte solo (el informe puede decir «ligeramente»).
+- **Foso en construcción:** Pilar 2 ≥ 1,7 + tendencia «ensanchándose» + pista no corta perdona las combinaciones de foso.
+- **A revisar** (`revisar`, gris; 20/11/2026): pasa pero sin destacar: Veredicto y Normas < 7,5 a la vez (`justito`). No es
+  descarte. No se cuentan temas medianos (cuenta dos veces lo que el Veredicto y las Normas ya integran; marcaría a
+  empresas irregulares como MELI o MIPS). Ametek está justo en el borde (Normas 7,5); el corte se calibra con ejemplos.
+- Orden de resultado: no pasa → en construcción → a revisar → pasa.
+- Umbrales en el YAML; la tendencia del foso la pasa la vista (`moat_summary`). Se calibra con ejemplos del usuario en el
+  banco `CASOS` de `tests/test_criba.py`: añadir una fila por cada caso nuevo.
+- **Solo juzga lo hecho con Claude** (20/11/2026, decisión del usuario: «olvida los hechos con Gemini»): exige que sus 9
+  informes (`REQUIRED`: veredicto, franquicia, dirección, auditoría y los 5 pilares) sean de Claude
+  (`ai_review_service.source`); si alguno es de Gemini o falta, no devuelve nada (`state` None, no sale chip). El abogado
+  del diablo de Gemini se ignora. Las notas viejas de Gemini daban falsos descartes (Apple con Pilar 2 = 0,0). La criba
+  aparece sola a medida que se rehacen empresas con la skill `informes-claude`. No mira si el prompt es anterior al
+  cambio de `PROMPT_UPDATES` (letra V de la cola): son de Claude.
+
 ## Informes de IA de la ficha (`agents/`, `interfaces/api/analysis_api.py`)
 - Orden: auditoría → franquicia y dirección → abogado del diablo (opcional) → veredicto → valoración y tesis. Normas: 5 pilares
   sueltos (`rules_pilar1..5`); el contexto de normas para otros agentes sale de ellos (`rules_context`).
@@ -284,13 +405,55 @@ Se carga al trabajar en `app/`. Las reglas generales están en el `CLAUDE.md` de
   dos para cruzar, y una síntesis (Pro) con las cuentas y los cruces entre estados. VC/PE: un solo agente (Pro).
 - Las cifras que ven los agentes: `get_enriched_audit_context` = síntesis forense + cuentas (en millones, 10 años + LTM)
   + ratios forenses calculados en Python (`forensic_ratios_service`). Los agentes no deben recalcularlos.
+  La auditoría forense también lee las cuentas de `full_audit_structure` (`audit_statements`), no el texto pegado
+  (`manual_audit_raw` solo trae las columnas del último pegado). Al pegar, «Dec '25» sobre «2025» es el mismo año (`merge`).
 - Cada contexto entra **una sola vez** en cada prompt (también ojo con `` `{x}` `` entre backticks: se expande).
   Lo vigila `tests/test_agent_prompts.py`.
 - Aguas abajo del director (tesis, abogado del diablo) franquicia y dirección van condensadas (`condensed_report`).
 - El abogado del diablo va **antes** del veredicto (ataca franquicia, dirección y auditoría): así el director, la
   valoración (escenario pesimista) y la tesis («Respuesta al abogado del diablo») lo usan sin regenerar nada.
+  Veredicto, tesis y valoración solo le llegan si son de la misma ronda (posteriores a auditoría, franquicia y dirección;
+  `fresh_downstream`): al rehacer, los viejos anclarían su juicio.
 - Normas de Calidad: las de serie en `config/quality_rules.yaml`; las del usuario, en settings `custom_evaluation_rules`
   (Ajustes). La norma del usuario manda: las tareas `rules_pilarN_task` son un esqueleto común (`rules_pillar_method`
   en `prompts.yaml`). Cada pilar recibe sus métricas ya calculadas (`pillar_metrics_markdown`: CAGR, ROIC medio, ROIIC…)
   y solo sus cuentas (`PILLAR_STATEMENTS`). La nota se guarda siempre como «X.X/2.0» (`pillar_score`).
+  **Pilares independientes (12/11/2026):** no reciben la síntesis de la auditoría ni notas de otros informes
+  (`pillar_context`); si no, el veredicto, que pesa auditoría y normas, contaría dos veces la misma opinión. Sí reciben
+  los hechos de las cuentas (`assets.data['accounts_notes']`, `accounts_facts`): partidas puntuales y cambios de
+  presentación apuntados al cargarlas (datos, no juicios).
+- **Franquicia y dirección, sin anclaje (16/11/2026):** reciben cuentas, ratios, métricas de los pilares y hechos de las cuentas
+  (`independent_context`), no la síntesis de la auditoría (su nota y veredicto). El abogado del diablo y el director sí
+  la reciben (`get_enriched_audit_context`, que desde el 18/11/2026 lleva también los hechos de las cuentas: así la
+  valoración y la tesis no valoran sobre un FCF inflado por reservas o SBC). El director no vuelve a restar lo que el informe de un pilar ya descontó.
+- **Dirección y capital (16/11/2026):** rúbrica de tres partes con escala anclada en datos: A resultados por acción
+  (50 %: ROIC total frente al coste de capital del 8-10 %, ROIIC, FCF y BPA por acción, acciones netas), B destino de la
+  caja en 10 años (30 %: compras, recompras, dividendos, deuda) y C alineación e integridad (20 %, del informe de
+  `management_specialist`, que no pone nota). Nota = 0,5·A + 0,3·B + 0,2·C, no más de A + 1,5; cada hecho cuenta una vez.
+  **Giro reciente (18/11/2026, UBER):** la que nunca había superado el coste de capital y lleva 2 ejercicios + LTM con
+  ROIC ≥ 10 % y beneficio operativo al alza (ROIIC 5 a > 20 %, FCF positivo, sin dilución) se juzga en A por el nivel reciente con una banda
+  menos, y en el Pilar 3 puntúa 1.0, hasta cumplir los 4 años. No movió `PROMPT_UPDATES`: no reabre las ya hechas.
+- **Pilar 2 = trayectoria + pista (19/11/2026):** dos agentes en paralelo y sin verse (`run_growth_pillar`): la
+  trayectoria (`rules_pilar2_task`, parte A de la norma) da la nota; la pista (`rules_pilar2_pista_task`, parte B:
+  mercado servible, cuota, crecimiento que viene frente al consenso, techo que ya factura) solo pone tope (2,0/1,5/1,0/0,5).
+  `combine_growth_pillar`: nota = la de A, como mucho el tope; textos, pros, contras y descartes, juntos. Para el resto de
+  la app sigue siendo un solo `rules_pilar2`; las dos partes, además, en `rules_pilar2_parts` (nota, tope, clase de pista
+  y crecimiento por acción, de `<pista>`/`<crecimiento>` del resumen de B) para las sub-pestañas de la ficha
+  (`growth_pillar_view.render_html`, también como `result_html` de la tarea). La parte A tiene además aceleración sostenida (3-5 años buenos, como mucho
+  1,5) y cambio de perímetro (juzga lo que queda; sin cifras, como mucho 1,0).
+  **Situación especial** (`<situacion tipo revisar>` en el resumen de A → `rules_pilar2_situation`: tipo, causa, AAAA-MM):
+  no cambia la nota; sale en la ficha, en `rules_context` (el Veredicto no resta otra vez) y en el globo del mínimo de
+  crecimiento (sigue incumpliendo). La norma del Pilar 2 de la BD (Ajustes) se actualizó con la del YAML. Ni esto ni los
+  cambios del foso (pista al ritmo que viene, ROIIC, indicador de tendencia, segmento que da el beneficio) movieron
+  `PROMPT_UPDATES`.
 - Crews de dos agentes (franquicia, dirección): `merge_crew_outputs` une las dos salidas; solo la segunda lleva `<resumen>`.
+- **Rehacer con Claude** (`ai_review_service`, desde 09/11/2026): los informes de Gemini se rehacen poco a poco con la
+  skill `informes-claude`. Sin tabla propia: quién hizo cada informe sale de `<tipo>_usage.models` y la fecha, de
+  `analysis_tasks` (las de Claude llevan «_claude_» en el id). Cuenta los 10 del estudio y las normas. Cambio de prompt (`PROMPT_UPDATES`, 16/11/2026: Dirección, abogado del diablo, Veredicto y Pilares 3 y 5): los de Claude
+  de antes de esa fecha cuentan como por rehacer (letra V; fecha de cada informe en `analysis_tasks`, `report_dates`). Cola: cartera →
+  Tier 1 → 2 → 3 → Dudas (24/11/2026, las que no tienen nivel); dentro, primero las empezadas y luego lo más antiguo; se ve en la pestaña «Rehacer IA» de la Base de datos (columna «Con Claude»)
+  y con `claude_reports.py cola [N]`.
+  **Pista pendiente (25/11/2026):** un Pilar 2 de Claude sin `rules_pilar2_parts.runway` (hecho antes de la pista) sale con
+  una **P** en su lugar de la columna de normas (`CPCCC`) y se queda en la cola aunque esté 10/10 (`runway_missing`). No quita
+  el «al día» (`complete`, `source`): la criba y el Plano siguen igual. Se rehace solo la pista: `prompt T rules_pilar2_pista`
+  → `save T rules_pilar2 <trayectoria> <pista>` (la trayectoria se reconstruye de lo guardado, no se rehace).

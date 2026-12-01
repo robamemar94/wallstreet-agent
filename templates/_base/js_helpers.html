@@ -6,6 +6,35 @@
             v = Number(v);
             return (sign && v > 0 ? '+' : '') + v.toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
         };
+        // Gráficos de precio con niveles (ficha): los que caen fuera del rango que se ve, apuntados en el borde de arriba o
+        // de abajo con su precio y la distancia al de hoy. style: {nombre: [color, …]}; pos: x, xanchor y sep de la etiqueta.
+        // Precio de un nivel: con 2 decimales por debajo de 100 (una acción de 5 A$ no puede enseñar «6» en vez de 6,29), sin ellos por encima.
+        window.fmtPx = p => fmtNum(p, Math.abs(p) < 100 ? 2 : 0);
+        window.offLevels = (levels, price, style, pos = {x: 0.995, xanchor: 'right'}) => {
+            const tag = l => `<span style="color:${(style[l.nm] || ['#94a3b8'])[0]}">${l.nm} <b>${fmtPx(l.price)}</b> (${fmtNum(100 * (l.price / price - 1), 0, true)} %)</span>`;
+            const out = [];
+            [[levels.filter(l => l.price > price).sort((a, b) => a.price - b.price), '↑', 1, 'top'],
+             [levels.filter(l => l.price <= price).sort((a, b) => b.price - a.price), '↓', 0, 'bottom']].forEach(([ls, arrow, y, yanchor]) => {
+                if (ls.length) out.push({xref: 'paper', yref: 'paper', x: pos.x, xanchor: pos.xanchor, y, yanchor, showarrow: false, align: pos.xanchor,
+                                         text: `<span style="color:#94a3b8">${arrow}</span> ` + ls.map(tag).join(pos.sep || ' · '), font: {size: 10}, borderpad: 1,
+                                         bgcolor: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'rgba(33,37,41,0.9)' : 'rgba(255,255,255,0.9)',
+                                         hovertext: hoverWrap([...new Set(ls.map(l => l.why).filter(Boolean))].join('\n\n')) || undefined});
+            });
+            return out;
+        };
+        // Globo de una anotación de Plotly con colores propios: sin esto, el texto sale del color de la línea sobre un gris
+        // opaco y en el Justo (gris azulado) no se lee. Borde con el color del nivel.
+        window.annoHover = color => {
+            const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            return {bgcolor: dark ? '#1f2937' : '#ffffff', bordercolor: color, font: {color: dark ? '#e5e7eb' : '#1f2937', size: 11}, align: 'left'};
+        };
+        // Texto largo para un globo de Plotly (no parte las líneas solo): saltos cada ~n caracteres, en <br>.
+        window.hoverWrap = (s, n = 72) => (s || '').split('\n').map(par => {
+            const lines = []; let cur = '';
+            par.split(' ').forEach(w => { if (cur && (cur + ' ' + w).length > n) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
+            if (cur) lines.push(cur);
+            return lines.join('<br>');
+        }).join('<br>');
         // «Mi precio» (de compra o, en las de cartera, para ampliar): lo pide, lo guarda y devuelve true si cambió. Vacío lo quita.
         window.editMyPrice = async (ticker, cur, current, held = false) => {
             const txt = prompt(`Mi precio ${held ? 'para ampliar' : 'de compra'} de ${ticker} (${cur}). Vacío para quitarlo:`, current ? fmtNum(current, 2) : '');
@@ -39,6 +68,12 @@
         };
         // Var. día € fuera de horario (igual que la macro ext_eur; x de ext_day_eur)
         window.extEur = (x, cur = '') => {
+            const sgn = n => n > 0 ? 'text-success' : (n < 0 ? 'text-danger' : 'text-muted');
+            if (x.kind === 'post' && x.session != null) {   // la sesión como cualquier fila y, debajo, solo lo del post-market (igual que la macro)
+                const q = `${fmtNum(x.price, 2)} ${cur} (${fmtNum(x.pct, 2, true)} %)${x.time ? ' · ' + x.time : ''}`;
+                const post = Math.abs(x.pct) >= {{ EXT_MIN_PCT }} ? `<br><span class="ext-eur ${sgn(x.eur)}" style="font-size: .7rem;" data-ext-tone="${x.eur > 0 ? 'up' : 'down'}" data-ext-tip="${`Post-market ${q} · hoy con él: ${fmtNum(x.total, 2, true)} €`.replace(/"/g, '&quot;')}"><i class="bi bi-moon-stars-fill"></i> ${fmtNum(x.eur, 2, true)} €</span>` : '';
+                return `<span class="eur-open ${sgn(x.session)}">${fmtNum(x.session, 2, true)} €</span>${post}`;
+            }
             const v = x.total, k = v > 0 ? 'text-success' : (v < 0 ? 'text-danger' : 'text-body-secondary');
             const quote = `${fmtNum(x.price, 2)} ${cur} (${fmtNum(x.pct, 2, true)} %)${x.time ? ' · ' + x.time : ''}`;
             const tip = x.kind === 'pre' ? `Pre-market ${quote}` : x.session == null ? `Post-market ${quote}` : `Sesión ${fmtNum(x.session, 2, true)} € · post-market ${fmtNum(x.eur, 2, true)} €`;

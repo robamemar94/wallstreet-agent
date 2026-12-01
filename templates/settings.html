@@ -66,19 +66,6 @@
 <div class="tab-pane fade st-pane" id="st-valoracion" role="tabpanel">
     <div class="st-grid">
         <div class="st-card">
-            <div class="st-h"><i class="bi bi-bullseye"></i>Umbrales de valoración · ratio precio / justo</div>
-            <div class="row g-3">
-                    <div class="col-6"><label class="form-label st-l" for="val-ganga">Ganga (menor a)</label>
-                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-ganga" value="{{ settings.valuation.ganga }}" step="0.05"><span class="input-group-text">ratio</span></div><div class="st-s">Ej.: 0,60 = precio un 40 % menor al PER justo.</div></div>
-                    <div class="col-6"><label class="form-label st-l" for="val-barata">Barata (menor a)</label>
-                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-barata" value="{{ settings.valuation.barata }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
-                    <div class="col-6"><label class="form-label st-l" for="val-justo-max">Precio justo (hasta)</label>
-                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-justo-max" value="{{ settings.valuation.justo_max }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
-                    <div class="col-6"><label class="form-label st-l" for="val-cara-max">Cara (hasta)</label>
-                        <div class="input-group input-group-sm"><input type="number" class="form-control" id="val-cara-max" value="{{ settings.valuation.cara_max }}" step="0.05"><span class="input-group-text">ratio</span></div></div>
-            </div>
-        </div>
-        <div class="st-card">
             <div class="st-h"><i class="bi bi-mortarboard"></i>Avisos de las lecciones</div>
             <div class="row g-3">
                 <div class="col-6">
@@ -257,12 +244,6 @@
             lessons: {
                 averaging_buys: parseInt(document.getElementById('les-buys').value) || 3,
                 recent_days: parseInt(document.getElementById('les-days').value) || 45
-            },
-            valuation: {
-                ganga: parseFloat(document.getElementById('val-ganga').value),
-                barata: parseFloat(document.getElementById('val-barata').value),
-                justo_max: parseFloat(document.getElementById('val-justo-max').value),
-                cara_max: parseFloat(document.getElementById('val-cara-max').value)
             },
             performance: {
                 benchmark_ticker: document.getElementById('perf-benchmark').value.toUpperCase(),

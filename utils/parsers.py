@@ -1,5 +1,11 @@
 import re
 
+def parse_headline(markdown_text):
+    """El <titular> del bloque <resumen> (1-2 frases), o '' si el informe no lo trae."""
+    m = re.search(r'<titular>(.*?)</titular>', str(markdown_text or ''), re.DOTALL | re.IGNORECASE)
+    return re.sub(r'\s+', ' ', m.group(1)).strip() if m else ''
+
+
 def parse_summary(markdown_text):
     score = "N/A"
     rejection = None
@@ -149,3 +155,25 @@ def parse_sub_report(markdown_text):
         cons = [i.strip() for i in items if i.strip()]
         
     return score, pros, cons
+
+
+SITUATION_LABELS = {"bache": "bache temporal", "perimetro": "cambio de perímetro", "reestructuracion": "reestructuración",
+                    "cambio_modelo": "cambio de modelo", "aceleracion": "aceleración reciente"}
+SITUATION_TYPES = tuple(SITUATION_LABELS)
+_SITUATION = re.compile(r'<situacion\b([^>]*)>(.*?)</situacion>', re.DOTALL | re.IGNORECASE)
+
+
+def parse_situation(text):
+    """Marca de situación especial del Pilar 2: <situacion tipo="…" revisar="AAAA-MM">causa</situacion>.
+    Devuelve (texto sin la marca, {tipo, revisar, texto} o None). Un tipo desconocido o sin causa no cuenta."""
+    m = _SITUATION.search(text or "")
+    if not m:
+        return text, None
+    clean = _SITUATION.sub("", text).strip()
+    attrs = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', m.group(1)))
+    kind = (attrs.get("tipo") or "").strip().lower().replace("í", "i").replace("é", "e").replace(" ", "_")
+    cause = re.sub(r"\s+", " ", m.group(2)).strip()
+    if kind not in SITUATION_TYPES or not cause:
+        return clean, None
+    review = (attrs.get("revisar") or "").strip()
+    return clean, {"tipo": kind, "revisar": review if re.fullmatch(r"\d{4}-\d{2}", review) else "", "texto": cause}

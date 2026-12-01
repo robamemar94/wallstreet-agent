@@ -83,6 +83,12 @@ events:
     title: "Revisión de la tesis: concentración en un cliente, cuadro de mando de 10 KPIs y valoración por múltiplos"
     body: "Se añade el riesgo nº 1 medible (un hiperescalar ≈20% de las ventas); 10 KPIs (2 adelantados) con cifras ajustadas y 4 kill switches medibles; matriz de riesgos con señal de alarma; catalizadores con fecha; opciones de futuro; escenario bajista severo y probabilidades; valoración por múltiplos (~24x PER a 12 meses vista: razonable, no exigente). Ver los bloques «Actualización» de 1.4, 1.6, Photonics, 2.4, 3.6, 4.2, 4.3, 7.1–7.5, el dashboard, 8.2, 8.5, 10 y 11. Los resultados del H1 FY27 (19/11/2026) se revisarán aparte."
 
+exit:
+  fair_multiple: 26
+  trim1_multiple: 31
+  trim2_multiple: 37
+  rationale: 'Justo = su valor por calidad e historia sin burbujas: PER 26 sobre el BPA a 12 m (≈27,7 sobre ~134,6p), el centro de su rango normal 25-30 (2017-19 y 2022-25, con tipos bajos y altos) y el mismo múltiplo de salida de la valoración base; rinde ~8 %/año, menos del 10 % por ser más segura. Recortar a 31 (≈4.440p, ~33 en esa escala): justo encima del techo normal (31-32). Salir a 37 (≈5.300p, ~39-40): donde empezó la burbuja de 2020; rinde <1 %/año. Con estos cortes se habría recortado antes del −15 % de junio de 2026.'
+
 pillars:
   - key: organic_growth
     name: Crecimiento orgánico

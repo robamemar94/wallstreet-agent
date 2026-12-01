@@ -5,12 +5,6 @@
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-body py-3">
         <div class="row align-items-center g-0">
-          <div class="col-auto pe-4 border-end me-4">
-            <div class="text-muted fw-bold mb-1" style="font-size:0.72rem;letter-spacing:.05em;">INGRESOS POR DIVIDENDO</div>
-            <div class="d-flex align-items-baseline gap-2">
-              <span class="fw-bold" style="font-size:1.05rem;">Resumen</span>
-            </div>
-          </div>
           <div class="col border-end pe-4 me-4">
             <div class="text-muted" style="font-size:0.72rem;" title="Todo lo cobrado en dividendos, en bruto y en euros con el cambio de hoy">COBRADO TOTAL</div>
             <div class="fw-bold text-success num-font" style="font-size:1.25rem;">{{ num(div_kpis.total_all, 2) }} €</div>
@@ -117,18 +111,25 @@
       <div class="row g-3">
         <div class="col-12 col-xl-7">
           <div class="card shadow-sm border-0 h-100"><div class="card-body">
-            <h6 class="fw-bold mb-1">Por año <span class="small text-muted fw-normal">(€)</span></h6>
-            <div id="div-chart" style="height:380px;"></div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+              <div class="btn-group btn-group-sm" id="divMode" role="group" aria-label="Agrupar por">
+                <button type="button" class="btn btn-outline-secondary" data-divmode="mes">Por mes</button>
+                <button type="button" class="btn btn-outline-secondary" data-divmode="anio">Por año</button>
+              </div>
+              <div class="btn-group btn-group-sm" id="divPeriods" role="group" aria-label="Periodo"></div>
+            </div>
+            <div id="div-chart" style="height:340px;"></div>
+            <div id="divPaidTop" class="small text-muted text-truncate" title="Lo que más ha aportado en el periodo"></div>
           </div></div>
         </div>
         <div class="col-12 col-xl-5">
         <div class="card shadow-sm border-0 h-100">
           <div class="card-header bg-transparent border-0 pt-3 pb-2 d-flex justify-content-between align-items-center">
             <div>
-              <h6 class="fw-bold mb-0"><i class="bi bi-check2-circle me-1 text-primary"></i>Últimos Cobrados</h6>
-              <small class="text-muted" style="font-size:0.72rem;">Dividendos recibidos</small>
+              <h6 class="fw-bold mb-0" id="divPaidTitle">Cobros</h6>
+              <small class="text-muted" style="font-size:0.72rem;" id="divPaidHint"></small>
             </div>
-            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" id="latestCount">{{ latest_dividends | length }}</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" id="latestCount">0</span>
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
@@ -137,29 +138,13 @@
                   <tr>
                     <th class="ps-3">Activo</th>
                     <th>Fecha</th>
-                    <th class="text-end">Por acc.</th>
-                    <th class="text-end pe-3">Total cobrado</th>
+                    <th class="text-end" title="Importe por acción, en la moneda del pago">Por acc.</th>
+                    <th class="text-end pe-3" title="En euros, con el cambio de hoy">Cobrado</th>
                   </tr>
                 </thead>
-                <tbody id="latestBody">
-                  {% if latest_dividends %}
-                    {% for div in latest_dividends %}
-                    <tr class="div-latest-row">
-                      <td class="ps-3 fw-bold">{{ clean_ticker(div.ticker) }}</td>
-                      <td class="num-font">
-                        {{ div.date[8:10] + '/' + div.date[5:7] + '/' + div.date[0:4] if div.date and div.date|length >= 10 else div.date or '—' }}
-                      </td>
-                      <td class="text-end num-font">{{ num(div.amount_per_share, 4) }} {{ div.currency_code }}</td>
-                      <td class="text-end pe-3 fw-bold text-success num-font">+{{ num(div.total_amount, 2) }} {{ div.currency_code }}</td>
-                    </tr>
-                    {% endfor %}
-                  {% else %}
-                    <tr><td colspan="4" class="text-center text-muted py-4 small">No hay registro de dividendos cobrados</td></tr>
-                  {% endif %}
-                </tbody>
+                <tbody id="latestBody"></tbody>
               </table>
             </div>
-            {% if latest_dividends | length > 8 %}
             <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
               <small class="text-muted" id="latestPageInfo"></small>
               <div class="btn-group btn-group-sm">
@@ -167,7 +152,6 @@
                 <button class="btn btn-outline-secondary" onclick="divPage('latest', 1)"><i class="bi bi-chevron-right"></i></button>
               </div>
             </div>
-            {% endif %}
           </div>
         </div>
         </div>

@@ -1,18 +1,180 @@
-    // «Análisis a fecha …» del comienzo del informe pasa a la cabecera, junto al título (deja sitio al texto)
+    // «Análisis/Síntesis a fecha …» del comienzo del informe pasa a la cabecera, junto al título (deja sitio al texto)
     const QA_MONTHS = {january: 'ene', february: 'feb', march: 'mar', april: 'abr', may: 'may', june: 'jun', july: 'jul',
                        august: 'ago', september: 'sep', october: 'oct', november: 'nov', december: 'dic'};
+    // Títulos del informe al mostrarlo (lo guardado no cambia): sin emojis y sin mayúsculas sostenidas
+    const QA_KEEP_CAPS = new Set(['IA', 'AI', 'ROIC', 'ROE', 'ROA', 'ROCE', 'FCF', 'EBIT', 'EBITDA', 'BPA', 'EPS', 'PER', 'TIR', 'CEO', 'CFO',
+                                  'SBC', 'EEUU', 'EE.UU.', 'USA', 'UE', 'KPI', 'KPIS', 'M&A', 'ESG', 'VC', 'PE', 'P&L', 'I+D', 'R&D',
+                                  'CAPEX', 'OPEX', 'SAAS', 'TAM', 'DCF', 'GAAP', 'NTM', 'TTM', 'I', 'II', 'III', 'IV', 'V', 'VI',
+                                  {{ ticker|upper|tojson }}, {{ (ticker|upper).split('.')[0]|tojson }}, 'NASDAQ', 'NYSE', 'EBITDA', 'ROIIC', 'WACC', 'CAGR', 'S&P', 'LTM', 'EV', 'FY'])
+    const QA_EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}][\u{FE0F}\u{200D}\p{Extended_Pictographic}]*\s?/gu;
+    function qaCleanReport(content) {
+        if (!content) return;
+        // siglas y nombres que el propio informe escribe en mayúsculas dentro del texto normal (CAGR, NVIDIA, AG…)
+        const bodyCaps = new Set();
+        content.querySelectorAll('p, li, td').forEach(el => {
+            if (!/\p{Ll}/u.test(el.textContent)) return;
+            (el.textContent.match(/[\p{L}0-9.&+]+/gu) || []).forEach(w => {
+                if (w.length >= 2 && /\p{Lu}/u.test(w) && w === w.toUpperCase()) bodyCaps.add(w.replace(/\.$/, ''));
+            });
+        });
+        content.querySelectorAll('h1, h2, h3, h4, h5').forEach(h => {
+            const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach(t => { t.nodeValue = t.nodeValue.replace(QA_EMOJI, ''); });
+            // por tramos: solo un tramo entero en mayúsculas pasa a minúsculas, salvo siglas, tickers y lo que lleva cifras
+            let changed = false;
+            nodes.forEach(t => {
+                t.nodeValue = t.nodeValue.split(/([()—:\/])/).map(seg => {
+                    const letters = seg.replace(/[^\p{L}]/gu, '');
+                    if (letters.length < 4) return seg;
+                    // en un tramo normal, solo las palabras largas sueltas en mayúsculas («ANÁLISIS de resultados»)
+                    const mixed = /\p{Ll}/u.test(seg);
+                    return seg.replace(/[\p{L}0-9.&+-]+/gu, w => {
+                        const up = w.toUpperCase();
+                        if (w !== up || QA_KEEP_CAPS.has(up) || bodyCaps.has(w.replace(/\.$/, '')) || /\d/.test(w)) return w;
+                        if (mixed && w.replace(/[^\p{L}]/gu, '').length < 5) return w;
+                        changed = true;
+                        return w.toLowerCase();
+                    });
+                }).join('');
+            });
+            if (!changed) return;
+            for (const t of nodes) {
+                const i = t.nodeValue.search(/\p{L}/u);
+                if (i >= 0) { t.nodeValue = t.nodeValue.slice(0, i) + t.nodeValue[i].toUpperCase() + t.nodeValue.slice(i + 1); break; }
+            }
+        });
+    }
+    document.querySelectorAll('#reportTabsContent .report-content, #content-technical').forEach(qaCleanReport);
+
     function qaLiftDate(key) {
         const content = document.getElementById(`content-${key}`), slot = document.getElementById(`report-date-${key}`);
+        qaCleanReport(content);
         if (!content || !slot) return;
-        const p = [...content.querySelectorAll('p')].slice(0, 4).find(el => /^\s*Análisis a fecha/i.test(el.textContent));
+        const p = [...content.querySelectorAll('p')].slice(0, 4).find(el => /^\s*(Análisis|Síntesis|Informe|Auditoría|Estudio|Evaluación)(\s+\S+)? a fecha/i.test(el.textContent));
         if (!p) return;
-        const raw = p.textContent.replace(/^\s*Análisis a fecha\s*/i, '').trim();
+        const raw = p.textContent.replace(/^\s*(Análisis|Síntesis|Informe|Auditoría|Estudio|Evaluación)(\s+\S+)? a fecha\s*/i, '').trim();
         const m = raw.match(/(\d{1,2})\s+de\s+([A-Za-zÁ-ú]+)\s+de\s+(\d{4})/);
         slot.textContent = '· ' + (m ? `${+m[1]} ${QA_MONTHS[m[2].toLowerCase()] || m[2].toLowerCase().slice(0, 3)} ${m[3]}` : raw);
         const box = p.closest('blockquote');
         (box && box.textContent.trim() === p.textContent.trim() ? box : p).remove();
     }
     document.querySelectorAll('.qa-preview').forEach(el => qaLiftDate(el.id.replace('collapse-', '')));
+
+    function qaOpenFeedback(key) {
+        const box = document.getElementById(`feedback-collapse-${key}`);
+        if (box) bootstrap.Collapse.getOrCreateInstance(box).show();
+        document.getElementById(`feedback-${key}`)?.focus();
+    }
+
+    // Índice del informe ampliado: sus apartados (h2; si no hay, h3) en una columna a la izquierda
+    function qaBuildToc(key) {
+        const wrap = document.getElementById(`collapse-${key}`), body = wrap?.firstElementChild;
+        if (!body) return;
+        let toc = wrap.querySelector(':scope > .qa-toc');
+        if (!toc) {
+            toc = document.createElement('nav');
+            toc.className = 'qa-toc';
+            wrap.appendChild(toc);
+            body.addEventListener('scroll', () => qaTocActive(wrap), { passive: true });
+            toc.addEventListener('click', e => {
+                const a = e.target.closest('a');
+                if (!a) return;
+                e.preventDefault();
+                const h = toc._heads[+a.dataset.i];
+                body.scrollTo({ top: h.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8, behavior: 'smooth' });
+            });
+        }
+        const scope = body.querySelector('.tab-pane.active .report-content') || body.querySelector('.report-content');
+        let hs = scope ? [...scope.querySelectorAll('h2')] : [];
+        if (hs.length < 2 && scope) hs = [...scope.querySelectorAll('h3')];
+        toc.replaceChildren();
+        toc._heads = hs;
+        wrap.classList.toggle('has-toc', hs.length >= 2);
+        if (hs.length < 2) return;
+        const title = document.createElement('div');
+        title.className = 'qa-toc-title';
+        title.textContent = 'Índice';
+        toc.appendChild(title);
+        hs.forEach((h, i) => {
+            const a = document.createElement('a');
+            a.href = '#';
+            a.dataset.i = i;
+            a.textContent = h.textContent.trim();
+            a.title = a.textContent;
+            toc.appendChild(a);
+        });
+        qaTocActive(wrap);
+    }
+    function qaTocActive(wrap) {
+        const toc = wrap.querySelector(':scope > .qa-toc'), body = wrap.firstElementChild;
+        if (!toc?._heads?.length) return;
+        const top = body.getBoundingClientRect().top + 40;
+        let idx = 0;
+        toc._heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= top) idx = i; });
+        toc.querySelectorAll('a').forEach((a, i) => a.classList.toggle('active', i === idx));
+    }
+    document.getElementById('auditSubTabs')?.addEventListener('shown.bs.tab', () => qaBuildToc('audit'));
+
+    // la nota en pequeño: en la cabecera al ampliar (la barra de arriba queda oculta) y en el índice lateral
+    function qaScoreRefresh(key) {
+        const sc = document.getElementById(`score-${key}`);
+        if (!sc) return;
+        const n = parseFloat(sc.textContent.replace(',', '.'));
+        window.qaEqualizeRows && setTimeout(window.qaEqualizeRows, 120);
+        const slot = document.getElementById(`open-score-${key}`);
+        if (slot) {
+            slot.textContent = isNaN(n) ? '' : fmtNum(n, 1);
+            slot.className = 'qa-open-score num-font ' + (isNaN(n) ? '' : n >= 8.5 ? 'text-success' : n >= 7.0 ? 'qa-sc-notable' : n >= 5.0 ? 'qa-sc-medium' : 'text-danger');
+        }
+        const tab = document.getElementById(`${key}-tab`);
+        if (tab && !isNaN(n)) {
+            let side = tab.querySelector('.af-side-score');
+            if (!side) { side = document.createElement('span'); tab.appendChild(side); }
+            side.className = 'af-side-score num-font' + (n < 5 ? ' text-danger' : n < 7 ? ' af-side-mid' : '');
+            side.textContent = fmtNum(n, 1);
+        }
+    }
+    window.qaScoreRefresh = qaScoreRefresh;
+    // (tras regenerar un informe cambian sus listas: se vuelve a medir)
+    // Fortalezas y debilidades con la misma altura en todos los informes de la empresa (la del que más necesite):
+    // se miden copias fuera de pantalla, con el ancho de la caja visible, y la altura se guarda en --qa-row-h
+    function qaEqualizeRows() {
+        const pane = document.getElementById('nav-analysis');
+        if (!pane) return;
+        const ref = pane.querySelector('.tab-pane.active .qa-row');
+        if (!ref || !ref.offsetWidth) return;
+        const rows = [...pane.querySelectorAll('.qa-meta:not(.d-none) .qa-row')];
+        if (!rows.length) return;
+        const probe = document.createElement('div');
+        probe.className = 'qa-fill';
+        probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;width:${ref.offsetWidth}px;height:auto;display:block;`;
+        rows.forEach(r => { const c = r.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); probe.appendChild(c); });
+        ref.closest('.card').appendChild(probe);
+        const h = Math.max(...[...probe.children].map(c => c.getBoundingClientRect().height));
+        probe.remove();
+        pane.style.setProperty('--qa-row-h', Math.ceil(h) + 'px');
+    }
+    window.qaEqualizeRows = qaEqualizeRows;
+    let qaEqT;
+    const qaEqSoon = () => { clearTimeout(qaEqT); qaEqT = setTimeout(qaEqualizeRows, 80); };
+    window.addEventListener('resize', qaEqSoon);
+    document.getElementById('nav-analysis-tab')?.addEventListener('shown.bs.tab', qaEqSoon);
+    document.getElementById('reportTabs')?.addEventListener('shown.bs.tab', qaEqSoon);
+    document.getElementById('nav-analysis')?.addEventListener('shown.bs.collapse', qaEqSoon);
+
+    // la nota se ve en la cabecera desde el principio
+    const qaScoreInit = () => document.querySelectorAll('[id^="open-score-"]').forEach(e => qaScoreRefresh(e.id.slice(11)));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', qaScoreInit); else qaScoreInit();
+
+    // «⋯ → Regenerar»: el botón de la barra (si aún no se puede, dice por qué)
+    function qaRegen(key) {
+        const b = document.getElementById(`btn-${key}`);
+        if (!b) return;
+        if (b.disabled) showToast('Aún no', b.title || 'Faltan informes previos', 'warning');
+        else b.click();
+    }
 
     function toggleReportCollapse(subKey) {
         const collapseDiv = document.getElementById(`collapse-${subKey}`);
@@ -22,12 +184,15 @@
             const root = collapseDiv.closest('.qa-fill');
             const open = !root.classList.contains('report-open');
             root.classList.toggle('report-open', open);
-            const head = collapseDiv.previousElementSibling;
+            root.closest('.card')?.classList.toggle('qa-open', open);
+            const head = document.getElementById(`toggle-${subKey}`);
             head.querySelector('.qa-toggle-txt').textContent = open ? 'Reducir' : 'Ampliar';
             const ic = head.querySelector('.qa-chevron');
             ic.classList.toggle('bi-arrows-angle-expand', !open);
             ic.classList.toggle('bi-arrows-angle-contract', open);
             collapseDiv.firstElementChild.scrollTop = 0;
+            if (open) qaBuildToc(subKey);
+            qaScoreRefresh(subKey);
             return;
         }
         

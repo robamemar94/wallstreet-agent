@@ -103,52 +103,37 @@
         if (row) row.classList.contains('active') ? repPopHide() : repPopShow(row);
     });
     document.getElementById('repBody').addEventListener('scroll', repPopHide, true);
-    // --- Informes: el archivo a la izquierda y el informe a la derecha; el comentario de IA, solo al pulsar ---
+    // --- Informes: arriba el tipo y el periodo (‹ más antiguo · lista · más reciente ›); el informe, debajo a todo el ancho ---
     let repLoading = null;
+    const repItems = kind => [...document.querySelectorAll('#repList [data-rep-key]')].filter(a => !kind || a.dataset.kind === kind);
+    // las fechas y marcas del informe (en curso, reconstruido…) suben a la barra, junto al periodo
+    const repMeta = () => {
+        const slot = document.getElementById('repMeta'), meta = document.querySelector('#repPanel .rep-meta');
+        if (!slot) return;
+        slot.innerHTML = '';
+        if (meta) { meta.classList.remove('mb-2'); slot.appendChild(meta); }
+    };
+    // la lista del tipo elegido, el periodo marcado y las flechas (desactivadas en los extremos)
+    function repSync(key) {
+        const kind = document.querySelector('#repKinds .active')?.dataset.repKind;
+        document.querySelectorAll('#repList [data-kind]').forEach(el => el.classList.toggle('d-none', el.dataset.kind !== kind));
+        const items = repItems(kind), i = items.findIndex(a => a.dataset.repKey === key);
+        items.forEach(a => a.classList.toggle('active', a.dataset.repKey === key));
+        const cur = document.getElementById('repCur');
+        if (cur) cur.textContent = i >= 0 ? items[i].dataset.label : (items.length ? 'Elige un periodo' : 'Sin informes');
+        document.querySelectorAll('[data-rep-step]').forEach(b => { const j = i + +b.dataset.repStep; b.disabled = i < 0 || j < 0 || j >= items.length; });
+    }
     const repShow = (key, tab) => fetch('/portfolio/informes/' + encodeURIComponent(key)).then(r => r.text()).then(html => {
         repPopHide?.();
         document.getElementById('repPanel').innerHTML = html;
+        repMeta();
+        repSync(key);
         const t = tab && document.getElementById(tab);   // una sección del informe (p. ej. la de IA tras generarla)
         if (t) document.querySelector(`[data-rep-goto="${tab}"]`)?.click();
-        document.querySelectorAll('#repList [data-rep-key]').forEach(a => a.classList.toggle('active', a.dataset.repKey === key));
         history.replaceState(null, '', location.pathname + '?key=' + encodeURIComponent(key));
         window.fitAll && fitAll();
         repCharts(document.getElementById('repPanel'));
     });
-    // el archivo, paginado con los que caben (sin scroll); en el semanal, el mes encima de sus semanas
-    let repPage = 0;
-    function repPaginate(toActive, cut = 0) {
-        const list = document.getElementById('repList'), pager = document.getElementById('repPager');
-        if (!list || !pager || !list.offsetParent) return;
-        const kind = document.querySelector('#repKinds .active')?.dataset.repKind
-            || list.querySelector('[data-rep-key].active')?.dataset.kind || 'W';
-        const all = [...list.children].filter(el => el.dataset.kind);
-        all.forEach(el => el.classList.toggle('d-none', el.dataset.kind !== kind));
-        const rows = all.filter(el => el.dataset.kind === kind), items = rows.filter(el => el.dataset.repKey);
-        if (!items.length) { pager.classList.add('d-none'); return; }
-        pager.classList.remove('d-none');
-        const rowH = Math.max(...items.map(a => a.offsetHeight)), head = rows.find(el => !el.dataset.repKey), headH = head ? head.offsetHeight : 0;
-        const avail = Math.max(6 * rowH, window.innerHeight - list.getBoundingClientRect().top - pager.offsetHeight - 16 - cut);
-        const pages = [[]];
-        let used = 0, month = null;
-        rows.forEach(el => {
-            if (!el.dataset.repKey) { month = el; return; }
-            let page = pages[pages.length - 1];
-            const need = rowH + (month && !page.includes(month) ? headH : 0);
-            if (page.length && used + need > avail) { page = []; pages.push(page); used = 0; }
-            if (month && !page.includes(month)) { page.push(month); used += headH; }
-            page.push(el); used += rowH;
-        });
-        if (toActive) { const i = pages.findIndex(pg => pg.some(el => el.classList.contains('active'))); repPage = Math.max(0, i); }
-        repPage = Math.min(Math.max(0, repPage), pages.length - 1);
-        rows.forEach(el => el.classList.toggle('d-none', !pages[repPage].includes(el)));
-        pager.classList.toggle('d-none', pages.length < 2);
-        document.getElementById('repPagerInfo').textContent = `Página ${repPage + 1} de ${pages.length}`;
-        pager.querySelectorAll('[data-rep-page]').forEach(b => b.disabled = +b.dataset.repPage < 0 ? repPage === 0 : repPage >= pages.length - 1);
-        const over = document.documentElement.scrollHeight - window.innerHeight;   // si aún se sale (un aviso arriba…), menos filas
-        if (over > 0 && !cut && pages.length > 1) repPaginate(toActive, over);
-    }
-    window.addEventListener('resize', () => repPaginate(true));
     function repLoad(key) {
         if (repLoading && !key) return repLoading;
         const body = document.getElementById('repBody');
@@ -156,16 +141,28 @@
             body.innerHTML = html;
             body.querySelectorAll('[data-rep-kind]').forEach(b => b.addEventListener('click', () => {
                 body.querySelectorAll('[data-rep-kind]').forEach(x => x.classList.toggle('active', x === b));
-                const items = [...body.querySelectorAll('#repList [data-rep-key]')];
-                repPage = 0; repPaginate(false);
-                const first = items.find(a => a.dataset.kind === b.dataset.repKind);
+                const first = repItems(b.dataset.repKind)[0];
                 if (first) repShow(first.dataset.repKey);
-                else document.getElementById('repPanel').innerHTML = `<div class="p-4 small text-muted">Aún no hay informes de este tipo: se generan solos al cerrarse el periodo${b.dataset.repKind === 'Y' ? ' (el del año, el 1 de enero)' : ''}.</div>`;
+                else {
+                    repSync(null);
+                    document.getElementById('repMeta').innerHTML = '';
+                    document.getElementById('repPanel').innerHTML = `<div class="p-4 small text-muted">Aún no hay informes de este tipo: se generan solos al cerrarse el periodo${b.dataset.repKind === 'Y' ? ' (el del año, el 1 de enero)' : ''}.</div>`;
+                }
             }));
-            body.querySelectorAll('#repList [data-rep-key]').forEach(a => a.addEventListener('click', () => repShow(a.dataset.repKey)));
-            body.querySelectorAll('[data-rep-page]').forEach(b => b.addEventListener('click', () => { repPage += +b.dataset.repPage; repPaginate(false); }));
+            body.querySelectorAll('#repList [data-rep-key]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); repShow(a.dataset.repKey); }));
+            body.querySelectorAll('[data-rep-step]').forEach(b => b.addEventListener('click', () => {
+                const items = repItems(document.querySelector('#repKinds .active')?.dataset.repKind);
+                const i = items.findIndex(a => a.classList.contains('active')), next = items[i + +b.dataset.repStep];
+                if (next) repShow(next.dataset.repKey);
+            }));
+            // una clave que ya no existe (?key= antigua): el último mensual, como sin clave
+            if (!body.querySelector('#repList [data-rep-key].active') && repItems().length) {
+                (body.querySelector('[data-rep-kind="M"]') || body.querySelector('[data-rep-kind]'))?.click();
+                return;
+            }
+            repMeta();
+            repSync(body.querySelector('#repList [data-rep-key].active')?.dataset.repKey);
             window.fitAll && fitAll();
-            repPaginate(true);
             repCharts(document.getElementById('repPanel'));
         }).catch(e => { body.innerHTML = `<div class="p-3 small text-danger">No se pudieron cargar los informes: ${e.message}</div>`; repLoading = null; });
         return repLoading;

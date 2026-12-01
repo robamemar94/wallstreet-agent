@@ -1,0 +1,77 @@
+{# Agenda de la portada (la pide index.html a /portada/agenda) como cuadrícula: una semana cada vez (pestañas Esta semana / Próxima), de lunes a viernes
+   (lo del fin de semana, en el viernes). En cada día, todo junto: lo ya pasado (apagado), tu cartera (negrita azul) y lo que
+   sigues (Tier 1 en seminegrita; el resto, en gris). Cada empresa, en su línea; si no caben, «+N» con el resto en el globo.
+   Además, la macro (Fed, BCE, IPC y empleo de EE. UU.) y los splits de tu cartera y de las empresas con tesis, estos en gris (market_events_service).
+   Sin pestañas: el mes está en el calendario (icono de la cabecera). Los datos, de agenda_grid (portada_views.py).
+   La plantilla anterior, con pestañas, sigue en _portada_agenda.html. #}
+{% set DS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'] %}
+{% set MAX = 7 %}
+{% macro mv(v, unit) %}{{ (num(v, 0) ~ ' mil') if unit == 'k' else (num(v, 2) ~ ' %') }}{% endmacro %}
+{% macro chip(i, roomy=false, today=false) -%}
+{%- set tid = theses_ids.get(i.ticker) or i.thesis_id -%}
+{%- set href = ('/tesis/' ~ tid) if tid else ('/ticker/' ~ i.ticker) -%}
+{%- set hora = i.time.madrid if i.kind == 'results' and i.time and i.time.madrid else '' -%}
+{%- set tip = (i.name or clean_ticker(i.ticker)) ~ ((' · ' ~ hora) if hora else '') ~ ((' · presentó' ~ ((' · BPA ' ~ num(i.surprise_pct, 1, sign=True) ~ ' %') if i.surprise_pct is not none else '')) if i.done and i.kind == 'results' else '') ~ ((' · cobro ≈' ~ num(i.gross_eur, 0) ~ ' €' ~ (' (estimado)' if i.estimated else '')) if i.kind in ('pay', 'ex') else '') ~ (' · fin de semana' if i.weekend else '') -%}
+{%- if i.done %}{% set tone = 'text-success' if (i.surprise_pct or 0) > 0 else ('text-danger' if (i.surprise_pct or 0) < 0 else 'text-body-secondary') %}
+<a href="{{ href }}" class="ap-chip{{ ' ap-two' if roomy }} ap-done-chip text-decoration-none {{ tone }}{{ ' fw-bold' if i.held }}" title="{{ tip }}"><span class="ap-tk"><i class="bi bi-check2"></i>{{ clean_ticker(i.ticker) }}</span>{% if i.surprise_pct is not none %}<span class="ap-det">{{ num(i.surprise_pct, 1, sign=True) }}%</span>{% endif %}</a>
+{%- elif i.kind == 'results' %}{% set k = i.time.kind if i.time else None %}
+<a href="{{ href }}" class="ap-chip{{ ' ap-two' if roomy }} text-decoration-none {{ 'fw-bold text-primary' if i.held else ('fw-semibold text-body' if i.tier == 'T1' else 'text-body-secondary') }}" title="{{ tip }}"><span class="ap-tk">{% if k %}<i class="bi {{ {'pre': 'bi-sunrise', 'after': 'bi-moon-stars', 'time': 'bi-clock'}[k] }} text-muted"></i>{% endif %}{{ clean_ticker(i.ticker) }}</span>{% if hora and today %}<span class="ap-det">{{ hora }}</span>{% endif %}</a>
+{%- elif i.kind == 'macro' %}
+{%- set mtip = i.desc ~ ((' (' ~ i.period ~ ')') if i.period else '') ~ ((' · ' ~ i.hora) if i.hora else '') ~ ((' · dato ' ~ mv(i.actual, i.unit)) if i.actual is not none else '') ~ ((' · anterior ' ~ mv(i.last, i.unit)) if i.last is not none else '') -%}
+<span class="ap-chip{{ ' ap-two' if roomy }} ap-macro text-body-secondary" title="{{ mtip }}"><span class="ap-tk"><i class="bi {{ 'bi-bank' if i.label in ('Fed', 'BCE') else 'bi-bar-chart' }}"></i>{{ i.label }}</span>{% if i.actual is not none %}<span class="ap-det">{{ mv(i.actual, i.unit) }}</span>{% elif i.hora %}<span class="ap-det">{{ i.hora }}</span>{% endif %}</span>
+{%- elif i.kind == 'split' %}
+<a href="/ticker/{{ i.ticker }}" class="ap-chip{{ ' ap-two' if roomy }} text-decoration-none {{ 'fw-bold text-primary' if i.held else 'text-muted' }}" title="{{ i.ticker }} · {{ 'contrasplit' if i.reverse else 'split' }} {{ i.ratio }}{{ ' · fin de semana' if i.weekend }}"><span class="ap-tk"><i class="bi bi-scissors text-muted"></i>{{ clean_ticker(i.ticker) }}</span><span class="ap-det">{{ i.ratio }}</span></a>
+{%- else %}
+<span class="ap-chip{{ ' ap-two' if roomy }}" title="{{ tip }}"><span class="ap-tk"><i class="bi {{ 'bi-calendar-x' if i.kind == 'ex' else 'bi-cash-coin' }} text-success"></i><strong>{{ clean_ticker(i.ticker) }}</strong></span><span class="ap-det text-success">≈{{ num(i.gross_eur, 0) }} €</span></span>
+{%- endif %}
+{%- endmacro %}
+<div class="card h-100" id="agendaPlan">
+    <div class="card-header bg-transparent fw-bold d-flex align-items-center gap-2">
+        <span class="text-nowrap"><i class="bi bi-calendar-week me-1"></i>Agenda</span>
+        {% if dates_pending %}<button type="button" class="btn btn-sm btn-outline-secondary ap-find" data-ap-find
+            title="{{ dates_pending|length }} sin fecha cerca ({{ dates_pending|join(', ') }}). Una sola consulta a la IA"><i class="bi bi-search me-1"></i>{{ dates_pending|length }} fechas</button>{% endif %}
+        <div class="btn-group btn-group-sm ms-auto ap-tabs" role="group" aria-label="Semana">
+            <button type="button" class="btn btn-outline-secondary active" data-ap="semana">Esta semana</button>
+            <button type="button" class="btn btn-outline-secondary" data-ap="proxima">Próxima</button>
+        </div>
+        <button type="button" class="btn btn-link text-body p-0" data-bs-toggle="modal" data-bs-target="#calModal" title="Calendario del mes" aria-label="Calendario"><i class="bi bi-calendar3"></i></button>
+    </div>
+    {% for w in grid %}
+    <div class="card-body small ap-body ap-weeks{{ ' d-none' if not loop.first }}" data-ap-pane="{{ 'semana' if loop.first else 'proxima' }}">
+        <div class="ap-heads">{% for d in w.days %}<div class="ap-dh{{ ' ap-dh-today' if d.today }}">{{ DS[loop.index0] }} <b>{{ d.date.day }}</b></div>{% endfor %}</div>
+        <div class="ap-grid">
+            {% for d in w.days %}{% set shown = d['items'][:MAX] if d['items']|length > MAX + 1 else d['items'] %}{% set rest = d['items'][shown|length:] %}
+            <div class="ap-cell{{ ' ap-today' if d.today }}{{ ' ap-pastday' if d.past }}">
+                {% for i in shown %}{{ chip(i, d['items']|length <= 4, d.today) }}{% endfor %}
+                {% if rest %}<span class="ap-chip ap-more" title="{% for i in rest %}{{ i.label if i.kind == 'macro' else clean_ticker(i.ticker) }}{{ ', ' if not loop.last }}{% endfor %}">+{{ rest|length }}</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<style>
+    #agendaPlan .ap-weeks { overflow: auto; display: flex; flex-direction: column; }
+    #agendaPlan .ap-weeks.d-none { display: none; }
+    #agendaPlan .ap-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+    #agendaPlan .ap-cell { border: 1px solid var(--bs-border-color-translucent); border-radius: 5px; padding: 2px 3px; min-height: 4.5rem; display: flex; flex-direction: column; min-width: 0; }
+    #agendaPlan .ap-today { border-color: var(--bs-primary); background: rgba(13,110,253,.07); }
+    #agendaPlan .ap-pastday { opacity: .7; }
+    #agendaPlan .ap-heads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 3px; }
+    #agendaPlan .ap-dh { font-size: .7rem; text-align: center; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); line-height: 1.3; }
+    #agendaPlan .ap-dh b { font-weight: 600; }
+    #agendaPlan .ap-dh-today { color: var(--bs-primary); font-weight: 700; }
+    #agendaPlan .ap-chip { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; font-size: .8rem; line-height: 1.3; padding: .12rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); white-space: nowrap; min-width: 0; }
+    #agendaPlan .ap-chip:last-child { border-bottom: 0; }
+    #agendaPlan .ap-tk { flex: 0 0 auto; }
+    /* con pocas empresas en el día (≤ 4) hay sitio: el detalle (hora, sorpresa, cobro) va debajo del ticker; si no, solo en el globo */
+    #agendaPlan .ap-chip:not(.ap-two) .ap-det { display: none; }
+    #agendaPlan .ap-two { flex-direction: column; align-items: flex-start; gap: 0; }
+    #agendaPlan .ap-two .ap-det { margin-left: 11px; line-height: 1.1; }
+    #agendaPlan .ap-chip i { font-size: .6rem; margin-right: 2px; }
+    #agendaPlan .ap-det { font-size: .6rem; color: var(--bs-secondary-color); font-family: var(--bs-font-monospace); flex: 0 0 auto; }
+    #agendaPlan .ap-det.text-success { color: var(--bs-success) !important; }
+    #agendaPlan .ap-done-chip { opacity: .6; }
+    #agendaPlan .ap-more { color: var(--bs-link-color); cursor: default; }
+    #agendaPlan .ap-macro .ap-tk { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+</style>

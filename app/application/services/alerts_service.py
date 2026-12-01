@@ -8,7 +8,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.infrastructure.db.models import DBAlerts
 from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
-from app.application.services import base_valuation_service
+from app.application.services import base_valuation_service, exit_plan_service
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ TIER3_DROP_PCT = 20      # el Tier 3 (fuera de la watchlist): solo las caídas i
 RECOVERY_PCT = 5        # se cierra al volver a menos de un 5 % del máximo (no al primer rebote)
 HIGH_WINDOW_DAYS = 365
 AUTO_CLEAN_DAYS = 180   # las alertas se borran solas a los ~6 meses (las caídas abiertas nunca: siguen activas)
-ZONE_MARGIN = 0.5       # pp de CAGR que hay que pasar un límite de zona para cambiar (si no, vaivén en el borde)
+ZONE_MARGIN = 0.01      # fracción del precio que hay que pasar un nivel de la escala para cambiar de zona (si no, vaivén en el borde)
 ZONE_COOLDOWN_DAYS = 30  # el mismo cambio de zona de una empresa no vuelve a avisar en 30 días (vaivén lento de semanas)
 REOPEN_DAYS = 30        # una caída que vuelve dentro de este plazo desde el mismo máximo reabre el episodio sin avisar
 
@@ -72,19 +72,26 @@ def build_alert_key(alert: dict) -> str:
     return f"{ticker}_{date}_{alert.get('old_status')}-{alert.get('new_status')}"
 
 
-VALUATION_RANK = {"GANGA": 0, "BARATA": 1, "PRECIO JUSTO": 2, "CARA": 3, "BURBUJA": 4}
-ZONE_STATUS = {"ganga": "GANGA", "barata": "BARATA", "justo": "PRECIO JUSTO", "cara": "CARA"}
+# Escala común (exit_plan_service.zone). Los nombres antiguos (BARATA, PRECIO JUSTO, CARA) siguen en el historial ya guardado.
+VALUATION_RANK = {"GANGA": 0, "BARATA": 1, "BARATO": 1, "PRECIO JUSTO": 2, "JUSTO": 2, "SOBRE BARATO": 2, "CARA": 3, "CARO": 3,
+                  "BURBUJA": 4}
+ZONE_STATUS = {z: label.upper() for z, label in exit_plan_service.ZONE_LABELS.items()}
+ZONES_KEY = "last_zones_v2"   # zonas de la escala común; la primera pasada solo las registra, sin avisar (antes: last_zones, por CAGR)
 
 
-def zone_with_margin(cagr: Optional[float], last_status: Optional[str]) -> Optional[str]:
-    """Zona (como ZONE_STATUS) que se da por buena frente a la anterior: para cambiar hay que pasar el límite de
-    zona por ZONE_MARGIN puntos de CAGR; si no, se queda la anterior (un CAGR en el borde no hace vaivén)."""
-    raw = ZONE_STATUS.get(base_valuation_service.zone(cagr)) if cagr is not None else None
+def zone_with_margin(price: Optional[float], entry: Optional[Dict[str, Any]], last_status: Optional[str]) -> Optional[str]:
+    """Zona (como ZONE_STATUS) que se da por buena frente a la anterior: para cambiar hay que pasar el nivel por
+    ZONE_MARGIN del precio; si no, se queda la anterior (un precio en el borde no hace vaivén)."""
+    raw = ZONE_STATUS.get(exit_plan_service.zone(price, entry)) if price else None
     if raw is None or last_status is None or raw == last_status or last_status not in VALUATION_RANK:
         return raw
-    cheaper = VALUATION_RANK[raw] < VALUATION_RANK[last_status]   # ha subido el CAGR: zona más barata
-    confirmed = ZONE_STATUS.get(base_valuation_service.zone(cagr - ZONE_MARGIN if cheaper else cagr + ZONE_MARGIN))
-    moved = VALUATION_RANK.get(confirmed, 2) < VALUATION_RANK[last_status] if cheaper else VALUATION_RANK.get(confirmed, 2) > VALUATION_RANK[last_status]
+    if "SOBRE BARATO" in (raw, last_status):   # mismo rango que JUSTO: sin margen, o se quedaría atascada (fijar/quitar el Justo)
+        return raw
+    cheaper = VALUATION_RANK[raw] < VALUATION_RANK[last_status]
+    shifted = price * (1 + ZONE_MARGIN) if cheaper else price * (1 - ZONE_MARGIN)   # aún más barata / más cara con margen
+    confirmed = ZONE_STATUS.get(exit_plan_service.zone(shifted, entry))
+    moved = confirmed is not None and (VALUATION_RANK[confirmed] < VALUATION_RANK[last_status] if cheaper
+                                       else VALUATION_RANK[confirmed] > VALUATION_RANK[last_status])
     return confirmed if moved else last_status
 
 
@@ -141,9 +148,8 @@ def run_alerts_scan(
     tier3 = {t for t, tier in followed_outside_watchlist(db_session).items() if tier == "seg" and t not in (watch_tickers or ())}
     prices = {t: float(p) for t, p in ticker_prices.items() if p and t in eligible}
     alerts_data = get_alerts_data(db_session)
-    # last_statuses era la zona por PER justo; las zonas por valoración base van en last_zones
-    # (la primera pasada solo las registra, sin avisar, para no mezclar métodos)
-    last_zones = dict(alerts_data.get("last_zones", {}))
+    # last_zones (CAGR 18/13/8 %) quedó atrás: la escala común va en last_zones_v2 y su primera pasada solo la registra, sin avisar
+    last_zones = dict(alerts_data.get(ZONES_KEY, {}))
     history = list(alerts_data.get("history", []))
     drops = dict(alerts_data.get("drops", {}))
     closed = dict(alerts_data.get("drops_closed", {}))   # último episodio cerrado por empresa (para reabrirlo)
@@ -173,10 +179,13 @@ def run_alerts_scan(
         val = base_valuation_service.live(t, db_data, current_price)
         fresh_val = val if val and not val["inputs"].get("legacy") else None
         old_status = last_zones.get(t)
-        current_status = zone_with_margin(fresh_val["cagr"], old_status) if fresh_val else None
+        entry = exit_plan_service.entry_level(t, db_data, current_price) if fresh_val else None
+        current_status = zone_with_margin(current_price, entry, old_status) if entry else None
         if current_status:
-            if old_status and old_status != current_status:
-                info = {"cagr": fresh_val["cagr"], "buy_price": fresh_val["buy_price"], "price": round(current_price, 2)}
+            # fijar o quitar el Justo cambia «Sobre Barato» por otra zona sin que se mueva el precio: se registra sin avisar
+            silent_switch = "SOBRE BARATO" in (old_status, current_status) and current_status not in ("GANGA", "BARATO")
+            if old_status and old_status != current_status and not silent_switch:
+                info = {"cagr": fresh_val["cagr"], "buy_price": entry["price"], "price": round(current_price, 2)}
                 # una alerta por empresa y día: si ya cambió hoy, se actualiza esa (desde la zona con la que empezó el día)
                 same_day = next((i for i, h in enumerate(history) if h.get("type") == "VALORACIÓN" and h.get("ticker") == t
                                  and (h.get("date") or "")[:10] == today_str[:10]), None)
@@ -263,7 +272,7 @@ def run_alerts_scan(
         else:
             history[entry_idx] = entry
 
-    alerts_data["last_zones"] = last_zones
+    alerts_data[ZONES_KEY] = last_zones
     alerts_data["history"] = drop_repeated_zone_changes(purge_old(history, AUTO_CLEAN_DAYS))
     alerts_data["drops"] = drops
     cutoff = (now - timedelta(days=REOPEN_DAYS)).strftime("%Y-%m-%d %H:%M:%S")

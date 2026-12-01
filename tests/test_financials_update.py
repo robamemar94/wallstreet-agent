@@ -61,6 +61,15 @@ def test_repasting_keeps_the_old_years():
     assert fu.merge(None, new) is new
 
 
+def test_repasting_same_year_with_month_label():
+    # «Dec '25» pegado sobre un «2025» guardado es el mismo año: no se duplica la columna
+    old = _struct(["2023", "2024", "2025", "LTM"], [80.0, 90.0, 100.0, 105.0], [8.0, 9.0, 10.0, 11.0], [0.8, 0.9, 1.0, 1.1], [7.0, 8.0, 9.0, 9.5])
+    new = _struct(["Dec '25", "LTM"], [101.0, 110.0], [10.0, 12.0], [1.0, 1.2], [9.0, 10.0])
+    m = fu.merge(old, new)
+    assert m["years"] == ["2023", "2024", "2025", "LTM"]
+    assert m["income_statement"]["Total Revenues"] == [80.0, 90.0, 101.0, 110.0]
+
+
 def test_run_notifies_once(monkeypatch):
     from app.infrastructure.db.database import SessionLocal
     from app.infrastructure.db.models import DBAsset, DBSetting

@@ -327,3 +327,123 @@ def test_near_cut_notice_from_summary():
 def pytest_approx(v):
     import pytest
     return pytest.approx(v)
+
+
+# --- Justo y cortes por empresa (ficha ↔ tesis) ---
+
+def test_exit_cfg_company_wins_over_thesis_and_empty_is_auto():
+    thesis = {"extra": {"exit": {"fair_multiple": 28, "trim1_multiple": 34, "trim2_multiple": 40, "valuation": False,
+                                 "deadline": {"date": "2027-01-01"}}}}
+    assert ep.exit_cfg({}, thesis)["trim1_multiple"] == 34                      # sin la de la empresa: la de la tesis
+    own = {ep.CFG_KEY: {"fair_multiple": None, "trim1_multiple": 30, "trim2_multiple": None, "rationale": "mío"}}
+    got = ep.exit_cfg(own, thesis)
+    assert got["trim1_multiple"] == 30 and "fair_multiple" not in got and "trim2_multiple" not in got
+    assert got["rationale"] == "mío" and got["valuation"] is False and got["deadline"]["date"] == "2027-01-01"
+    cfg = ep.settings_for(None, got)
+    assert cfg["trim1_multiple"] == 30 and "fair_multiple" not in cfg and cfg["trim2"] == 2.0   # el resto, automático
+    assert ep.exit_cfg(own, None)["trim1_multiple"] == 30                          # empresa sin tesis
+
+
+def test_validate_cfg_order_and_blanks():
+    assert ep.validate_cfg({"fair_multiple": 20, "trim1_multiple": None, "trim2_multiple": 40}) == \
+        {"fair_multiple": 20.0, "trim1_multiple": None, "trim2_multiple": 40.0}
+    assert ep.validate_cfg({}) == {"fair_multiple": None, "trim1_multiple": None, "trim2_multiple": None}
+    for bad in ({"fair_multiple": 30, "trim1_multiple": 25}, {"trim1_multiple": 30, "trim2_multiple": 30},
+                {"fair_multiple": -1}):
+        try:
+            ep.validate_cfg(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"debía rechazar {bad}")
+
+
+def test_set_yaml_exit_partial_removes_blank_lines():
+    import yaml
+    text = "ticker: ZZ\nexit:\n  fair_multiple: 20\n  trim1_multiple: 30\n  trim2_multiple: 40\n\npillars: []\n"
+    new = ep.set_yaml_exit(text, {"fair_multiple": None, "trim1_multiple": 32, "trim2_multiple": None})
+    got = yaml.safe_load(new)["exit"]
+    assert got == {"trim1_multiple": 32}
+    assert ep.set_yaml_exit("ticker: ZZ\npillars: []\n", {}) == "ticker: ZZ\npillars: []\n"   # nada que escribir
+
+
+def test_save_cfg_without_thesis_and_with_thesis_stay_in_sync(tmp_path):
+    import yaml
+    from app.application.services.thesis_service import load_thesis_yaml
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+    from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
+    db = SessionLocal()
+    assets = SqlAlchemyAssetRepository(db)
+    try:
+        # sin tesis: solo la empresa
+        cfg = ep.save_cfg(db, "ZZNOTH", {"fair_multiple": 18, "trim2_multiple": 45}, " porque sí ")
+        assert cfg["fair_multiple"] == 18 and cfg["trim1_multiple"] is None and cfg["rationale"] == "porque sí"
+        assert assets.get_asset_data("ZZNOTH")[ep.CFG_KEY]["trim2_multiple"] == 45
+        try:
+            ep.save_cfg(db, "ZZNOTH", {"fair_multiple": 50, "trim1_multiple": 40})
+            raise AssertionError("orden inválido")
+        except ValueError:
+            pass
+        assert assets.get_asset_data("ZZNOTH")[ep.CFG_KEY]["fair_multiple"] == 18      # lo inválido no guarda nada
+
+        # con tesis: el YAML y la empresa quedan iguales, y queda anotado en el timeline
+        src = open("config/theses/msft.yaml", encoding="utf-8").read().replace("ticker: MSFT", "ticker: ZZTHES", 1)
+        path = tmp_path / "zzthes.yaml"
+        path.write_text(src, encoding="utf-8")
+        repo = SqlAlchemyThesisRepository(db)
+        th = repo.import_spec(load_thesis_yaml(str(path)))
+        ep.save_cfg(db, "ZZTHES", {"fair_multiple": 26, "trim1_multiple": 33, "trim2_multiple": None}, "mi razón", "revisé")
+        block = yaml.safe_load(path.read_text(encoding="utf-8"))["exit"]
+        assert block["fair_multiple"] == 26 and block["trim1_multiple"] == 33 and "trim2_multiple" not in block
+        assert block["rationale"] == "mi razón"
+        own = assets.get_asset_data("ZZTHES")[ep.CFG_KEY]
+        assert own["fair_multiple"] == 26 and own["trim2_multiple"] is None
+        events = repo.get_thesis(th["id"])["events"]
+        assert any(e["title"].startswith("Plan de salida ajustado") and "→ 26x · 33x · auto" in (e["body"] or "") for e in events)
+
+        # YAML editado a mano y reimportado: manda sobre la empresa
+        path.write_text(path.read_text(encoding="utf-8").replace("fair_multiple: 26", "fair_multiple: 27"), encoding="utf-8")
+        repo.import_spec(load_thesis_yaml(str(path)))
+        assert assets.get_asset_data("ZZTHES")[ep.CFG_KEY]["fair_multiple"] == 27
+    finally:
+        db.close()
+
+
+def test_cfg_review_fixes_no_rewrites_keep_on_import_clear_rationale(tmp_path):
+    import yaml
+    from app.application.services.thesis_service import load_thesis_yaml
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+    from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
+    db = SessionLocal()
+    assets, repo = SqlAlchemyAssetRepository(db), SqlAlchemyThesisRepository(db)
+    try:
+        src = open("config/theses/msft.yaml", encoding="utf-8").read().replace("ticker: MSFT", "ticker: ZZREV", 1)
+        path = tmp_path / "zzrev.yaml"
+        path.write_text(src, encoding="utf-8")
+        th = repo.import_spec(load_thesis_yaml(str(path)))
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 26, "trim1_multiple": 33}, "razón vieja")
+        n = len(repo.get_thesis(th["id"])["events"])
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 26, "trim1_multiple": 33}, "razón vieja")   # igual: no escribe ni anota
+        assert len(repo.get_thesis(th["id"])["events"]) == n
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 26, "trim1_multiple": 33}, "otra razón")    # solo el porqué: sin evento
+        assert len(repo.get_thesis(th["id"])["events"]) == n
+        # borrar el porqué: se queda borrado en el YAML, en la empresa y en lo que se lee
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 26, "trim1_multiple": 33}, "")
+        assert "rationale" not in yaml.safe_load(path.read_text(encoding="utf-8"))["exit"]
+        repo.import_spec(load_thesis_yaml(str(path)))
+        data = assets.get_asset_data("ZZREV")
+        assert not data[ep.CFG_KEY]["rationale"] and not ep.exit_cfg(data, repo.get_thesis(th["id"])).get("rationale")
+        # None = dejar el que había
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 26, "trim1_multiple": 33}, "vuelve")
+        ep.save_cfg(db, "ZZREV", {"fair_multiple": 27, "trim1_multiple": 33}, None)
+        assert assets.get_asset_data("ZZREV")[ep.CFG_KEY]["rationale"] == "vuelve"
+        # YAML sin exit: no borra lo fijado; valor no numérico: no rompe la importación
+        bare = src[:src.index("\nexit:")] + src[src.index("\npillars:"):]
+        path.write_text(bare, encoding="utf-8")
+        repo.import_spec(load_thesis_yaml(str(path)))
+        assert assets.get_asset_data("ZZREV")[ep.CFG_KEY]["fair_multiple"] == 27
+        assert ep.sync_from_thesis(assets, "ZZREV", {"extra": {"exit": {"fair_multiple": "28x", "trim1_multiple": 40}}})
+        assert assets.get_asset_data("ZZREV")[ep.CFG_KEY]["trim1_multiple"] == 40
+    finally:
+        db.close()

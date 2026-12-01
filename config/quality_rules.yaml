@@ -8,7 +8,7 @@
 
     Datos a usar:
     - Margen bruto y operativo de los últimos 10 años: nivel, estabilidad (mínimo frente a media) y tendencia.
-    - Evidencia de pricing power: márgenes que aguantan en años malos (2020, inflación 2022-23), subidas de precio sin perder volumen.
+    - Evidencia de pricing power: márgenes que aguantan en años malos (2020, inflación 2022-23), subidas de precio sin perder volumen. Si el crecimiento viene sobre todo de precio, di si es por más valor o por falta de alternativa, y quién podría frenarlo; solo resta con indicios reales (investigación, regulador, clientes que se van).
     - Riesgo de obsolescencia o pérdida de relevancia a 10 años (competencia, regulación, sustitución tecnológica/IA, cambio de hábitos).
 
     Cómo juzgar el margen (según la naturaleza del negocio):
@@ -32,7 +32,10 @@
 
 - title: "Pilar 2: Crecimiento de Ventas, FCF Total y BPA"
   content: |
-    Evalúa la trayectoria de crecimiento del negocio a escala (0-2.0 puntos).
+    Evalúa la trayectoria de crecimiento (parte A, da la nota) y si le queda pista para seguir creciendo (parte B, solo pone tope) (0-2.0 puntos).
+    Lo evalúan dos analistas por separado; cada uno aplica solo su parte. Nota del pilar = la de A, como mucho el tope de B.
+
+    A. TRAYECTORIA (lo que ya ha crecido)
 
     Datos a usar (vienen calculados):
     - CAGR de ventas, FCF total y BPA a 3, 5 y 10 años (o el máximo disponible).
@@ -43,7 +46,8 @@
     - El ancla es el largo plazo (10 años o el máximo disponible): buscamos ventas > 8% CAGR y FCF total > 10% CAGR.
     - 3 y 5 años son tendencia y contexto, no barreras eliminatorias: un bache coyuntural o cíclico es aceptable si el motor de largo plazo sigue intacto.
     - El FCF de un año suelto puede estar distorsionado (capex de expansión, circulante): para el largo plazo usa como referencia el CAGR de medias de 3 años (viene calculado), que no depende de un año extremo.
-    - Si el crecimiento es casi todo adquirido, dilo y no lo puntúes como orgánico.
+    - Si el crecimiento es casi todo adquirido, dilo. Cuenta como crecimiento real si se paga con caja propia, sin dilución (acciones < 1% al año) ni deuda creciente, y el orgánico no es negativo (si las compras rinden lo juzga el Pilar 5). Si se compra con acciones nuevas o deuda, o el orgánico cae, el crecimiento comprado no cuenta.
+    - Cambio de perímetro: si vendió o escindió un negocio relevante (> 10% de las ventas), juzga el crecimiento de lo que queda (cifras reexpresadas, pro forma o ventas por segmento; búscalas). Si no las encuentras, dilo y usa los años posteriores a la venta; con menos de 3, como mucho 1.0.
 
     Criterio de puntuación:
     - 2.0: ventas > 8% y FCF total > 10% CAGR a largo plazo, con el corto plazo sano o con frenazos temporales explicados.
@@ -51,11 +55,37 @@
     - 1.0 a 1.5: largo plazo sólido pero algo por debajo de los umbrales (p. ej. ventas 6-8%), o un bache temporal claro que deprime los CAGR a 3-5 años sin deterioro estructural.
     - 0.5: crecimiento bajo pero positivo y estable (negocio maduro).
     - 0.0: estancamiento o caída estructural de ventas o FCF.
+    Aceleración sostenida: si los CAGR a 3 y 5 años superan los umbrales (ventas > 8% y FCF total > 10%), con crecimiento orgánico y sin dilución, y el de 10 años sale bajo por una etapa anterior ya superada (explícala), puntúa por esos 3-5 años, como mucho 1.5 hasta que el largo plazo lo confirme.
 
-    Salida requerida:
+    Situación especial: si la nota depende de un bache temporal, un cambio de perímetro, una reestructuración, un cambio de modelo de negocio o una aceleración reciente, márcalo en el resumen con <situacion> (tipo, causa en una línea con su cifra y cuándo debería verse confirmado). No cambia la nota: avisa de por qué es la que es.
+
+    Salida requerida (parte A):
     - Tabla de los últimos 10 años: ventas, FCF total, BPA y acciones.
     - Diagnóstico del ciclo de crecimiento (orgánico/adquirido, acelera/frena).
-    - Puntuación final del pilar sobre 2.0.
+    - Puntuación de la trayectoria sobre 2.0.
+
+    B. PISTA (lo que le queda por crecer)
+
+    Cómo medirla (usa aquí tus búsquedas en internet):
+    - Mercado servible hoy (SAM, no el TAM de presentación para inversores): rango en dinero, año y fuente; cuánto crece al año. Desconfía de los TAM de consultoras y de la propia empresa: suelen estar inflados. Da un rango prudente.
+    - Cuota actual de la empresa y penetración del producto en sus clientes o geografías.
+    - Crecimiento que viene: el del mercado más una ganancia de cuota creíble, contrastado con el consenso de ventas y BPA a 2-3 años. No uses el CAGR pasado como ritmo futuro si el mercado o el consenso dicen otra cosa.
+    - Expansión del techo: productos, geografías, clientes o precios que amplían el mercado servible. Cuentan si ya facturan (di cuánto); los que aún no facturan se nombran como opción, sin efecto en la pista.
+    - Años de pista: cuántos años puede crecer al ritmo que viene antes de chocar con el mercado servible (ampliado con lo que ya factura) o con una cuota irreal.
+    - Crecimiento sostenible por acción a 5 años (rango X-Y % al año): dato para la valoración, no puntúa.
+
+    Tope (no da nota: solo limita la de la parte A; el pasado no compra el futuro):
+    - Pista larga (más de 10 años): 2.0 (sin tope).
+    - Pista media (5-10 años, o mercado que crece a un dígito bajo y cuota ya alta): 1.5.
+    - Pista corta (menos de 5 años, mercado maduro o saturado y sin palancas nuevas que ya facturen): 1.0.
+    - Pista corta y crecimiento creíble de ventas por debajo del 5% anual (mercado, cuota y consenso lo confirman): 1.0 y <rejection>, porque no buscamos negocios que no vayan a crecer.
+    - Mercado en contracción estructural o cuota que se pierde año tras año sin causa temporal: 0.5 y <rejection>.
+    - Solo se recorta con evidencia (cifras de mercado, cuota, penetración, consenso de un dígito bajo). Si no hay dato fiable del mercado, no hay tope: dilo.
+
+    Salida requerida (parte B):
+    - Mercado servible (rango, año, fuente) y su crecimiento; cuota y penetración.
+    - Crecimiento que viene frente al consenso; expansión del techo (lo que ya factura y las opciones sin ventas).
+    - Años de pista (larga / media / corta), tope y crecimiento sostenible por acción a 5 años.
 
 - title: "Pilar 3: ROIC, Márgenes y Eficiencia del Capital"
   content: |
@@ -68,14 +98,17 @@
     Reglas:
     - Compara con el coste de capital (asume 8-10%). Lo que importa es superarlo de forma sostenida.
     - Una rentabilidad baja con alta rotación de activos no es lo mismo que un negocio mediocre: explícalo.
-    - Serial acquirers: si el ROIC total medio está por debajo del 15% por el fondo de comercio pero el ROIC tangible es excepcional (> 20%) y el FCF es abundante, ni 0.0 ni 2.0: entre 1.0 y 1.5 (aprobado con advertencia por el riesgo de sobrepago).
+    - Serial acquirers (muchas compras pequeñas cada año como forma de crecer; una compra grande que transforma la empresa no lo hace comprador en serie): si el ROIC total medio está por debajo del 15% por el fondo de comercio pero el ROIC tangible es excepcional (> 20%) y el FCF es abundante, ni 0.0 ni 2.0: entre 1.0 y 1.5 (aprobado con advertencia por el riesgo de sobrepago). Dentro del tramo: 1.4-1.5 si el ROIC total supera el 12% de media y el 10% en al menos 8 de 10 años; 1.0-1.2 si está cerca del coste de capital (10-12%) o bajando. Por debajo del 10% este tramo no aplica: valen los tramos generales.
     - Si el capital tangible es casi nulo (ROIC tangible N/A), no lo uses para subir la nota.
+    - Mejora sostenida: si el ROIC de los últimos 4 ejercicios completos está todo él en un tramo superior al de la media de 10 (no un año bueno suelto), puntúa en la parte baja de ese tramo superior (el de su año más bajo).
+    - Giro reciente: si nunca antes había superado el coste de capital y los 2 últimos ejercicios completos y los 12 últimos meses tienen ROIC ≥ 10% y el beneficio operativo al alza, con FCF positivo, puntúa 1.0 hasta cumplir la mejora sostenida de 4 años.
+    - Válvula (una sola): si un año está deformado por un hecho puntual verificable (una compra a mitad de año, un cargo extraordinario), puedes apartarte medio tramo; dilo y cita la cifra.
     - Bancos y aseguradoras: el ROIC no tiene sentido; usa el ROE (viene calculado) frente al coste del capital (~10%) con los mismos tramos.
 
     Criterio de puntuación:
     - 2.0: ROIC con fondo de comercio > 15% de media y por encima del 10% en al menos 7 de 10 años.
-    - 1.6 a 1.9: ROIC medio > 15% pero solo 5-6 años de 10 por encima del 10%, o > 15% con una tendencia que empieza a bajar.
-    - 1.0 a 1.5: ROIC entre el coste de capital y el 15%, o el caso serial acquirer descrito, o ROIC alto pero con tendencia a la baja.
+    - 1.6 a 1.9: ROIC medio > 15% pero solo 5-6 años de 10 por encima del 10%, o > 15% con una tendencia a la baja que aún lo deja muy por encima del 15%.
+    - 1.0 a 1.5: ROIC entre el 10% y el 15% (por encima del coste de capital), o el caso serial acquirer descrito, o ROIC con tendencia a la baja que ya lo acerca al 15%.
     - 0.5: ROIC cercano al coste de capital (8-10%) de forma persistente.
     - 0.0: ROIC por debajo del coste de capital de forma persistente (destruye valor).
 
@@ -134,7 +167,7 @@
     - 1.6 a 1.9: muy buena asignación con un punto mejorable (SBC algo alta pero compensada, o una adquisición todavía por demostrar).
     - 1.0 a 1.5: asignación aceptable o con mejora reciente clara; recompras neutrales o SBC moderada con algún rezago.
     - 0.5: dilución moderada sostenida o M&A de resultado dudoso.
-    - 0.0: M&A destructivo (deterioros recurrentes), dilución fuerte y constante, recompras para maquillar la SBC o problemas serios de gobernanza.
+    - 0.0: M&A destructivo (deterioros recurrentes), dilución fuerte y constante, recompras con deuda en máximos o problemas serios de gobernanza.
 
     Salida requerida (solo de este pilar):
     - Tabla con ROIIC, acciones, recompras y SBC / FCF de los últimos 10 años.

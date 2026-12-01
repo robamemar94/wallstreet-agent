@@ -72,6 +72,35 @@ def warm_up_in_background() -> None:
     threading.Thread(target=loop, daemon=True, name="cache-warmer").start()
 
 
+HISTORY_REWARM_MIN = 25   # por debajo de los 30 min de caducidad del histórico (`price_monitor_service.CACHE_TTL`)
+
+
+def warm_history_in_background() -> None:
+    """Mantiene a mano el histórico de precios de todo lo que enseñan las pantallas: Watchlist es el conjunto mayor y
+    Cartera, Seguimiento y Portada lo recortan (`download_history`), así que ninguna visita espera a Yahoo."""
+    def run():
+        from app.application.services import price_monitor_service as pm
+        from app.infrastructure.db.database import SessionLocal
+        from app.infrastructure.db.models import DBPortfolioItem, DBThesis, DBWatchlistItem
+        from app.infrastructure.dependencies import get_settings_from_db
+        from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+        db = SessionLocal()
+        try:
+            tickers = {p.ticker for p in db.query(DBPortfolioItem).all() if (p.shares or 0) > 0}
+            tickers |= {t.ticker for t in db.query(DBThesis).all()} | {w.ticker for w in db.query(DBWatchlistItem).all()}
+            tickers |= set(SqlAlchemyAssetRepository(db).get_watch_candidates())
+            benchmark = (get_settings_from_db(db).get("performance") or {}).get("benchmark_ticker") or "URTH"
+        finally:
+            db.close()
+        pm.download_history(sorted(tickers | {benchmark}), force=True)
+
+    def loop():
+        while True:
+            _safe(run)
+            time.sleep(HISTORY_REWARM_MIN * 60)
+    threading.Thread(target=loop, daemon=True, name="history-warmer").start()
+
+
 def _safe(fn) -> None:
     try:
         fn()

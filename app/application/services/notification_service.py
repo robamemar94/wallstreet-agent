@@ -13,7 +13,8 @@ from app.application.services import alerts_service
 from utils.number_format import es
 
 NEWS_LIMIT = 60
-ZONE_LABEL = {"GANGA": "ganga", "BARATA": "barata", "PRECIO JUSTO": "justo", "CARA": "cara", "BURBUJA": "burbuja"}
+ZONE_LABEL = {"GANGA": "ganga", "BARATA": "barata", "PRECIO JUSTO": "justo", "CARA": "cara", "BURBUJA": "burbuja",
+              "BARATO": "barato", "JUSTO": "justo", "CARO": "caro", "SOBRE BARATO": "sobre Barato"}
 # avisos de «Requiere tu atención» que ya salen por otra vía (la noticia en sí)
 SKIP_ATTENTION = {"news"}
 MUTE_ATTENTION = {"lesson_averaging", "exit_countdown"}   # no suman en la campana ni en los globos: se ven en Avisos → Otros
@@ -25,6 +26,7 @@ KIND_LABEL = {"zona": "zona de compra", "cerca": "cerca de compra", "legacy": "v
               "estimate_cut": "previsiones a la baja", "estimate_rise": "previsiones al alza", "cash_deposit": "aportación del mes", "robo_adjust": "roboadvisor",
               "mi_precio": "tu precio de compra", "mi_precio_revisar": "revisar tu precio", "fin_update": "cuentas anuales",
               "lesson_averaging": "lección · promediar",
+              "min_fail": "no cumple un mínimo", "destroyer_low": "abogado del diablo", "basis_drift": "BPA ajustado",
               "exit_trigger": "plan de salida", "exit_review": "salida en pausa", "exit_near": "cerca de un corte", "exit_countdown": "salida · cuenta atrás"}
 
 
@@ -50,7 +52,7 @@ def _alert_item(a: Dict[str, Any], read: set) -> Dict[str, Any]:
             "counts": kind != "valoración" or into_buy_zone(a.get("old_status"), a.get("new_status"))}
 
 
-BUY_ZONES = {"BARATA", "GANGA"}
+BUY_ZONES = {"BARATA", "BARATO", "GANGA"}
 
 
 def into_buy_zone(old_status, new_status) -> bool:
@@ -92,6 +94,12 @@ def collect(db: Session, thesis_repo, notice_repo) -> List[Dict[str, Any]]:
     exits = exit_notices(db)
     if exits is not None:
         notice_repo.sync("salida", "attention", exits)                  # plan de salida: recortar, vender, cuenta atrás
+    minimos = minimum_notices(db)
+    if minimos is not None:
+        notice_repo.sync("minimos", "attention", minimos)               # una de cartera deja de cumplir un mínimo
+    basis = basis_notices(db)
+    if basis is not None:
+        notice_repo.sync("valoracion", "attention", basis)              # el BPA ajustado se aleja del contable
     for a in notice_repo.active_attention():
         if a["kind"] in SKIP_ATTENTION:
             continue
@@ -139,7 +147,7 @@ FILTER_OF_TYPE = {"zona": "comprar", "oportunidad": "comprar", "cerca": "comprar
                   "portfolio_risk": "cartera", "concentración": "cartera", "cara": "cartera", "decision_missing": "cartera",
                   "decision_review": "cartera", "cash_deposit": "cartera", "robo_adjust": "cartera",
                   "lesson_averaging": "otros", "exit_countdown": "otros",   # Otros: fuera de la Bandeja y apagados de serie en Avisos
-                  "exit_trigger": "cartera", "exit_review": "cartera", "exit_near": "cartera",
+                  "exit_trigger": "cartera", "exit_review": "cartera", "exit_near": "cartera", "min_fail": "cartera", "destroyer_low": "cartera", "basis_drift": "cartera",
                   "legacy": "cartera", "missing": "cartera", "anchor_expired": "cartera", "split": "cartera", "split_manual": "cartera",
                   "report": "cartera", "ia_budget": "cartera", "fin_update": "cartera"}
 QUIET_FILTERS = {"noticias", "otros", "precio"}   # no suman en el globo de «Avisos» del menú
@@ -170,7 +178,10 @@ VIGENTE_RULE = {"zona": "Sigue mientras cotice por debajo de tu precio de compra
                 "exit_review": "Sigue mientras esté en el corte con el recorte en pausa",
                 "exit_near": "Sigue mientras le falte un 10 % o menos para el corte",
                 "exit_countdown": "Sigue mientras cierre cada semana por encima del corte",
-                "lesson_averaging": "Sigue hasta que anotes una nota o el porqué de esas compras"}
+                "lesson_averaging": "Sigue hasta que anotes una nota o el porqué de esas compras",
+                "min_fail": "Sigue hasta que vuelva a cumplir el mínimo (cuentas o informes nuevos)",
+                "destroyer_low": "Sigue mientras el abogado del diablo no pase de 5/10",
+                "basis_drift": "Sigue hasta que revises o vuelvas a guardar la valoración"}
 
 
 def vigente_rule(item: Dict[str, Any]) -> str:
@@ -192,6 +203,8 @@ def filter_of(item: Dict[str, Any]) -> str:
         if item["kind"] == "valoración":
             return "comprar" if item.get("counts") else "otros"
         return "otros" if item["kind"] == "recuperada" else "precio"
+    if item.get("type") == "split_manual" and not item.get("portfolio", True):
+        return "otros"   # datos de la tesis o la valoración de una empresa que sigues sin tener: no es «Tu cartera» (19/11/2026, Keyence)
     return FILTER_OF_TYPE.get(item.get("type") or "", "cartera")
 
 
@@ -213,6 +226,26 @@ def exit_notices(db: Session) -> Optional[List[Dict[str, Any]]]:
         return exit_plan_service.notices(db)
     except Exception:
         logging.getLogger(__name__).exception("Avisos del plan de salida")
+        return None
+
+
+def minimum_notices(db: Session) -> Optional[List[Dict[str, Any]]]:
+    """Mínimos que exigimos incumplidos en la cartera; None si algo falla: no se cierra nada."""
+    try:
+        from app.application.services import minimums_service
+        return minimums_service.notices(db)
+    except Exception:
+        logging.getLogger(__name__).exception("Avisos de los mínimos")
+        return None
+
+
+def basis_notices(db: Session) -> Optional[List[Dict[str, Any]]]:
+    """Valoraciones en BPA ajustado cuya diferencia con el contable ha cambiado; None si algo falla: no se cierra nada."""
+    try:
+        from app.application.services import base_valuation_service
+        return base_valuation_service.basis_notices(db)
+    except Exception:
+        logging.getLogger(__name__).exception("Avisos de BPA ajustado")
         return None
 
 

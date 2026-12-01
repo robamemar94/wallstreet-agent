@@ -705,6 +705,8 @@ def test_tracked_and_closed_theses_have_no_automatic_news_radar(monkeypatch):
     monkeypatch.setattr(thesis_review_service, "in_results_week", lambda ticker: False)
     held = {"MSFT"}
     assert runner.radar_due({"ticker": "MSFT", "status": "ACTIVA", "extra": {}}, held)
+    monkeypatch.setattr(thesis_review_service, "in_results_week", lambda ticker: True)   # la semana de resultados no lo aplaza
+    assert runner.radar_due({"ticker": "MSFT", "status": "ACTIVA", "extra": {}}, held)
     assert not runner.radar_due({"ticker": "NORBT.OL", "status": "ACTIVA", "extra": {}}, held)   # sin acciones
     assert not runner.radar_due({"ticker": "MSFT", "status": "CERRADA", "extra": {}}, held)
 

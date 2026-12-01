@@ -6,12 +6,13 @@ import datetime
 import concurrent.futures
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from app.infrastructure.db.database import get_db
 from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
 from app.application.services import market_cache, base_valuation_service as bv, distribution_service, dividend_forecast, portfolio_roles_service as roles_service
+from app.application.services import architecture_service as arch
 from app.application.services.portfolio_service import PortfolioService
 from app.application.services.performance_service import PerformanceService, annualized, reference_benchmark
 from app.infrastructure.dependencies import (
@@ -136,6 +137,37 @@ def falls_from_high(hist: pd.DataFrame, tickers: list) -> list:
     return sorted(out, key=lambda d: d["pct"])
 
 
+NEAR_ADD_PCT = 10.0   # Resumen: «cerca de ampliar» = a menos de esto (en %) de tu precio para ampliar, o ya en él
+
+
+def near_add_price(held: list, asset_repo) -> list:
+    """[{ticker, drop, price, hit}] de las posiciones a ≤ NEAR_ADD_PCT % de «Mi precio» (o por debajo), de la más cerca a la más lejos."""
+    from app.interfaces.views.watchlist_views import my_price
+    out = []
+    for p in held:
+        m = my_price(p["ticker"], asset_repo.get_asset_data(p["ticker"]), p.get("current_price"))
+        if m and not m["expired"] and m["drop"] is not None and m["drop"] <= NEAR_ADD_PCT:
+            out.append({"ticker": p["ticker"], "name": p.get("company_name"), "drop": m["drop"], "price": m["price"], "hit": m["hit"], "cur": p.get("currency_symbol") or ""})
+    return sorted(out, key=lambda d: d["drop"])
+
+
+def near_buy_price(db_session: Session, held: list, limit: int = 4) -> list:
+    """Resumen → «Cerca de comprar»: [{ticker, name, drop, price, cur, hit}] de las empresas que no tienes con «Mi precio»
+    vigente, de la más cerca a la más lejos. Solo con el precio que ya está en caché (no descarga nada)."""
+    from sqlalchemy import String, cast
+    from app.infrastructure.db.models import DBAsset
+    from app.interfaces.views.market_views import INDEX_CACHE
+    from app.interfaces.views.watchlist_views import MY_PRICE_KEY, my_price
+    out = []
+    for a in db_session.query(DBAsset).filter(cast(DBAsset.data, String).like(f'%"{MY_PRICE_KEY}"%')).all():
+        price = (INDEX_CACHE["data"].get(a.ticker) or {}).get("price")
+        m = my_price(a.ticker, a.data or {}, price) if price and a.ticker not in held else None
+        if m and not m["expired"] and m["drop"] is not None:
+            out.append({"ticker": a.ticker, "name": a.company_name or a.ticker, "drop": m["drop"], "price": m["price"], "hit": m["hit"],
+                        "cur": get_currency_symbol((a.data or {}).get("currency", "USD"), a.ticker)})
+    return sorted(out, key=lambda d: d["drop"])[:limit]
+
+
 def portfolio_overview(positions: Dict[str, Any], div_forecast: Dict[str, Any], held: list, db_session: Session,
                        today: Optional[datetime.date] = None) -> Dict[str, Any]:
     """Pestaña Resumen de la Cartera: lo que más sumó y restó en el mes, lo que viene (resultados y cobros) y lo que pide
@@ -156,7 +188,7 @@ def portfolio_overview(positions: Dict[str, Any], div_forecast: Dict[str, Any], 
     from app.application.services import report_service
     reports = report_service.list_reports(db_session)
     last = {k: next((r for r in reports if r["kind"] == k), None) for k in ("W", "M")}
-    return {"up": [m for m in month[:5] if m[1] > 0], "down": [m for m in month[::-1][:5] if m[1] < 0], "reports": last,
+    return {"up": [m for m in month[:3] if m[1] > 0], "down": [m for m in month[::-1][:3] if m[1] < 0], "reports": last,
             "results": sorted(results, key=lambda r: r["date"])[:4], "payments": payments[:max(2, 6 - len(results))],
             "cuts": [n["ticker"] for n in estimate_revisions_service.signal_notices(held)],
             "theses": sorted(theses, key=lambda t: ("ROTA", "DEBILITADA", "VIGILANCIA").index(t["verdict"]))}
@@ -939,7 +971,7 @@ def portfolio_page(
     port_net_debt_ebitda = weighted_net_debt_ebitda / weight_sum_net_debt_ebitda if weight_sum_net_debt_ebitda > 0 else 0.0
     port_current_ratio = weighted_current_ratio / weight_sum_current_ratio if weight_sum_current_ratio > 0 else 0.0
 
-    # Variación de 1 semana, 1 mes, YTD y 1 año (respetando las fechas de compra y venta) frente al índice de referencia
+    # Variación de 1 día, 1 semana, 1, 3 y 6 meses, YTD y 1 año (respetando las fechas de compra y venta) frente al índice de referencia
     period_changes, period_positions, drops = {}, {}, []
     benchmark = (get_settings_from_db(db_session).get("performance") or {}).get("benchmark_ticker") or "URTH"
 
@@ -955,17 +987,25 @@ def portfolio_page(
         txs, splits = pm.load_transactions(portfolio_service, db_session)   # respeta fechas de compra/venta y splits
         ccys = {("GBP" if t.get("currency") == "GBp" else t.get("currency") or "USD") for t in txs} - {"EUR"}
         hist = pm.download_history(sorted({t["ticker"] for t in txs}) + [f"{c}EUR=X" for c in ccys] + [benchmark])
-        _ch = pm.portfolio_changes(hist, txs, splits, benchmark)
+        _ch = pm.portfolio_changes(hist, txs, splits, benchmark, rolling_months=(3, 6))   # 3M y 6M: tira del Resumen
         period_changes, period_positions = _ch["periods"], _ch["positions"]
         drops = falls_from_high(hist, list(period_positions))
     except Exception as e:
         logging.getLogger(__name__).warning("No se pudo calcular la variación por periodos: %s", e)
+
+    # 1D del índice para la tira del Resumen: solo si ha abierto hoy (el histórico mezclaría la sesión de ayer con la de hoy)
+    ensure_prices_cached([benchmark], asset_repo)
+    bq = INDEX_CACHE["data"].get(benchmark) or {}
+    bench_day_pct = ((bq["price"] / bq["prev"] - 1) * 100 if bq.get("price") and bq.get("prev")
+                     and bq.get("last_date") == datetime.date.today() else None)
 
     div_forecast = dividend_forecast.portfolio_forecast(portfolio_service, asset_repo, INDEX_CACHE["data"], portfolio_raw)
     overview = portfolio_overview(period_positions, div_forecast, [p["ticker"] for p in portfolio_data if p.get("shares", 0) > 0], db_session)
     from app.application.services import cash_service
     perf_patrimony = cash_service.patrimony(db_session, perf_data.get("dates") or [], perf_data.get("portfolio_values_eur") or [],
                                             perf_data.get("portfolio_uv") or [])
+    overview["near_buy"] = near_buy_price(db_session, [p["ticker"] for p in portfolio_data if p.get("shares", 0) > 0])
+    overview["near_add"] = near_add_price([p for p in portfolio_data if p.get("shares", 0) > 0], asset_repo)
     overview.update(cash=cash_service.status(db_session), drops=drops, since_start={"pct": perf_data.get("total_return"),
                                               "bench": 100 * (ref_series[-1] / ref_series[0] - 1) if ref_series and ref_series[0] else None,
                                               "start": perf_dates[0] if perf_dates else None},
@@ -975,7 +1015,7 @@ def portfolio_page(
     return templates.TemplateResponse("portfolio.html", {
         "request": request, "portfolio": portfolio_data, "closed_portfolio": closed_portfolio_data,
         **prices_banner_context(),
-        "period_changes": period_changes, "benchmark": benchmark,
+        "period_changes": period_changes, "benchmark": benchmark, "bench_day_pct": bench_day_pct,
         "total_invested": total_invested_eur,
         "total_current_value": total_current_value_eur,
         "total_daily_abs": total_current_value_eur - total_prev_value_eur,
@@ -1031,7 +1071,9 @@ def portfolio_page(
                                 "total_amount": e["amount_local"], "currency_code": e["currency"], "gross_eur": e["gross_eur"]}
                                for e in div_forecast["events"] if not e["estimated"]],
         "div_forecast": div_forecast,
-        "latest_dividends": portfolio_service.get_latest_collected_dividends(limit=20),
+        # todo lo cobrado, en € y con el cambio de hoy; el periodo se filtra en el navegador
+        "div_paid": sorted(({"d": x["date"][:10], "t": x["ticker"], "c": x["currency"], "ps": x["per_share"], "n": x["native"], "e": round(x["eur"], 2)}
+                            for x in portfolio_service.dividends_eur(GLOBAL_CACHE.get("rates", {}))), key=lambda x: x["d"], reverse=True),
         "distribution": distribution,
         "settings": settings,
         "perf_start_date": perf_start_date,
@@ -1126,6 +1168,111 @@ def ideal_portfolio_page(
     db_session: Session = Depends(get_db)
 ):
     """Portfolio ideal por roles: cada grupo se llena con las empresas a las que les has dado ese rol."""
+    from app.application.services import portfolio_architect_service as architect
+    companies, exposure, data = _ideal_companies(portfolio_service, asset_repo, db_session)
+    roles = roles_service.load_roles()
+    cfg, plan = _architecture_plan(db_session, companies, exposure, data)
+    return templates.TemplateResponse("ideal_portfolio.html", {
+        "request": request,
+        "settings": get_settings_from_db(db_session),
+        "roles": roles,
+        "ideal": roles_service.build(roles, companies, exposure["total_eur"]),
+        "target": bv.TARGET_RETURN_PCT,
+        "architect": architect.latest(db_session),
+        "plan": plan,
+        "motors": cfg["motors"],
+        "motor_of": {c["ticker"]: arch.resolve_motor(c["ticker"], data.get(c["ticker"], {}), cfg["motors"]) for c in companies},
+        "motor_set": {c["ticker"] for c in companies if (data.get(c["ticker"]) or {}).get(arch.MOTOR_KEY)},
+    })
+
+
+def _architecture_plan(db_session: Session, companies, exposure, data, download: bool = False):
+    """El Plano de la Arquitectura (plazas, motores, candidatas). Sin IA; las correlaciones, del histórico en caché."""
+    from app.application.services import portfolio_architect_service as architect
+    from app.infrastructure.db.models import DBSetting, DBThesis
+    row = db_session.get(DBSetting, arch.SETTINGS_KEY)
+    cfg = arch.load_config(row.value if row and isinstance(row.value, dict) else None)
+    theses = {t: v for t, v in db_session.query(DBThesis.ticker, DBThesis.verdict).filter(DBThesis.status != "CERRADA")}
+    held = [c["ticker"] for c in companies if c.get("held")]
+    tickers = [c["ticker"] for c in companies if c.get("held") or c.get("role")]
+    # al abrir la página, solo lo que ya está en caché (sin bajar de Yahoo); al pulsar Analizar, descarga lo que falte
+    corr = architect.correlations(tickers, cached_only=not download)
+    plan = arch.build(cfg, companies, exposure, data, theses, corr, arch.recent_sales(db_session, held))
+    return cfg, plan
+
+
+@router.post("/ideal-portfolio/motor/{ticker}")
+async def ideal_portfolio_set_motor(ticker: str, request: Request, db_session: Session = Depends(get_db),
+                                    asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository)):
+    """Motor económico de una empresa (Arquitectura); vacío vuelve al de la industria o al del YAML."""
+    if not db_session.get(DBAsset, ticker):   # save_asset_data crearía una empresa nueva
+        raise HTTPException(status_code=404, detail=f"{ticker} no está en la base de datos")
+    motor = (await request.json()).get("motor") or None
+    if motor and motor not in {m["key"] for m in arch.load_config()["motors"]}:
+        raise HTTPException(status_code=400, detail=f"Motor desconocido: {motor}")
+    asset_repo.save_asset_data(ticker, arch.MOTOR_KEY, motor)
+    return {"status": "success", "motor": motor}
+
+
+@router.post("/ideal-portfolio/plazas")
+async def ideal_portfolio_set_slots(request: Request, db_session: Session = Depends(get_db)):
+    """Plazas por bloque, máximo de empresas y cambios al año (Arquitectura). Se guardan en settings, encima del YAML."""
+    from app.infrastructure.db.models import DBSetting
+    body = await request.json()
+    keys = roles_service.role_keys()
+
+    def whole(v):   # entero de verdad: ni texto, ni 2,7, ni vacío
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v):
+            raise ValueError(v)
+        return int(v)
+    slots_in = body.get("slots") or {}
+    if set(slots_in) != set(keys):
+        raise HTTPException(status_code=400, detail=f"Faltan plazas de: {', '.join(sorted(set(keys) - set(slots_in)))}")
+    try:
+        slots = {k: whole(slots_in[k]) for k in keys}
+        value = {"slots": slots, "max_positions": whole(body.get("max_positions")),
+                 "max_swaps_per_year": whole(body.get("max_swaps_per_year"))}
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Las plazas tienen que ser números enteros")
+    if any(v < 0 or v > 15 for v in slots.values()) or not 1 <= value["max_positions"] <= 40 or not 0 <= value["max_swaps_per_year"] <= 12:
+        raise HTTPException(status_code=400, detail="Valores fuera de rango")
+    if sum(slots.values()) > value["max_positions"]:
+        raise HTTPException(status_code=400, detail=f"Las plazas suman {sum(slots.values())}, más que el máximo de {value['max_positions']}")
+    row = db_session.get(DBSetting, arch.SETTINGS_KEY)
+    if row:
+        row.value = value
+    else:
+        db_session.add(DBSetting(key=arch.SETTINGS_KEY, value=value))
+    db_session.commit()
+    return {"status": "success", **value}
+
+
+@router.post("/ideal-portfolio/analisis")
+def ideal_portfolio_analysis(
+    portfolio_service: PortfolioService = Depends(get_portfolio_service),
+    asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository),
+    db_session: Session = Depends(get_db)
+):
+    """Analizar cartera (arquitecto de cartera): una llamada a Gemini Pro, solo al pulsar el botón."""
+    from app.application.services import portfolio_architect_service as architect
+    companies, exposure, data = _ideal_companies(portfolio_service, asset_repo, db_session)
+    if not exposure.get("total_eur"):
+        raise HTTPException(status_code=400, detail="No hay posiciones abiertas que analizar")
+    roles = roles_service.load_roles()
+    try:
+        context = architect.build_context(db_session, companies, exposure, data, roles)
+        _, plan = _architecture_plan(db_session, companies, exposure, data, download=True)
+        context["architecture"] = arch.compact(plan)
+        run = architect.analyze(db_session, context, [r["key"] for r in roles])
+    except Exception as e:
+        logger.exception("Arquitecto de cartera")
+        raise HTTPException(status_code=502, detail=f"La IA no ha podido analizar la cartera: {e}")
+    return {"status": "success", "created_at": run["created_at"], "headline": run["result"].get("headline")}
+
+
+def _ideal_companies(portfolio_service: PortfolioService, asset_repo: SqlAlchemyAssetRepository, db_session: Session):
+    """Las empresas del Portfolio ideal (cartera + seguimiento, favoritas o con rol), con su valoración de hoy.
+    Devuelve (companies, exposure, assets.data por ticker)."""
     exposure = portfolio_exposure(portfolio_service, asset_repo)
     positions = exposure["positions"]
     held = {i.ticker for i in portfolio_service.get_active_portfolio() if i.shares > 0}
@@ -1159,12 +1306,5 @@ def ideal_portfolio_page(
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:   # la métrica TTM puede descargarse por empresa
         companies = list(pool.map(company, tickers))
-    roles = roles_service.load_roles()
-    return templates.TemplateResponse("ideal_portfolio.html", {
-        "request": request,
-        "settings": get_settings_from_db(db_session),
-        "roles": roles,
-        "ideal": roles_service.build(roles, companies, exposure["total_eur"]),
-        "target": bv.TARGET_RETURN_PCT,
-    })
+    return companies, exposure, data
 

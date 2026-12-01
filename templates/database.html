@@ -147,20 +147,32 @@
     }
     /* globo sobre la celda (subsector en Sector; Normas y Veredicto en Media) */
     .tip-cell { position: relative; }
-    .tip-pop { display: none; position: absolute; left: 0; bottom: calc(100% - 6px); z-index: 20; white-space: nowrap; pointer-events: none;
+    .tip-pop { display: none; position: absolute; left: 0; bottom: calc(100% - 6px); z-index: 20; white-space: normal; width: max-content;
+        max-width: min(24rem, calc(100vw - 8px)); overflow: hidden; pointer-events: none;
         padding: .2rem .55rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; background: var(--bs-body-bg); color: var(--bs-body-color);
         border: 1px solid var(--bs-border-color); box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .3); }
     .tip-pop-end { left: auto; right: 0; }
     .tip-pop-mid { left: 50%; transform: translateX(-50%); }
     .tip-pop-row { gap: .7rem; }
-    .tip-cell:hover .tip-pop { display: block; }
-    .tip-cell:hover .tip-pop-row { display: flex; }
+    /* solo el globo propio de la celda (hijo directo); en Media, número y triángulo son dos celdas de globo independientes */
+    .tip-cell:hover > .tip-pop { display: block; }
+    .tip-cell:hover > .tip-pop-row { display: flex; }
     /* sector (primera lectura) › subsector (más pequeño y apagado) */
     .sec-main { font-weight: 500; }
     .sec-sep { opacity: .45; margin: 0 .3rem; }
     .sec-sub { font-size: .92em; color: var(--bs-secondary-color); opacity: .85; }
     .var-abs { font-size: .66rem; font-weight: 600; line-height: 1.1; }
     /* Filtros: tantos por línea como quepan (los 8 en una en cuanto hay ~1000 px) */
+    /* Las notas (Foso, Auditoría, Dirección, Normas, Veredicto) se abren de golpe con el botón de la cabecera de «Media» */
+    #dbTable .note-col { display: none; }
+    #dbTable.nc-open .note-col { display: table-cell; }
+    #dbTable.nc-open th.col-sector { width: 9% !important; }
+    #dbTable.nc-open th.col-name { width: 11.5% !important; }
+    #dbTable.nc-open th.col-tick { width: 10.5% !important; }
+    #dbTable.nc-open th.note-col { width: 4.5% !important; }
+    /* botón de las notas (icono de columnas): se ilumina cuando están abiertas */
+    .nc-expander { border: 0; background: none; color: inherit; margin-left: 5px; padding: 0; line-height: 1; font-size: .85rem; opacity: .55; vertical-align: middle; }
+    .nc-expander:hover, #dbTable.nc-open .nc-expander { opacity: 1; color: var(--bs-primary); }
     .filters-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: .5rem; }
     .filters-row > .col { min-width: 0; padding: 0; }
     .filters-row .form-label { font-size: .7rem; margin-bottom: .15rem; white-space: nowrap; }
@@ -278,19 +290,25 @@
                                     <li>
                                         <div class="form-check dropdown-item py-1">
                                             <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="Barato" id="valuation-BARATA" onchange="handleItemSelect('valuation')">
-                                            <label class="form-check-label w-100" for="valuation-BARATA">Barata</label>
+                                            <label class="form-check-label w-100" for="valuation-BARATA">Barato</label>
                                         </div>
                                     </li>
                                     <li>
                                         <div class="form-check dropdown-item py-1">
-                                            <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="Precio Justo" id="valuation-JUSTO" onchange="handleItemSelect('valuation')">
-                                            <label class="form-check-label w-100" for="valuation-JUSTO">Precio justo</label>
+                                            <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="Justo" id="valuation-JUSTO" onchange="handleItemSelect('valuation')">
+                                            <label class="form-check-label w-100" for="valuation-JUSTO">Justo</label>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="form-check dropdown-item py-1">
+                                            <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="Sobre Barato" id="valuation-SOBRE" onchange="handleItemSelect('valuation')">
+                                            <label class="form-check-label w-100" for="valuation-SOBRE">Sobre Barato</label>
                                         </div>
                                     </li>
                                     <li>
                                         <div class="form-check dropdown-item py-1">
                                             <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="Caro" id="valuation-CARA" onchange="handleItemSelect('valuation')">
-                                            <label class="form-check-label w-100" for="valuation-CARA">Cara</label>
+                                            <label class="form-check-label w-100" for="valuation-CARA">Caro</label>
                                         </div>
                                     </li>
                                     <li>
@@ -303,7 +321,7 @@
                                     <li>
                                         <div class="form-check dropdown-item py-1">
                                             <input class="form-check-input filter-checkbox filter-input" type="checkbox" value="N/A" id="valuation-NA" onchange="handleItemSelect('valuation')">
-                                            <label class="form-check-label w-100" for="valuation-NA">Sin valoración</label>
+                                            <label class="form-check-label w-100" for="valuation-NA">Sin valorar</label>
                                         </div>
                                     </li>
                                 </ul>
@@ -425,6 +443,10 @@
                             <label class="form-label small fw-bold" title="Nota media mínima (0-10)">Nota mínima</label>
                             <input type="number" class="form-control form-control-sm filter-input" id="filter-score" placeholder="Ej: 7.5" min="0" max="10" step="0.5">
                         </div>
+                        <div class="col">
+                            <label class="form-label small fw-bold" title="Nota mínima de franquicia y foso (0-10)">Foso mínimo</label>
+                            <input type="number" class="form-control form-control-sm filter-input" id="filter-moat" placeholder="Ej: 8" min="0" max="10" step="0.5">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -464,6 +486,10 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="rejected-tab" data-bs-toggle="tab" data-bs-target="#tab-rejected" type="button" role="tab"><span class="tab-dot" style="--mark: var(--fin-red);"></span>Descartadas <span class="tab-count" data-tab-count="rejected-tab"></span></button>
                 </li>
+                <li class="nav-item db-tabs-sep" role="presentation" aria-hidden="true"></li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="redo-tab" data-bs-toggle="tab" data-bs-target="#tab-redo" type="button" role="tab" title="Estudio y normas por rehacer con Claude: cartera, Tier 1, 2 y 3"><i class="bi bi-arrow-repeat tab-mark" style="--mark: #a371f7;"></i>Rehacer IA <span class="tab-count" data-tab-count="redo-tab"></span></button>
+                </li>
             </ul>
             <div class="d-flex align-items-center gap-2 pb-1">
                 <div style="width: 260px;" class="suggestions-container">
@@ -497,20 +523,26 @@
                     {% set dns = namespace(kinds=[]) %}{% for t in tickers if t.market_data %}{% set e = ext_col(t.name) %}{% if e and e.kind not in dns.kinds %}{% set dns.kinds = dns.kinds + [e.kind] %}{% endif %}{% endfor %}
                     <thead>
                         <tr style="cursor: pointer;">
-                            <th class="ps-3" style="width: 9.5%;" onclick="sortRows(0)"><input type="checkbox" class="form-check-input me-1" id="dbPickAll" title="Seleccionar las visibles" onclick="event.stopPropagation(); dbPickAll(this.checked)">Ticker</th>
-                            <th style="width: {{ '15%' if dns.kinds else '17%' }};" onclick="sortRows(1)">Nombre</th>
+                            <th class="ps-3 col-tick" style="width: 9.5%;" onclick="sortRows(0)"><input type="checkbox" class="form-check-input me-1" id="dbPickAll" title="Seleccionar las visibles" onclick="event.stopPropagation(); dbPickAll(this.checked)">Ticker</th>
+                            <th class="col-name" style="width: {{ '15%' if dns.kinds else '17%' }};" onclick="sortRows(1)">Nombre</th>
                             <th class="text-end" style="width: 6.5%;" onclick="sortRows(2)" title="Último precio y, debajo, cuánto se ha movido en su moneda en el periodo">Precio</th>
                             <th class="text-end" style="width: 8%;" onclick="sortRows(3)" title="Variación en %">Var. % <span class="var-header-period"></span></th>
                             {{ ext_col_th(dns.kinds, attrs='style="width: 2.5%;" onclick="sortRows(4)"') }}
                             <th class="text-center" style="width: 3.2%;" onclick="sortRows(5)">País</th>
-                            <th style="width: 18%;" onclick="sortRows(6)" title="Sector y subsector. Ordena por sector y, dentro de él, por subsector">Sector</th>
+                            <th class="col-sector" style="width: 14%;" onclick="sortRows(6)" title="Sector y subsector. Ordena por sector y, dentro de él, por subsector">Sector</th>
                             <th class="text-center px-1" style="width: 4.5%;" onclick="sortRows(7)" title="Capitalización: tamaño de la empresa. Al pasar el ratón por la etiqueta, su valor en USD">Cap.</th>
                             <th class="text-end text-nowrap" style="width: 5.5%;" onclick="sortRows(8)" title="Margen operativo del último ejercicio">Mg. oper.</th>
                             <th class="text-end text-nowrap" style="width: 5.5%;" onclick="sortRows(9)" title="Crecimiento de ventas que esperan los analistas para el año que viene">Vtas. esp.</th>
                             <th class="text-end text-nowrap" style="width: 5%;" onclick="sortRows(10)" title="PER forward: precio sobre el beneficio esperado (último guardado)">PER fwd</th>
                             <th class="text-end text-nowrap" style="width: 5.5%;" onclick="sortRows(11)" title="Deuda neta sobre EBITDA del último ejercicio (negativo: más caja que deuda)">ND/EBITDA</th>
-                            <th class="text-center text-nowrap px-1" style="width: 5%;" onclick="sortRows(12)" title="Media de Normas y Veredicto (nota 0-10). Al pasar el ratón, cada una">Media</th>
-                            <th class="text-center" style="width: 5.5%;" onclick="sortRows(13)" title="Zona de valoración">Valor.</th>
+                            <th class="text-center text-nowrap px-1" style="width: 5%;" onclick="sortRows(12)" title="Media de Normas y Veredicto (nota 0-10). Al pasar el ratón, cada una">Media<button type="button" class="nc-expander" id="ncBtn" onclick="event.stopPropagation(); ncToggle()" title="Mostrar todas las notas" aria-label="Mostrar todas las notas"><i class="bi bi-chevron-double-right"></i></button></th>
+                            <th class="text-center text-nowrap px-1 note-col nc-moat" style="width: 5%;" onclick="sortRows(13)" title="Nota de Franquicia y Moat (0-10)">Foso</th>
+                            <th class="text-center text-nowrap px-1 note-col nc-fin" style="width: 5%;" onclick="sortRows(14)" title="Auditoría financiera forense (nota 0-10)">Audit.</th>
+                            <th class="text-center text-nowrap px-1 note-col nc-cap" style="width: 5%;" onclick="sortRows(15)" title="Dirección y asignación de capital (nota 0-10)">Direc.</th>
+                            <th class="text-center text-nowrap px-1 note-col nc-rules" style="width: 5%;" onclick="sortRows(16)" title="Normas de calidad: suma de los 5 pilares (nota 0-10)">Norm.</th>
+                            <th class="text-center text-nowrap px-1 note-col nc-verdict" style="width: 5%;" onclick="sortRows(17)" title="Veredicto del estudio de calidad (nota 0-10)">Verd.</th>
+                            <th class="text-center" style="width: 5.5%;" onclick="sortRows(18)" title="Zona de valoración">Valor.</th>
+                            <th class="text-center ai-column text-nowrap" style="width: 9%; display: none;" onclick="sortRows(19)" title="Informes ya hechos con Claude (estudio + normas) y fecha del último análisis">Con Claude</th>
                             <th class="text-center actions-column" style="width: 15%; display: none;">Acciones</th>
                         </tr>
                     </thead>
@@ -533,6 +565,9 @@
                             data-valuation="{{ t.valuation.status }}"
                             data-score-rules="{{ t.get('rules_score', '-') if t.get('rules_score', '-') != '-' else '0' }}"
                             data-score-general="{{ v_score if v_score != '-' else '0' }}"
+                            data-score-moat="{{ t.nc.moat if t.nc.moat is not none else '0' }}"
+                            data-ai-pending="{{ 'true' if t.ai.pending else 'false' }}"
+                            data-ai-order="{{ t.ai.order }}"
                             onclick="dbRowClick(event, '{{ t.name }}')" style="cursor: pointer;">
                             <td class="ps-3 text-nowrap" data-sort-value="{{ clean_ticker(t.name) }}">
                                 <div class="ticker-info">
@@ -573,27 +608,26 @@
                             <td class="text-end align-middle num-font small text-nowrap{% if t.sales_est is not none %}{% if t.sales_est >= 10 %} text-success{% elif t.sales_est < 0 %} text-danger{% endif %}{% endif %}" data-sort-value="{{ t.sales_est if t.sales_est is not none else '-' }}">{% if t.sales_est is not none %}{{ num(t.sales_est, 1, sign=True) }} %{% else %}<span class="text-muted">–</span>{% endif %}</td>
                             <td class="text-end align-middle num-font small text-nowrap" data-sort-value="{{ t.fwd_pe if t.fwd_pe is not none else '-' }}">{% if t.fwd_pe is not none %}{{ num(t.fwd_pe, 1) }}x{% else %}<span class="text-muted">–</span>{% endif %}</td>
                             <td class="text-end align-middle num-font small text-nowrap{% if t.net_debt_ebitda is not none %}{% if t.net_debt_ebitda <= 1 %} text-success{% elif t.net_debt_ebitda > 3 %} text-danger{% endif %}{% endif %}" data-sort-value="{{ t.net_debt_ebitda if t.net_debt_ebitda is not none else '-' }}">{% if t.net_debt_ebitda is not none %}{{ num(t.net_debt_ebitda, 1) }}x{% else %}<span class="text-muted" title="Sin cuentas o sin EBITDA positivo">–</span>{% endif %}</td>
-                            {# Calcular la nota media de calidad (Normas + Veredicto) #}
+                            {# Nota media de calidad (Normas + Veredicto con los pesos actuales): la misma que Listas y Seguimiento #}
+                            {% set r_score = t.nc.rules if t.nc.rules is not none else '-' %}
+                            {% set v_score = t.nc.verdict_pond if t.nc.verdict_pond is not none else '-' %}
                             {% set has_v = (v_score != '-') %}
                             {% set has_r = (r_score != '-') %}
-                            {% if has_v and has_r %}
-                                {% set media_val = (v_score|float + r_score|float) / 2.0 %}
-                                {% set media_str = "%.2f"|format(media_val) %}
-                            {% elif has_v %}
-                                {% set media_val = v_score|float %}
-                                {% set media_str = "%.2f"|format(media_val) %}
-                            {% elif has_r %}
-                                {% set media_val = r_score|float %}
+                            {% if t.nc.media is not none %}
+                                {% set media_val = t.nc.media %}
                                 {% set media_str = "%.2f"|format(media_val) %}
                             {% else %}
                                 {% set media_val = -1.0 %}
                                 {% set media_str = "-" %}
                             {% endif %}
                             {% if media_str != '-' %}
-                            <td class="tip-cell text-center fw-bold align-middle num-font {% if media_val >= 8.0 %}text-success{% elif media_val <= 5.0 %}text-danger{% else %}text-warning{% endif %}" data-sort-value="{{ media_val }}">
-                                <span class="nota-main">{{ num(media_val, 2) }}</span>
-                                <span class="tip-pop tip-pop-end tip-pop-row">
-                                    {% for lab, sc, ok in [('Normas', r_score, has_r), ('Verd.', v_score, has_v)] %}<span class="{% if not ok %}text-muted{% elif sc|float >= 8.0 %}text-success{% elif sc|float <= 5.0 %}text-danger{% else %}text-warning{% endif %}">{{ lab }} {{ num(sc|float, 1) if ok else '–' }}</span>{% endfor %}
+                            <td class="text-center fw-bold align-middle num-font {% if media_val >= 8.0 %}text-success{% elif media_val <= 5.0 %}text-danger{% else %}text-warning{% endif %}" data-sort-value="{{ media_val }}">
+                                <span class="nota-main position-relative">
+                                    <span class="tip-cell d-inline-block">{{ num(media_val, 2) }}<span class="tip-pop tip-pop-end text-nowrap">
+                                        {% for lab, sc, ok in [('Normas', r_score, has_r), ('Verd.', v_score, has_v)] %}<span class="{% if not ok %}text-muted{% elif sc|float >= 8.0 %}text-success{% elif sc|float <= 5.0 %}text-danger{% else %}text-warning{% endif %}">{{ lab }} {{ num(sc|float, 1) if ok else '–' }}</span><span class="text-muted"> · </span>{% endfor %}
+                                        {% set aid = t.ai.claude_date if t.ai.complete else t.ai.date %}<span class="text-muted">{{ 'Claude' if t.ai.complete else ('Gemini' if not t.ai.done else 'Claude ' ~ t.ai.done ~ '/10') }}{% if aid %} {{ aid[8:10] }}/{{ aid[5:7] }}/{{ aid[2:4] }}{% endif %}</span>
+                                    </span></span>
+                                    {% if t.warns %}<span class="tip-cell position-absolute text-warning" style="left: 100%; top: 0; bottom: 0; display: flex; align-items: center; font-size: .7em; padding: 0 .25rem;"><i class="bi bi-exclamation-triangle-fill"></i><span class="tip-pop tip-pop-end tip-pop-row text-warning" style="flex-direction: column; gap: .15rem;">{% for w in t.warns %}<span><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ w }}</span>{% endfor %}</span></span>{% endif %}
                                 </span>
                             </td>
                             {% else %}
@@ -601,11 +635,19 @@
                                 -
                             </td>
                             {% endif %}
-                            {% set vz = {'Ganga': ('ganga', 'Ganga'), 'Barato': ('barata', 'Barata'), 'Precio Justo': ('justo', 'Justo'), 'Caro': ('cara', 'Cara'), 'Burbuja': ('burbuja', 'Burbuja')}.get(t.valuation.status) %}
+                            {% for k in ['moat', 'fin', 'cap', 'rules', 'verdict'] %}{% set nv = t.nc[k] %}
+                            <td class="text-center align-middle num-font small note-col nc-{{ k }}{% if nv is not none %}{% if nv >= 8 %} text-success{% elif nv <= 5 %} text-danger{% else %} text-warning{% endif %}{% else %} text-muted{% endif %}" data-sort-value="{{ nv if nv is not none else '-' }}">{{ num(nv, 1) if nv is not none else '-' }}</td>
+                            {% endfor %}
+                            {% set vz = {'Ganga': ('ganga', 'Ganga'), 'Barato': ('barata', 'Barato'), 'Justo': ('justo', 'Justo'), 'Sobre Barato': ('justo', 'Sobre Barato'), 'Caro': ('cara', 'Caro'), 'Burbuja': ('burbuja', 'Burbuja')}.get(t.valuation.status) %}
                             <td class="text-center align-middle" data-sort-value="{{ t.valuation.ratio if vz else '-' }}">
-                                <div class="d-flex justify-content-center" title="{{ 'PER: ' ~ format_euro(t.valuation.market|float, 1) ~ ' / justo ' ~ format_euro(t.valuation.fair|float, 1) if t.valuation.market != '-' else '' }}">
+                                <div class="d-flex justify-content-center" title="{% set lv = t.valuation.lv %}{% if lv %}Barato {{ num(lv.price, 2) }} ({{ num(lv.pe, 1) }}×){% if lv.fair %} · Justo {{ num(lv.fair, 2) }}{% endif %}{% if lv.trim %} · Burbuja {{ num(lv.trim, 2) }}{% endif %}{% endif %}">
                                     {% if vz %}<span class="val-tag val-{{ vz[0] }}">{{ vz[1] }}</span>{% else %}<a class="val-tag val-none" href="/ticker/{{ t.name }}#valoracion" onclick="event.stopPropagation();" title="Sin valoración: pulsa para hacerla en la ficha">Valorar</a>{% endif %}
                                 </div>
+                            </td>
+                            {% set aid = t.ai.date %}
+                            <td class="text-center ai-column align-middle small num-font text-nowrap" style="display: none;" data-sort-value="{{ t.ai.done }}"
+                                title="Estudio {{ t.ai.study }} · Normas {{ t.ai.rules }} (C = Claude, V = de Claude con prompts anteriores al 16/11: por rehacer, P = Pilar 2 sin pista de aterrizaje, G = Gemini, – = sin hacer){% if t.ai.claude_date %} · último con Claude: {{ t.ai.claude_date[8:10] }}/{{ t.ai.claude_date[5:7] }}/{{ t.ai.claude_date[:4] }}{% endif %}">
+                                <span class="{{ 'text-success fw-semibold' if t.ai.complete else '' }}">{{ t.ai.done }}/10</span>{% if aid %}<span class="text-muted"> · {{ aid[8:10] }}/{{ aid[5:7] }}/{{ aid[2:4] }}</span>{% endif %}
                             </td>
                             <td class="text-center actions-column" style="display: none;" onclick="event.stopPropagation();">
                                 {% if t.status == 'PENDING' %}
@@ -821,7 +863,7 @@
     }
 
     const TAB_FILTER = {'all-tab': 'ALL', 'follow-tab': 'FOLLOW', 'fav-tab': 'FAVORITES', 'tier2-tab': 'TIER2', 'portfolio-tab': 'PORTFOLIO', 'accepted-tab': 'ACCEPTED',
-                        'ready-tab': 'READY', 'pending-tab': 'PENDING', 'standby-tab': 'STANDBY', 'rejected-tab': 'REJECTED'};
+                        'ready-tab': 'READY', 'pending-tab': 'PENDING', 'standby-tab': 'STANDBY', 'rejected-tab': 'REJECTED', 'redo-tab': 'REDO'};
     const TAB_IDS = Object.keys(TAB_FILTER);
     // Si una fila va en una pestaña: Favoritas y los estados no repiten lo que ya está en cartera; Todas no incluye descartadas
     function inTab(row, tabFilter) {
@@ -837,6 +879,7 @@
         if (tabFilter === "PORTFOLIO") return isPort;
         if (tabFilter === "ALL") return rowStatus !== "REJECTED";
         if (tabFilter === "READY") return row.getAttribute("data-ready") === "true" && rowStatus === "PENDING" && !isPort;
+        if (tabFilter === "REDO") return row.getAttribute("data-ai-pending") === "true";   // incluye la cartera
         return rowStatus === tabFilter && !isPort;
     }
 
@@ -860,13 +903,17 @@
         if (score && parseFloat(score.value) > 0)
             chips.push(`<span class="filter-chip"><span class="text-muted">Nota ≥</span> ${esc(score.value)}
                 <button type="button" onclick="removeFilter('score')" aria-label="Quitar"><i class="bi bi-x"></i></button></span>`);
+        const moat = document.getElementById('filter-moat');
+        if (moat && parseFloat(moat.value) > 0)
+            chips.push(`<span class="filter-chip"><span class="text-muted">Foso ≥</span> ${esc(moat.value)}
+                <button type="button" onclick="removeFilter('moat')" aria-label="Quitar"><i class="bi bi-x"></i></button></span>`);
         box.innerHTML = chips.join('') + (chips.length > 1 ? '<button type="button" class="btn btn-link btn-sm p-0 ms-1 filter-chip-clear" onclick="clearFilters()">Quitar todos</button>' : '');
         box.classList.toggle('d-none', !chips.length);
         const n = document.getElementById('filtersCount');
         if (n) n.textContent = chips.length ? ` · ${chips.length}` : '';
     }
     function removeFilter(group, id) {
-        if (group === 'score') { document.getElementById('filter-score').value = ''; applyFilters(); return; }
+        if (group === 'score' || group === 'moat') { document.getElementById('filter-' + group).value = ''; applyFilters(); return; }
         const cb = document.getElementById(id);
         if (cb) cb.checked = false;
         handleItemSelect(group);
@@ -882,6 +929,8 @@
         });
         const score = document.getElementById('filter-score');
         if (score) score.value = '';
+        const moat = document.getElementById('filter-moat');
+        if (moat) moat.value = '';
         applyFilters();
     }
 
@@ -896,6 +945,7 @@
         const st = {pestana: tab && tab !== 'follow-tab' ? tab.replace('-tab', '') : '',
                     q: document.getElementById('filter-search').value.trim(),
                     nota: document.getElementById('filter-score')?.value || '',
+                    foso: document.getElementById('filter-moat')?.value || '',
                     periodo: typeof currentPeriod !== 'undefined' && currentPeriod !== '1d' ? currentPeriod : '',
                     orden: currentSort.col !== null && !(currentSort.col === 12 && !currentSort.asc) ? `${currentSort.col}-${currentSort.asc ? 'asc' : 'desc'}` : ''};
         DB_URL_GROUPS.forEach(g => { const v = getSelectedValues(g); st[g] = v.includes('ALL') ? '' : v.join('|'); });
@@ -909,6 +959,7 @@
             document.querySelectorAll('#dbTabs .nav-link').forEach(b => b.classList.toggle('active', b.id === tab + '-tab'));
         }
         const q = DB_URL0.get('q'); if (q) document.getElementById('filter-search').value = q;
+        const foso = DB_URL0.get('foso'); if (foso && document.getElementById('filter-moat')) document.getElementById('filter-moat').value = foso;
         const nota = DB_URL0.get('nota'); if (nota && document.getElementById('filter-score')) document.getElementById('filter-score').value = nota;
         DB_URL_GROUPS.forEach(g => {
             const v = DB_URL0.get(g), cont = document.getElementById(`dropdown-${g}`);
@@ -936,6 +987,7 @@
         actionsCols.forEach(col => {
             col.style.setProperty('display', showActions ? '' : 'none', 'important');
         });
+        document.querySelectorAll('.ai-column').forEach(col => col.style.setProperty('display', activeTab === 'redo-tab' ? '' : 'none', 'important'));
 
         const selectedStatuses = getSelectedValues("status");
         const selectedValuations = getSelectedValues("valuation");
@@ -945,6 +997,7 @@
         const selectedCountries = getSelectedValues("country");
         const selectedCaps = getSelectedValues("cap");
         const minScore = parseFloat(document.getElementById("filter-score").value) || 0;
+        const minMoat = parseFloat(document.getElementById("filter-moat")?.value) || 0;
 
         const rows = document.querySelectorAll("#dbBody tr.ticker-row");
         const counts = {};
@@ -964,6 +1017,7 @@
             if (match && !selectedCaps.includes("ALL") && !selectedCaps.includes(row.getAttribute("data-cap"))) match = false;
             
             if (match && parseFloat(row.getAttribute("data-score-general") || 0) < minScore) match = false;
+            if (match && parseFloat(row.getAttribute("data-score-moat") || 0) < minMoat) match = false;
 
             // 2. Pestaña; el número de cada pestaña cuenta las que pasan los filtros
             if (match) TAB_IDS.forEach(id => { if (inTab(row, TAB_FILTER[id])) counts[id] = (counts[id] || 0) + 1; });
@@ -1026,6 +1080,17 @@
     }
 
     function changePage(p) { currentPage = p; renderTable(); return false; }
+
+    // Rehacer IA: el orden de la cola (cartera → Tier 1 → 2 → 3; dentro, el análisis más antiguo primero)
+    function sortByAiOrder() {
+        const tbody = document.getElementById("dbBody");
+        const rows = Array.from(tbody.querySelectorAll("tr.ticker-row"));
+        rows.sort((a, b) => (a.dataset.aiOrder || '').localeCompare(b.dataset.aiOrder || ''));
+        rows.forEach(r => tbody.appendChild(r));
+        document.querySelectorAll('#dbTable thead th').forEach(th => { th.querySelector('.sort-arrow')?.remove(); th.classList.remove('text-primary'); });
+        currentSort = { col: null, asc: true };
+        applyFilters();
+    }
 
     function sortRows(col, toggle = true) {
         const table = document.getElementById("dbTable");
@@ -1154,13 +1219,36 @@
         td.textContent = td.textContent === td.dataset.iso ? td.dataset.name : td.dataset.iso;
     }
 
+    // Notas: el botón de «Media» abre/cierra las cinco a la vez (se recuerda)
+    function ncSet(open, save = true) {
+        document.getElementById('dbTable').classList.toggle('nc-open', open);
+        const b = document.getElementById('ncBtn');
+        if (b) { b.innerHTML = `<i class="bi bi-chevron-double-${open ? 'left' : 'right'}"></i>`; b.title = open ? 'Ocultar las notas' : 'Mostrar todas las notas'; }
+        if (save) try { localStorage.setItem('db_notas_abiertas', open ? '1' : '0'); } catch (e) {}
+        if (!open && currentSort.col >= 13 && currentSort.col <= 17) { currentSort = { col: 12, asc: false }; sortRows(12, false); }
+    }
+    function ncToggle() { ncSet(!document.getElementById('dbTable').classList.contains('nc-open')); }
+    function ncRestore() {
+        let open = false;
+        try { open = localStorage.getItem('db_notas_abiertas') === '1'; } catch (e) {}
+        const m = (DB_URL0.get('orden') || '').match(/^(\d+)-/);
+        if (m && +m[1] >= 13 && +m[1] <= 17) open = true;   // llega ordenado por una de ellas
+        ncSet(open, false);
+    }
+
     // Exportar a CSV las filas que se ven con los filtros y la pestaña (todas las páginas), con los valores completos
     function exportActiveTable() {
-        const ths = [...document.querySelectorAll('#dbTable thead th')].filter(th => !th.classList.contains('actions-column'));
+        const redo = document.getElementById('redo-tab').classList.contains('active');
+        const ncOpen = document.getElementById('dbTable').classList.contains('nc-open');
+        const keep = th => !th.classList.contains('actions-column') && (redo || !th.classList.contains('ai-column'))
+                           && (ncOpen || !th.classList.contains('note-col'));
+        const allThs = [...document.querySelectorAll('#dbTable thead th')];
+        const idx = allThs.map((th, i) => keep(th) ? i : -1).filter(i => i >= 0);
+        const ths = idx.map(i => allThs[i]);
         const csvCell = v => /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
         const lines = [ths.map(th => csvCell((th.getAttribute('title') || th.textContent).trim())).join(';')];
         document.querySelectorAll('#dbBody tr.ticker-row[data-filtered="true"]').forEach(tr => {
-            lines.push([...tr.cells].slice(0, ths.length).map(td => {
+            lines.push(idx.map(i => tr.cells[i]).map(td => {
                 const v = td.dataset.sortValue;
                 return csvCell(String(v !== undefined && v !== '-' ? v : td.textContent.trim().replace(/\s+/g, ' ')));
             }).join(';'));
@@ -1220,7 +1308,12 @@
         });
 
         document.querySelectorAll('#dbTabs button').forEach(tab => {
-            tab.addEventListener('shown.bs.tab', applyFilters);
+            tab.addEventListener('shown.bs.tab', e => {
+                // Rehacer IA: en el orden de la cola; al salir, vuelve el orden de serie (por media)
+                if (e.target.id === 'redo-tab') return sortByAiOrder();
+                applyFilters();
+                if (e.relatedTarget?.id === 'redo-tab') { currentSort = { col: 12, asc: true }; sortRows(12); }
+            });
         });
         document.querySelectorAll(".filter-input").forEach(el => el.addEventListener("input", applyFilters));
         // Textos cortados (nombre, país, sector, subsector): al pasar el ratón se ve entero
@@ -1228,6 +1321,7 @@
             const el = e.target.closest('.company-name, td.text-truncate, .sec-name');
             if (el && !el.title && el.scrollWidth > el.clientWidth) el.title = el.textContent.trim();
         });
+        ncRestore();
         dbRestoreUrl();
         dbRestoring = true;   // el primer filtrado y el orden inicial no guardan: aún falta poner el orden de la dirección
         applyFilters();
@@ -1235,6 +1329,7 @@
         // Ordenar inicialmente por nota media de forma descendente (de mayor a menor), o como estaba en la dirección
         const ord = (DB_URL0.get('orden') || '').match(/^(\d+)-(asc|desc)$/);
         if (ord) { currentSort = { col: parseInt(ord[1]), asc: ord[2] === 'asc' }; sortRows(currentSort.col, false); }
+        else if (document.getElementById('redo-tab').classList.contains('active')) sortByAiOrder();
         else { currentSort = { col: 12, asc: true }; sortRows(12); }
         dbRestoring = false;
         dbSaveUrl();
@@ -1320,5 +1415,25 @@ async function dbSetTier(tier) {
         headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tier})}).catch(() => null)));
     location.reload();
 }
+// Globos de celda (.tip-pop): posición fija sobre la ventana, así el contenedor de la tabla ni los recorta ni crea scroll.
+// Arriba de la celda; si arriba no cabe, debajo.
+document.addEventListener('mouseover', e => {
+    const cell = e.target.closest && e.target.closest('.tip-cell');
+    const pop = cell && cell.querySelector(':scope > .tip-pop');
+    if (!pop) return;
+    const c = cell.getBoundingClientRect();
+    pop.style.cssText = 'position: fixed; bottom: auto; right: auto; transform: none;';
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let left = pop.classList.contains('tip-pop-end') ? c.right - w
+        : pop.classList.contains('tip-pop-mid') ? c.left + c.width / 2 - w / 2 : c.left;
+    left = Math.max(4, Math.min(left, window.innerWidth - w - 4));
+    // encima o debajo, donde haya más sitio; si aun así no cabe, se limita la altura (el texto largo ya salta de línea)
+    const above = c.top + 6 - 4, below = window.innerHeight - c.bottom + 6 - 4;
+    const up = h <= above || above >= below;
+    const room = Math.max(40, up ? above : below);
+    pop.style.maxHeight = room + 'px';
+    pop.style.left = left + 'px';
+    pop.style.top = (up ? c.top + 6 - Math.min(h, room) : c.bottom - 6) + 'px';
+});
 </script>
 {% endblock %}

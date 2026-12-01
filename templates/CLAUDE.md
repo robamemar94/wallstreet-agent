@@ -43,14 +43,17 @@ el `CLAUDE.md` de la raíz; los conceptos de dominio, en `app/CLAUDE.md`; el det
     variación; se puede ordenar por ella. Usa `ext_live`: el pre-market hasta que abre y el post-market desde el cierre
     (también el de hoy), uno u otro según la hora. Va siempre en el HTML (no cambian los índices de las columnas), oculta
     (`d-none`) si ninguna fila tiene dato (p. ej. durante la sesión de EE. UU.).
-  - **Cartera, Seguimiento y Tesis:** al lado de la píldora, a la izquierda (`stale_pill(ext=…)`).
+  - **Cartera (Contable):** también en su columna «Pre/Post», tras «Hoy %» (`ext_col_th`/`ext_col`).
+  - **Seguimiento y Tesis:** al lado de la píldora, a la izquierda (`stale_pill(ext=…)`).
+  - En la Actividad del día, el post-market solo sale desde ±2,5 % (`EXT_POST_NOTABLE_PCT`; por debajo, ni luna ni globo; el pre-market, desde ±1 %) y enseña su %, en color y justo debajo de la luna (`.mv-post-pct`, en `mover_ext`; casi no ensancha la columna de iconos).
   - Formato (`ext_tag`/`extTag`): icono (amanecer = pre-market, luna con estrellas = post-market) y el %, pequeño y en
     cursiva (fuera de horario, como `ext-eur`); en la
     columna, solo la cifra (`bare`, siempre con el color del signo; negrita desde ±3 %) y el icono en la cabecera. Sale
     desde ±1 % (`EXT_MIN_PCT`); en gris y, desde ±3 % (`EXT_STRONG_PCT`), en color y negrita (en la columna, siempre en color). Precio y hora, en el globo
     (`data-ext-tip`/`data-ext-tone`). La píldora de cerrado no lleva icono: la luna con estrellas es solo el post-market.
 - **En la Actividad del día** (un ranking de lo que se mueve hoy), aparte: el pre-market de ±1 % o más tiene su propia fila
-  (`lead_copy`, `EXT_BIG_PCT`, modos hoy / sin abrir), solo el icono en su columna y el globo en toda la
+  (`lead_copy`, `EXT_BIG_PCT`, modos hoy / sin abrir), atenuada: enseña el último cierre (precio y sesión, en gris) y el
+  pre-market va a la derecha, junto al icono, con su % debajo (`.mv-post-pct`, como el post-market); el globo, en toda la
   fila (`ext_title`); en Objetivo, el reloj gris marca lo que no ha abierto sin dato. Ver `docs/pantallas/portada.md`.
 - **En la ficha:** siempre el dato completo junto al precio.
 - **En Cartera:** Var. día € con el horario extendido; ver `docs/pantallas/cartera.md`.

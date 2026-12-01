@@ -97,12 +97,11 @@
         const yFor = (si, ei) => yRangeFor(traces.map(t => t.y), si, ei) || undefined;
         const layout = {margin: {l: 42, r: 8, t: 4, b: 22}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', hovermode: 'x unified',
             font: {size: 10, color: getComputedStyle(document.body).color}, showlegend: false,   // la leyenda va en la cabecera de la tarjeta
-            xaxis: {showgrid: false, rangeslider: rangeSliderStyle()},
-            yaxis: {gridcolor: 'rgba(128,128,128,.15)', ticksuffix: ' %', tickformat: '.0f', zeroline: true, zerolinecolor: 'rgba(128,128,128,.45)'}};
+            xaxis: {showgrid: false}, dragmode: 'zoom',
+            yaxis: {fixedrange: true, gridcolor: 'rgba(128,128,128,.15)', ticksuffix: ' %', tickformat: '.0f', zeroline: true, zerolinecolor: 'rgba(128,128,128,.45)'}};
         Plotly.react(el, traces, layout, {displayModeBar: false, responsive: true});
-        if (!el._rangeHooked) {   // navegador de rango bajo la gráfica (como en Rendimiento): años debajo y eje Y a lo visible
+                if (!el._rangeHooked) {   // al ampliar un tramo (chips o arrastrando): eje Y a lo visible
             el._rangeHooked = true;
-            rangeSliderYears(el);
             if (window.ResizeObserver) new ResizeObserver(() => Plotly.Plots.resize(el)).observe(el);   // la tarjeta se estira con la columna de al lado
             const strip = [...document.querySelectorAll('[data-res-period]')];
             const mark = k => strip.forEach(b => b.classList.toggle('active', b.dataset.resPeriod === k));
@@ -118,12 +117,15 @@
             // tira de periodos: zoom al tramo (corridos desde el último cierre; el año, desde el último cierre del anterior)
             strip.forEach(b => b.addEventListener('click', () => {
                 const last = new Date(perfDates[perfDates.length - 1]), k = b.dataset.resPeriod;
-                const from = k === '1m' ? new Date(last.getFullYear(), last.getMonth() - 1, last.getDate())
+                const months = {'1m': 1, '3m': 3, '6m': 6}[k];
+                const from = k === '1w' ? new Date(last.getFullYear(), last.getMonth(), last.getDate() - 7)
+                           : months ? new Date(last.getFullYear(), last.getMonth() - months, last.getDate())
                            : k === '1y' ? new Date(last.getFullYear() - 1, last.getMonth(), last.getDate())
                            : k === 'ytd' ? new Date(last.getFullYear(), 0, 0) : null;
                 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
                 let si = 0;
-                if (from) { const f = iso(from); si = Math.max(0, perfDates.filter(d => d <= f).length - 1); }
+                if (k === '1d') si = Math.max(0, perfDates.length - 2);   // del cierre anterior al último
+                else if (from) { const f = iso(from); si = Math.max(0, perfDates.filter(d => d <= f).length - 1); }
                 mark(k); el._byStrip = true;
                 Plotly.relayout(el, {'xaxis.range': [perfDates[si], perfDates[perfDates.length - 1]]});
             }));
@@ -150,7 +152,7 @@
             marker: {colors: rows.map(r => r.c), line: {color: dark ? '#161b22' : '#fff', width: 2}}, hoverinfo: 'text',
             hovertext: rows.map(r => `<b>${r.l}</b><br>${fmtNum(r.p, 1)}% · ${fmtNum(r.v, 0)} €` + (r.m ? `<br><span style="font-size:11px">${r.m}</span>` : ''))}],
             {margin: {t: 4, b: 4, l: 4, r: 4}, separators: ',.', showlegend: false, paper_bgcolor: 'rgba(0,0,0,0)', hoverlabel: plotHover(),
-             annotations: [{text: `<b>${fmtNum(d.total, 0)} €</b><br><span style="font-size:10px">${d.concentration.positions} posiciones</span>`, showarrow: false,
+             annotations: [{text: `<b>${fmtNum(d.concentration.top5_pct, 1)} %</b><br><span style="font-size:10px">Top 5</span>`, showarrow: false,
                             font: {size: 13, color: getComputedStyle(document.body).color}}]},
             {displayModeBar: false, responsive: true});
         // logo de cada empresa sobre su porción (si cabe), como en Distribución
@@ -164,7 +166,7 @@
             rows.forEach(row => {
                 const a = 2 * Math.PI * (acc + row.p / 2) / 100; acc += row.p;
                 if (!row.t || 2 * Math.PI * mid * row.p / 100 < 26 || ring < 26) return;
-                const img = document.createElement('img'); img.src = '/logo/' + encodeURIComponent(row.t); img.alt = ''; img.className = 'dist-logo'; img.title = `${row.l} · ${fmtNum(row.p, 1)}%`;
+                const img = document.createElement('img'); img.src = '/logo/' + encodeURIComponent(row.t); img.alt = ''; img.className = 'dist-logo' + (window.LOGO_CLARO && LOGO_CLARO.has(row.t) ? ' pos-logo-dark' : ''); img.title = `${row.l} · ${fmtNum(row.p, 1)}%`;
                 img.onerror = () => img.remove();
                 const d = document.createElement('div'); d.className = 'dist-tag';
                 Object.assign(d.style, {left: (cx + mid * Math.sin(a)) + 'px', top: (cy - mid * Math.cos(a)) + 'px'});
@@ -176,6 +178,18 @@
         document.getElementById('resDonutLegend').innerHTML = rows.map(r => `<div class="res-dl"${r.m ? ` title="${r.m}"` : ''}><span class="dot" style="background:${r.c}"></span>` +
             `<span class="nm">${r.l}</span><b class="num-font">${fmtNum(r.p, 1)}%</b></div>`).join('');
     });
+    // Resumen: la rejilla ocupa el alto que queda en la ventana (las tarjetas y la curva se estiran); si el contenido no cabe, manda el contenido
+    function resFitGrid() {
+        const g = document.querySelector('#res-pane .res-grid');
+        if (!g || !g.offsetParent) return;
+        g.style.minHeight = (window.innerHeight * 2) + 'px';   // así la página es más larga que la ventana y se mide lo que queda bajo la rejilla
+        const gap = document.documentElement.scrollHeight - (g.getBoundingClientRect().bottom + window.scrollY);
+        g.style.minHeight = Math.max(0, Math.floor(window.innerHeight - g.getBoundingClientRect().top - gap)) + 'px';
+        const c = document.getElementById('resChart'); if (c && c.data) Plotly.Plots.resize(c);
+    }
+    document.getElementById('res-tab')?.addEventListener('shown.bs.tab', () => setTimeout(resFitGrid, 0));
+    window.addEventListener('resize', resFitGrid);
+    document.addEventListener('DOMContentLoaded', () => { setTimeout(resFitGrid, 0); setTimeout(resFitGrid, 600); });
     // Resumen: si las empresas de los chips no caben en su ficha, se enseñan las que caben y «+N»
     function resFitPeeks() {
         document.querySelectorAll('.res-top-g').forEach(g => {

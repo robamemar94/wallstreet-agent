@@ -75,6 +75,8 @@ def test_thesis_destroyer_attacks_the_thesis_not_the_rules():
         run_thesis_destroyer("AAPL", "Apple", thesis_context=MARK["thesis_context"], rules_context=MARK["rules_context"])
     line = next(ln for ln in seen[0].splitlines() if "Tesis de Inversión Alcista" in ln)
     assert MARK["thesis_context"] in line and MARK["rules_context"] not in line
+    # Las normas le llegan ya evaluadas (rules_context); el texto de cada pilar, con su «Salida requerida», sobra
+    assert "NORMAS DE CALIDAD DEL USUARIO" not in seen[0]
 
 
 def _fake_crew_result(*raws):
@@ -263,6 +265,14 @@ def test_default_quality_rules_are_sensible():
     assert "Tabla resumen final con los 5 pilares" not in rules[4]["content"]   # el pilar 5 solo habla de sí mismo
 
 
+def test_pillar_context_is_independent():
+    """Los pilares no ven la síntesis de la auditoría (ni su nota): solo hechos de las cuentas, cuentas y ratios."""
+    data = {"full_audit_structure": {**STRUCT}, "audit": "<<AUDITORIA 9.2/10>>", "accounts_notes": "<<HECHO>>"}
+    ctx = analysis_api.pillar_context(data, 0)
+    assert "<<AUDITORIA" not in ctx and "<<HECHO>>" in ctx and "Income Statement" in ctx
+    assert "HECHOS DE LAS CUENTAS" not in analysis_api.pillar_context({"full_audit_structure": {**STRUCT}}, 0)
+
+
 def test_pillar_statements_per_pillar():
     struct = {**STRUCT}
     ctx_p1 = analysis_api.financial_tables_context({"full_audit_structure": struct}, analysis_api.PILLAR_STATEMENTS[0])
@@ -310,3 +320,131 @@ def test_roiic_needs_relevant_reinvestment_and_avg3_cagr():
                                  "Effective Tax Rate": [0.2] * 4},
             "balance_sheet": {"Total Shareholders' Equity": [100.0, 101.0, 102.0, 103.0]}, "cash_flow": {}}
     assert "| N/A / N/A / N/A |" in pillar_metrics_markdown(flat)   # capital +3%: el ROIIC sería ruido
+
+
+def test_audit_reads_the_stored_statements_not_the_last_paste():
+    import json
+    from app.interfaces.api.analysis_api import audit_statements
+    years = [str(y) for y in range(2013, 2026)] + ["LTM"]
+    struct = {"years": years, "income_statement": {"Total Revenues": [float(i) * 1e9 for i in range(len(years))]},
+              "balance_sheet": {"Total Assets": [1e9] * len(years)}, "cash_flow": {}}
+    out = json.loads(audit_statements({"full_audit_structure": struct, "manual_audit_raw": {"income": "LTM\tDec '25"}}))
+    assert "| Métricas | 2016 |" in out["income"] and "| 2025 | LTM |" in out["income"]   # 10 ejercicios + LTM
+    assert "2015" not in out["income"] and "Total Assets" in out["balance"]
+    assert json.loads(audit_statements({"manual_audit_raw": {"income": "pegado"}})) == {"income": "pegado"}
+
+
+def test_destroyer_ignores_verdict_from_previous_round():
+    """Al rehacer los análisis, el abogado del diablo no ve el veredicto, la tesis ni la valoración de la ronda anterior
+    (anclarían su juicio); si son de esta ronda, sí."""
+    from app.infrastructure.db.database import SessionLocal
+    from app.infrastructure.db.models import DBAsset, DBTask
+    db = SessionLocal()
+    t = "ZZTEST_FRESH"
+    if not db.get(DBAsset, t):
+        db.add(DBAsset(ticker=t, company_name=t, data={}))
+    db.query(DBTask).filter(DBTask.ticker == t).delete()
+    for rt, d in (("verdict", "2026-10-01 11:58:49"), ("val", "2026-11-20 10:00:00"),
+                  ("audit", "2026-11-16 10:00:00"), ("franchise", "2026-11-16 10:05:00")):
+        db.add(DBTask(task_id=f"{t}_{rt}", ticker=t, report_type=rt, status="success", created_at=d, updated_at=d))
+    db.commit()
+    data = {"verdict": "VEREDICTO VIEJO 8.3", "val": "VALORACIÓN NUEVA", "thesis": "TESIS SIN FECHA"}
+    try:
+        out = analysis_api.fresh_downstream(t, data)
+        assert out == {"verdict": "", "thesis": "", "val": "VALORACIÓN NUEVA"}
+        # sin análisis de calidad guardados (empresa nueva), no se quita nada
+        assert analysis_api.fresh_downstream("ZZ_SIN_TAREAS", data) == data
+    finally:
+        db.query(DBTask).filter(DBTask.ticker == t).delete()
+        db.query(DBAsset).filter(DBAsset.ticker == t).delete()
+        db.commit()
+        db.close()
+
+
+# --- Pilar 2: trayectoria + pista --------------------------------------------------------------------------------
+
+def test_runway_prompt_has_rule_metrics_and_no_leftovers():
+    from agents.rules_auditor import run_rules_auditor, RUNWAY_TASK
+    seen, fake_task = _capture_tasks()
+    rules = [{"title": f"Regla {i}", "content": f"<<REGLA{i}>>"} for i in range(5)]
+    with patch.object(utils, "Task", side_effect=fake_task), patch.object(utils, "get_agent", return_value=MagicMock()), \
+            patch.object(utils, "execute_crew", return_value="ok"), \
+            patch("app.infrastructure.dependencies.get_settings_from_db", return_value={"custom_evaluation_rules": rules}):
+        run_rules_auditor("AAPL", "Apple", "", MARK["audit_context"], rule_index=1, pillar_metrics="<<METRICAS>>",
+                          task_name=RUNWAY_TASK)
+    p = seen[0]
+    assert "SOLO la parte B" in p and "<<REGLA1>>" in p and "<<REGLA0>>" not in p
+    assert p.count("<<METRICAS>>") == 1 and p.count(MARK["audit_context"]) == 1
+    assert not LEFTOVER.findall(p)
+
+
+def test_growth_pillar_runs_both_agents():
+    import agents.rules_auditor as ra
+    calls = []
+
+    def fake(*args, **kw):
+        calls.append(args[6] if len(args) > 6 else kw.get("task_name"))
+        return "salida"
+    with patch.object(ra, "run_rules_auditor", side_effect=fake):
+        assert ra.run_growth_pillar("AAPL", "Apple", "", "<<CTX>>", "<<M>>") == ("salida", "salida")
+    assert sorted(c or "" for c in calls) == ["", ra.RUNWAY_TASK]
+
+
+def _out(score, extra="", body="Texto"):
+    return f"<resumen><score>{score}</score>{extra}<pros><item>p{score}</item></pros><cons><item>c{score}</item></cons></resumen>\n{body}"
+
+
+def test_combine_growth_pillar_caps_with_runway():
+    past = _out("1.8/2.0", '<situacion tipo="perimetro" revisar="2027-03">Vendió X (35 %)</situacion>', "## Trayectoria")
+    runway = _out("1.5/2.0", "<rejection>Mercado maduro</rejection>", "## Pista")
+    text, score, pros, cons, rejection, situation, parts = analysis_api.combine_growth_pillar(past, runway)
+    assert score == "1.5/2.0" and "trayectoria (1.8) con el tope por pista (1.5)" in text
+    assert "## Trayectoria" in text and "## Pista" in text and "<situacion" not in text
+    assert pros == ["p1.8/2.0", "p1.5/2.0"] and rejection == "Mercado maduro"
+    assert situation == {"tipo": "perimetro", "revisar": "2027-03", "texto": "Vendió X (35 %)"}
+    assert parts["capped"] and parts["past"]["score"] == 1.8 and parts["runway"]["cap"] == 1.5
+    assert "## Trayectoria" in parts["past"]["text"] and "## Pista" in parts["runway"]["text"]
+
+
+def test_combine_growth_pillar_runway_never_raises():
+    _, score, _p, _c, _r, situation, _parts = analysis_api.combine_growth_pillar(_out("0.5/2.0"), _out("2.0/2.0"))
+    assert score == "0.5/2.0" and situation is None
+    # sin tope legible: manda la trayectoria
+    _, score, *_ = analysis_api.combine_growth_pillar(_out("1.2"), "sin resumen")
+    assert score == "1.2/2.0"
+
+
+def test_rules_context_shows_special_situation():
+    data = {"rules_pilar2": "x", "rules_pilar2_score": "1.0/2.0",
+            "rules_pilar2_situation": {"tipo": "bache", "revisar": "", "texto": "Caída por inventarios 2023"}}
+    ctx = analysis_api.rules_context(data)
+    assert "⚑ Situación especial (bache temporal): Caída por inventarios 2023" in ctx
+
+
+def test_parse_situation_rejects_unknown_type_and_bad_date():
+    from utils.parsers import parse_situation
+    assert parse_situation('x <situacion tipo="otro">Algo</situacion>')[1] is None
+    assert parse_situation('x <situacion tipo="bache" revisar="pronto">Algo</situacion>')[1]["revisar"] == ""
+
+
+def test_combined_text_labels_runway_score_as_cap():
+    text, *_ = analysis_api.combine_growth_pillar(_out("1.0/2.0"), _out("2.0/2.0"))
+    assert text.count("**Score Final:**") == 1 and "**Tope por pista:** 2.0/2.0" in text
+
+
+def test_growth_pillar_view_tabs_and_summary():
+    from app.application.services import growth_pillar_view as gv
+    runway = _out("1.5/2.0", "<pista>media</pista><crecimiento>7-10 %</crecimiento>", "## Pista")
+    *_, parts = analysis_api.combine_growth_pillar(_out("1.8/2.0", body="## Trayectoria"), runway)
+    assert parts["runway"]["clase"] == "media" and parts["runway"]["crecimiento"] == "7-10 %"
+    assert gv.summary_line(parts) == "Nota 1,5 = trayectoria 1,8 con tope 1,5 por pista media · 7-10 % por acción a 5 años"
+    html = gv.render_html(parts)
+    assert "Trayectoria · 1,8" in html and "Pista · media" in html and 'id="p2-pista"' in html
+    assert gv.render_html(None) == "" and gv.render_html({"past": {}}) == ""
+
+
+def test_runway_facts_fallback_from_text():
+    from app.application.services.growth_pillar_view import runway_facts
+    text = "* **Pista:** Larga (≈ 12 años)\n* **Crecimiento sostenible por acción a 5 años:** 15-20 % al año\n"
+    assert runway_facts(text) == {"clase": "larga", "crecimiento": "15-20 %"}
+    assert runway_facts("nada") == {"clase": "", "crecimiento": ""}

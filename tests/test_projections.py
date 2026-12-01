@@ -47,3 +47,16 @@ def test_generate_base_valuation(mock_generate, mock_ticker, client_and_repo):
     assert res["data"]["dps"] == 1.04 and res["data"]["is_manual"] is False
     assert mock_generate.call_args.kwargs["metric"] == "eps"
     assert repo.get_asset_data("AAPL")["base_valuation"]["growth"] == 0.11
+
+
+def test_pe_entrada_sugerido_y_marcador_propio(client_and_repo):
+    """La sugerencia de PER de entrada se guarda con fecha; el marcador propio sobrevive al guardar la valoración."""
+    client, repo = client_and_repo
+    ok = client.post("/api/valuation/AAPL/entry-pe", json={"pe": 19.26, "rationale": "bajo normal"})
+    assert ok.status_code == 200 and ok.json()["data"]["pe"] == 19.3 and ok.json()["data"]["by"] == "claude"
+    assert repo.get_asset_data("AAPL")["entry_pe_ia"]["rationale"] == "bajo normal"
+    assert client.post("/api/valuation/AAPL/entry-pe", json={"pe": 0}).status_code == 422
+    client.post("/api/valuation/AAPL", json={"metric": "eps", "growth": 8, "exit_multiple": 20, "buy_multiple": 18})
+    assert repo.get_asset_data("AAPL")["base_valuation"]["buy_multiple"] == 18
+    client.post("/api/valuation/AAPL", json={"metric": "eps", "growth": 8, "exit_multiple": 20})
+    assert repo.get_asset_data("AAPL")["base_valuation"]["buy_multiple"] is None

@@ -16,8 +16,8 @@
 
 {% macro wl_row(r, show_ext=false) %}{% set v = r.val %}{% set band = zone_band.get(v.zone) if v else none %}
     {% set m = r.mine %}
-    <tr data-wl-ticker="{{ r.ticker }}" data-group="{{ r.group }}" data-mine="{{ ('hit' if m.hit else 'set') if m else '' }}" data-origins="{{ r.origins|join(' ') }}" data-themes="{{ r.themes|join('|') }}" data-held="{{ 'true' if r.held else 'false' }}" data-mira="{{ 'true' if r.mira else 'false' }}" data-mine-drop="{{ m.drop if m and m.drop is not none else '' }}" data-role="{{ r.role or '' }}" data-search="{{ (r.ticker ~ ' ' ~ r.name)|lower }}"
-        {% if v %}data-price="{{ r.price }}" data-buy="{{ v.buy_price }}" data-cagr="{{ v.cagr if v.cagr is not none else '' }}" data-legacy="{{ 'true' if v.inputs.legacy else 'false' }}"{% endif %}
+    <tr data-wl-ticker="{{ r.ticker }}" data-group="{{ r.group }}" data-tier="{{ r.tier or '' }}" data-zone="{{ r.zone or 'sin' }}" data-mine="{{ ('hit' if m.hit else 'set') if m else '' }}" data-origins="{{ r.origins|join(' ') }}" data-themes="{{ r.themes|join('|') }}" data-held="{{ 'true' if r.held else 'false' }}" data-silent="{{ 'true' if r.silent else 'false' }}" data-mira="{{ 'true' if r.mira else 'false' }}" data-mine-drop="{{ m.drop if m and m.drop is not none else '' }}" data-role="{{ r.role or '' }}" data-search="{{ (r.ticker ~ ' ' ~ r.name)|lower }}"
+        {% if v %}data-price="{{ r.price }}" data-buy="{{ r.entry.price if r.entry else '' }}" data-cagr="{{ v.cagr if v.cagr is not none else '' }}" data-legacy="{{ 'true' if v.inputs.legacy else 'false' }}"{% endif %}
         data-stale="{{ 'true' if (v and v.inputs.legacy) or (r.stale and r.stale.stale) else 'false' }}">
         <td data-sort="{{ r.name|lower }}">
             <a href="/ticker/{{ r.ticker }}" class="text-decoration-none fw-semibold wl-name" title="{{ r.name }}">{{ r.name }}</a>
@@ -29,6 +29,7 @@
             {%- if r.held -%}<span class="wl-tier" title="En cartera{{ ' · pesa ' ~ num(r.weight, 1) ~ ' %' if r.weight is not none }}{{ ' · tu precio es para ampliar' if m }}">Cartera</span>
             {%- elif r.tier == '1' -%}<span class="wl-tier wl-tier-1" title="Tier 1 · objetivo: la comprarías si llega a precio (todos los avisos)">Tier 1</span>
             {%- elif r.tier == '2' -%}<span class="wl-tier" title="Tier 2 · vigilancia: aviso solo al entrar en zona de compra">Tier 2</span>
+            {%- elif r.tier == 'seg' -%}<span class="wl-tier" title="Tier 3 · seguimiento: solo agenda y resultados">Tier 3</span>
             {%- elif 'lista' in r.origins -%}<span class="text-muted" title="De una lista que sigues">Lista</span>
             {%- else -%}<span class="text-muted" title="Sin nivel: está por tu precio o añadida a mano">–</span>{%- endif -%}</td>
         <td class="text-end num-font" data-sort="{{ r.price or '' }}">{{ num(r.price, r.dec|default(2)) if r.price else '–' }} <span class="text-muted">{{ r.cur }}</span></td>
@@ -38,17 +39,30 @@
         <td class="text-end text-muted small" data-sort="{{ r.last_day_pct if r.last_day_pct is not none else '' }}" title="{{ 'Su mercado no ha abierto hoy · última sesión ' ~ r.last_session[8:10] ~ '/' ~ r.last_session[5:7] if r.last_session else 'Sin datos' }}">{{ stale_pill(r.last_day_pct, r.last_session, day=false) if r.last_session else '–' }}</td>
         {% endif %}
         {% set e = ext_col(r.ticker) %}<td class="ext-col{{ ' d-none' if not show_ext }}" data-sort="{{ e.pct if e else '' }}">{{ ext_tag(e, bare=true) if e }}</td>
-        {% if v %}
-        <td class="text-end num-font text-muted d-none d-xxl-table-cell" data-sort="{{ v.buy_price }}" title="Precio que te daría un {{ num(target, 0) }} % anual">{{ num(v.buy_price, r.dec|default(2)) }}</td>
+        {% set en = r.entry %}{% set zk = r.zone %}{% set bar = r.bar %}
+        {# zona de la escala común (Ganga · Barato · Justo · Caro · Burbuja): solo texto, el color va en lo que importa #}
+        <td class="small {{ {'ganga': 'text-success fw-bold', 'barato': 'text-success fw-semibold', 'caro': 'text-warning', 'burbuja': 'text-danger fw-semibold'}.get(zk, 'text-muted') }}" data-sort="{{ {'ganga': 0, 'barato': 1, 'justo': 2, 'sobre': 3, 'caro': 4, 'burbuja': 5}.get(zk, 9) }}"
+            title="{{ 'Sin Barato fijado en la valoración base' if not en else ('Barato sin Justo fijado: no se sabe si es justo o caro' if zk == 'sobre' else '') }}">
+            {{- zone_labels.get(zk) if zk else 'Por valorar' -}}</td>
+        {% if bar %}
+        <td data-sort="{{ (r.price / en.price)|round(4) }}">
+            <div class="wl-scale" title="Ganga {{ num(en.ganga, 2) if en.ganga else '–' }} · Barato {{ num(en.price, 2) }}{{ ' (' ~ num(en.pe, 1) ~ '×)' }}{{ ' · Justo ' ~ num(en.fair, 2) if en.fair }}{{ ' · Burbuja ' ~ num(en.trim, 2) if en.trim }} · hoy {{ num(r.price, 2) }}{{ ' · mi precio ' ~ num(m.price, 2) if m }}{{ ' · máx. 52s ' ~ num(r.from_high_pct, 1, sign=True) ~ ' %' if r.from_high_pct is not none }} {{ r.cur }}">
+                {% for sg in bar.segs %}<i class="wl-seg {{ sg.c }}" style="left: {{ sg.l }}%; width: {{ sg.w }}%"></i>{% endfor %}
+                {% if bar.mine is not none %}<i class="wl-mk wl-mk-mine" style="left: {{ bar.mine }}%"></i>{% endif %}
+                <i class="wl-mk wl-mk-price" style="left: {{ bar.price }}%"></i>
+            </div></td>
         {% set d = r.drop_pct %}{% set tone = 'success' if d <= 0 else ('warning' if d <= near else 'secondary') %}
-        <td data-sort="{{ d }}" title="Compra al {{ num(target, 0) }} %: {{ num(v.buy_price, 2) }} {{ r.cur }} · zona {{ zone_label.get(v.zone, '–')|lower }}{{ ' · ya cotiza por debajo' if d <= 0 }}">
-            <div class="wl-dist"><div class="wl-dist-track"><div class="wl-dist-fill bg-{{ tone }}" style="width: {{ 100 - ([[d, 0]|max, 50]|min) * 2 }}%"></div></div>
-            <span class="num-font {{ 'text-success fw-bold' if d <= 0 else ('text-warning' if tone == 'warning' else 'text-muted') }}">{{ 'en zona' if d <= 0 else '−' ~ num(d, 1) ~ ' %' }}</span></div></td>
+        <td class="text-end num-font" data-sort="{{ d }}" title="Hasta Barato ({{ num(en.price, 2) }} {{ r.cur }}){{ ' · ya cotiza por debajo' if d <= 0 }}">
+            <span class="{{ 'text-success fw-bold' if d <= 0 else ('text-warning' if tone == 'warning' else 'text-muted') }}">{{ 'en zona' if d <= 0 else '−' ~ num(d, 1) ~ ' %' }}</span></td>
+        {% else %}
+        <td class="text-muted small" data-sort="" title="{{ 'Fija tu PER de compra en la valoración base' if v else 'Sin valoración base' }}">{{ 'falta su Barato' if r.price else 'sin cotización' }}</td><td class="text-end text-muted small" data-sort="">–</td>
+        {% endif %}
+        {% if v %}
         <td class="text-end num-font fw-bold {{ 'cagr-green' if band == 'green' }}" data-sort="{{ v.cagr if v.cagr is not none else '' }}"
-            title="{{ 'Zona: ' ~ v.zone if v.zone }}{{ ' · valoración antigua sin revisar' if v.inputs.legacy }}{{ ' · ' ~ stale_text(r.stale) if r.stale and (r.stale.stale or r.stale.results_since) }}">
+            title="Rentabilidad estimada{{ ' · valoración antigua sin revisar' if v.inputs.legacy }}{{ ' · ' ~ stale_text(r.stale) if r.stale and (r.stale.stale or r.stale.results_since) }}">
             {{ num(v.cagr, 1) ~ '%' if v.cagr is not none else '–' }}{% if v.anchor and v.anchor.state == 'active' %} <i class="bi bi-pencil-fill text-muted" style="font-size: .65rem;" title="{{ metrics[v.metric].label }} {{ v.anchor.year }} corregido a mano: {{ num(v.anchor.value, 2) }} (automático {{ num(v.anchor.auto, 2) }}){% if v.anchor.cagr_auto is not none %} · sin corrección: {{ num(v.anchor.cagr_auto, 1) }}%{% endif %}"></i>{% endif %}{% if v.inputs.legacy %} <i class="bi bi-exclamation-triangle text-warning" title="Valoración antigua: revísala en la ficha; no genera avisos"></i>{% elif r.stale and r.stale.stale %} <i class="bi bi-clock-history text-danger" title="{{ stale_text(r.stale) }}"></i>{% endif %}{% if r.reality_warn %} <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: .7rem;" title="{{ r.reality_warn|capitalize }}: este CAGR depende de unos supuestos por encima de lo que ha hecho la empresa. Revísalos en la ficha (Valoración)"></i>{% endif %}</td>
         {% else %}
-        <td class="text-end text-muted d-none d-xxl-table-cell" data-sort="">–</td><td class="text-muted small" data-sort="">{{ 'sin valoración' if r.price else 'sin cotización' }}</td><td class="text-end text-muted small" data-sort="">–</td>
+        <td class="text-end text-muted small" data-sort="">–</td>
         {% endif %}
         {# tu precio de compra puesto a mano: aparte de la valoración; avisa al alcanzarlo y pide revisarlo cada {{ my_review }} días #}
         <td class="text-end num-font" data-sort="{{ m.drop if m and m.drop is not none else '' }}">
@@ -60,10 +74,8 @@
                 <span class="small {{ 'text-success fw-bold' if m.hit else ('fw-semibold' if r.mira else 'text-muted') }}">· {{ '✓ alcanzado' if m.hit else ('−' ~ num(m.drop, 1) ~ ' %' if m.drop is not none else '–') }}</span>
             {%- else -%}<i class="bi bi-plus-circle wl-add-mine"></i>{%- endif -%}
             </button></td>
-        {% set fh = r.from_high_pct %}
-        <td class="text-end num-font small text-muted d-none d-xxl-table-cell" data-sort="{{ fh if fh is not none else '' }}">{{ num(fh, 1, sign=True) ~ '%' if fh is not none else '–' }}</td>
         {% set nx = r.next %}
-        <td class="text-end num-font small {{ 'text-warning fw-bold' if nx and nx.days <= 7 else 'text-muted' }}" data-sort="{{ nx.days if nx else '' }}" title="{{ 'Presenta resultados el ' ~ dmy(nx.date) if nx else 'Sin fecha de resultados' }}">
+        <td class="text-end num-font small {{ 'text-warning fw-bold' if nx and nx.days <= 2 else ('text-warning' if nx and nx.days <= 7 else 'text-muted') }}" data-sort="{{ nx.days if nx else '' }}" title="{{ 'Presenta resultados el ' ~ dmy(nx.date) if nx else 'Sin fecha de resultados' }}">
             {%- if nx -%}{{ 'hoy' if nx.days == 0 else ('en ' ~ nx.days ~ ' d' if nx.days <= 30 else dmy(nx.date)) }}{%- else -%}–{%- endif -%}</td>
         <td class="text-end text-nowrap">
             <div class="dropdown">
@@ -101,11 +113,11 @@
         <th class="text-end sortable">Precio</th>
         <th class="text-end sortable">Día</th>
         {{ ext_col_th(wns.kinds, 'sortable') }}
-        <th class="text-end sortable d-none d-xxl-table-cell" title="Precio que te daría un {{ num(target, 0) }} % anual según la valoración base">Compra</th>
-        <th class="sortable" title="Caída hasta el precio de compra ({{ num(target, 0) }} % anual). Barra y cifra: tramo de distancia">Distancia a compra</th>
-        <th class="text-end sortable" title="Rentabilidad anual estimada comprando hoy según la valoración base (con dividendos)">CAGR est.</th>
+        <th class="sortable" title="Zona de la escala común: Ganga · Barato · Justo · Caro · Burbuja (tus PER razonados por empresa)">Zona</th>
+        <th class="sortable" title="Ganga · Barato · Justo · Caro · Burbuja de la empresa; punto = hoy, marca morada = tu precio">Escala</th>
+        <th class="text-end sortable" title="Lo que tiene que caer hasta su Barato">Hasta Barato</th>
+        <th class="text-end sortable" title="Rentabilidad anual estimada comprando hoy según la valoración base (con dividendos)">Rent. est.</th>
         <th class="text-end sortable" title="Precio de compra propio; avisa al alcanzarlo">Mi precio</th>
-        <th class="text-end sortable d-none d-xxl-table-cell" title="Caída desde el máximo de 52 semanas">Máx. 52s</th>
         <th class="text-end sortable" title="Próxima presentación de resultados">Resultados</th>
         <th></th>
     </tr></thead>

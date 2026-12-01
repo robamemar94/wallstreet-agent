@@ -251,7 +251,7 @@
                 const grid = dark ? '#334155' : '#e9eef5', font = {size: 9, color: dark ? '#94a3b8' : '#64748b'};
                 // los gráficos se alargan con el alto que sobre en la ventana (sin pasarse)
                 const charts = [...document.querySelectorAll('.fin-trend-chart')];
-                const free = innerHeight - pane.getBoundingClientRect().bottom - 16;
+                const free = innerHeight - pane.getBoundingClientRect().bottom - 28;
                 if (free > 0) charts.forEach(el => el.style.height = Math.min(260, el.clientHeight + free) + 'px');
                 JSON.parse(raw.textContent).forEach(t => {
                     const el = document.getElementById('finTrend-' + t.key);
@@ -259,8 +259,14 @@
                     const x = t.years.map(y => y === 'LTM' ? '12m' : "'" + String(y).slice(2));
                     const fmt = v => v == null ? '–' : t.unit === 'pct' ? fmtNum(v, 1) + ' %' : t.unit === 'price' ? fmtNum(v, 2) + ' ' + sym : t.unit === 'count' ? big(v) : big(v) + ' ' + sym;
                     const c = TONE[t.tone] || TONE.none;
-                    let traces;
-                    if (t.type === 'bar') {
+                    let traces, yrange;
+                    if (t.unit === 'count') {   // acciones: el total; la barra arranca en el 80 % del mínimo (desde cero, ~1 %/año no se vería; más recortado, se exagera)
+                        const v = t.series[0].values, ok = v.filter(y => y != null);
+                        yrange = [Math.min(...ok) * .8, Math.max(...ok) * 1.02];
+                        const chg = v.map((y, i) => i && y != null && v[i - 1] ? 100 * (y / v[i - 1] - 1) : null);
+                        traces = [{x, y: v, type: 'bar', marker: {color: c, opacity: t.years.map(y => y === 'LTM' ? .45 : .85)},
+                                   text: v.map((y, i) => big(y) + (chg[i] == null ? '' : ' (' + fmtNum(chg[i], 1, true) + ' %)')), textposition: 'none', hovertemplate: '%{x}: %{text}<extra></extra>'}];
+                    } else if (t.type === 'bar') {
                         const v = t.series[0].values;
                         traces = [{x, y: v, type: 'bar', marker: {color: v.map((y, i) => y != null && y < 0 ? '#dc2626' : c), opacity: t.years.map(y => y === 'LTM' ? .45 : .85)},
                                    text: v.map(fmt), textposition: 'none', hovertemplate: '%{x}: %{text}<extra></extra>'}];
@@ -276,7 +282,7 @@
                     Plotly.newPlot(el, traces, {height: el.clientHeight, margin: {l: 4, r: 4, t: 4, b: 16}, showlegend: false, bargap: .25,
                         paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font, hovermode: 'closest',
                         xaxis: {type: 'category', fixedrange: true, tickfont: {size: 8}, showgrid: false},
-                        yaxis: {visible: false, fixedrange: true, zeroline: true, zerolinecolor: grid, rangemode: t.unit === 'count' ? 'normal' : 'tozero'}},
+                        yaxis: {visible: false, fixedrange: true, zeroline: true, zerolinecolor: grid, rangemode: 'tozero', ...(yrange ? {range: yrange, autorange: false} : {})}},
                         {displayModeBar: false, responsive: true});
                 });
             };

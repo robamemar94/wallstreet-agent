@@ -4,7 +4,7 @@ Una sola vista, sin pestañas. `/mercado` y `/` (`/centro` lleva aquí).
 
 ## Qué se ve
 - Arriba, la cinta de índices.
-- La parte de arriba ocupa el 36 % del alto (`sizeHome`; lo que no cabe en la Agenda va en «+N más»), con tres bloques:
+- La parte de arriba ocupa el 36 % del alto (`sizeHome`), con tres bloques:
   - **Mi Cartera:** el valor total y, debajo, el resultado de Hoy / 7 d / 30 d / YTD / 1 A / Máx (importe apagado y % en
     negrita, sin «hoy»: lo dice el selector); a la derecha de las dos líneas, la minigráfica (valor por participación del
     Rendimiento, `portfolio_since_start`; recorta el periodo elegido; en «Hoy» no sale: no hay datos del día). **Alto fijo**
@@ -35,29 +35,30 @@ Una sola vista, sin pestañas. `/mercado` y `/` (`/centro` lleva aquí).
       de Madrid si Yahoo la da fiable) y sin hora. Mismas fechas que la Agenda, solo de lo ya guardado (`market_cache.peek`):
       no descarga nada. Cada nombre lleva a su tesis o a su ficha. Al día siguiente no se repite: ya salta el aviso
       «Resultados publicados… sin revisar».
-  - **Agenda** como plan, en pestañas sin scroll:
-    - «Esta semana»: día a día, de hoy al domingo (semana natural, `agenda_service.calendar_week`). Lo ya pasado desde el
-      lunes (quién presentó, con la sorpresa del BPA, y qué se cobró) va resumido y apagado junto al título de cada bloque
-      (`agenda_service.week_done`).
-    - «Próxima»: igual, la semana que viene de lunes a domingo; en el globo de la pestaña, cuántas presentan resultados.
-    - «30 días»: una línea por semana («Esta semana», «La próxima», «En 2 semanas»…, con las fechas al pasar el ratón;
-      `agenda_weeks`), con «+N más» que despliega todas al pasar el ratón.
-    - Tu cartera y lo que sigues, por separado.
-      - «Lo que sigues» = Tier 1, 2 y 3, watchlist y con tesis. Dentro de cada día (y en «30 días», las primeras de cada
-        semana) va primero el Tier 1 (`rank` en `other_agenda`); Tier 2, Tier 3 y el resto, sin distinguir. Formato: tu
-        cartera en negrita azul; Tier 1 en seminegrita; el resto, en gris.
-      - Cada empresa lleva su globo (`tk_info`), corto: el nombre y la hora de Madrid (el momento ya lo dice el icono); en
-        los cobros, el importe. La fila no lleva un globo con todo junto.
-      - Si las empresas de un día no caben en su línea, las últimas se esconden y van en «+N». Al pasar el ratón o al
-        pulsarlo (se cierra al pulsar fuera) abre un desplegable con el formato de la agenda: una fila por empresa con el
-        icono de cuándo, el ticker con su formato, el nombre y la hora (o el importe) (`.ap-tk` con `data-kind`,
-        `data-name` y `data-when` en `_portada_agenda.html`; `fitAgendaPlan`).
-    - **Sin recortes ni scroll:** la tarjeta tiene alto fijo; si las filas no caben, `fitAgendaPlan` (`index.html`) esconde las últimas del bloque más largo y las recoge en una línea «+N días más» (o «semanas»), con el detalle al pasar el ratón. Se recalcula al cambiar de pestaña, al redimensionar y al cargar la agenda.
+  - **Agenda** como cuadrícula (03/11/2026), sin scroll (`_portada_agenda_semanas.html`, `agenda_grid` en `portada_views.py`):
+    - Una semana cada vez, con pestañas «Esta semana» / «Próxima» (se recuerda la elegida, `sessionStorage`), y un icono de
+      calendario que abre el calendario del mes (ya no hay vista de 30 días).
+    - Columnas de lunes a viernes, con «LUN 2» fuera de la caja, encima; hoy en azul. Lo del sábado y el domingo va al viernes
+      (lo dice el globo).
+    - Tu cartera y lo que sigues, juntos en el mismo día. Orden dentro de cada día: lo ya presentado (apagado, con ✓, el
+      ticker en verde o rojo según la sorpresa del BPA); los resultados por momento (sin hora, antes de abrir, en sesión,
+      tras el cierre: las sin hora suelen ser europeas o asiáticas) y, en cada momento, tu cartera primero y luego el
+      Tier 1 y el resto; al final, los cobros (💰) y los ex-dividendo.
+    - Formato: tu cartera en negrita azul; Tier 1 en seminegrita; el resto, en gris. El icono de cada resultado es el
+      momento (amanecer, reloj, luna).
+    - Detalle: el globo de cada empresa da el nombre y la hora, la sorpresa del BPA o el cobro. Si el día tiene 4 empresas o
+      menos, la sorpresa del BPA y el cobro salen también debajo del ticker; la hora de los resultados, solo en el día de hoy. Si tiene más de 7, salen 7 y un «+N» con el resto en el globo.
     - **Hora de los resultados:** junto a cada empresa, amanecer = antes de la apertura, luna = tras el cierre y reloj =
       en sesión (la hora de Sevilla, en el globo y en «Esta semana»). Dentro de un día, primero las de antes de abrir.
       Sale de yfinance (`release_time`) y solo para EE. UU. con fecha a ≤ 45 días; si no es fiable, no se enseña.
       Yahoo fija la hora con el horario (verano/invierno) del día en que se mira: si el cambio de hora de EE. UU. cae antes
       de la fecha, `release_time` la corrige (si no, un «tras el cierre» de las 16:00 salía 15:00 «en sesión»).
+    - **Macro y splits** (06/11/2026, `market_events_service`, del calendario de Yahoo, `yf.Calendars`): decisiones de
+      tipos de la Fed y del BCE, IPC y empleo no agrícola de EE. UU. (`MACRO`), y los splits/contrasplits anunciados de tu
+      cartera y de las empresas con tesis (✂ con la proporción; los de las que no tienes, en gris). Tras el split, «Requiere
+      tu atención» avisa de toda tesis escrita antes: su precio de referencia o, sin él, sus cifras por acción, ÷ la proporción. La macro, en gris tras los resultados, con su hora de Madrid o, ya publicada, el dato;
+      el globo da el periodo, el dato y el anterior. Caché de 6 h por semana (`agenda_macro`, `agenda_splits`), renovada en segundo plano: la Agenda no espera a Yahoo; sin IA.
+      Las etiquetas salen de `MACRO` al leer (cambiarlas no espera a la caché).
     - **Fechas que faltan:** `results_calendar` no llama a la IA por su cuenta. Si hay 3 o más (cartera y favoritas) sin
       fecha y con su ciclo trimestral ya cerca (75 días desde la última presentación), la cabecera enseña «N fechas»:
       una sola consulta a Gemini con búsqueda para todas (`POST /api/agenda/fechas`). Las no halladas no se repiten
@@ -94,30 +95,40 @@ Vistas en `portada_views.py`. Cada bloque por su cuenta:
   por lista), así que una pulsación ya lo invierte. En **Objetivo** recorre tres
   estados, para que una sola pulsación ya invierta lo que se ve: cercanía a tu precio (de serie) → mejores del
   día primero → peores del día primero → cercanía (`dropSort`).
+- **Botón de resultados** (icono del informe, antes de la lupa): deja solo las filas con el icono de resultados. Se suma al resto de filtros y va en la dirección: `?res=1`.
 - **Lupa** (la última de la cabecera, tras el filtro de estados): filtra las listas por ticker o nombre de la empresa, sin tildes ni mayúsculas
   (`passActivitySearch`). Se suma al resto de filtros y va en la dirección: `?q=micro`.
 - **Dos modos, nunca mezclados** (el ojo «🕒 N sin abrir», en la dirección `?ayer=1`), en toda la sección (Ganadores,
   Perdedores, Favoritos/listas y Mi Cartera). Decidido el 28/10/2026: mezclar precios de ayer y de hoy en una
   misma lista confundía.
   - **Hoy (de serie):** lo que ya ha abierto, con su sesión de hoy; debajo, los de EE. UU. aún sin abrir con un
-    pre-market de ±1 % o más (`EXT_BIG_PCT`), con el precio del pre-market frente al último cierre. Esos tienen su
-    propia fila (`lead_copy` en `market_views.py`, `tr[data-lead]`); su última sesión va en el globo de la fila.
+    pre-market de ±1 % o más (`EXT_BIG_PCT`). Esos tienen su propia fila atenuada (`lead_copy` en `market_views.py`,
+    `tr[data-lead]`): enseña el último cierre (precio y variación de la sesión, en gris) y el pre-market va a la derecha,
+    junto al amanecer, con su % debajo (como la luna del post-market); el precio del pre-market, en el globo de la fila.
   - **Sin abrir (el ojo pulsado):** solo lo que aún no ha abierto, con su última sesión (`tr[data-not-open]`), incluido
     el que tiene pre-market (otra fila, la de su sesión). Sin etiqueta «ayer» en cada fila: lo dice el botón
     («Sin abrir · última sesión»). Atenuadas, como las del pre-market en «hoy» (se iluminan al pasar el ratón). Lo que ya ha abierto no sale.
   - **Lista y orden:** cada fila, por su propia cifra (`activity_move`, `activity_key`): hoy, debajo el pre-market y,
     en el otro modo, la última sesión.
   - **Pre/post-market:** en su propia columna estrecha, al final de la fila, a la derecha de la cifra (`td.mv-ext`, macro `mover_ext`):
-    solo el icono con el color del signo (amanecer = pre-market; luna con estrellas = post-market), alineados en vertical
-    y sin ensanchar la tabla. Solo desde ±1 % (`EXT_MIN_PCT`), como en las tablas. El dato, al pasar el ratón por la fila (`ext_title`).
+    el icono con el color del signo (amanecer = pre-market; luna con estrellas = post-market), alineados en vertical
+    y sin ensanchar la tabla; con su % debajo en el post-market (desde ±2,5 %) y en las filas del pre-market de «hoy». Solo desde ±1 % (`EXT_MIN_PCT`), como en las tablas. El dato, al pasar el ratón por la fila (`ext_title`).
   - **Post-market de madrugada** (el de la última sesión, antes de que empiece el pre-market): en «sin abrir», con la
     luna; corrige esa sesión, que sigue siendo la cifra. **Post-market de hoy** (tras el cierre): en «hoy», con la luna;
-    la fila no cambia de lista ni de orden (`post_today`).
+    la fila no cambia de lista ni de orden (`post_today`). Solo desde ±2,5 % (`EXT_POST_NOTABLE_PCT`; por debajo, ni luna ni globo) lleva la luna y su % va en color justo debajo de la luna
+    (`.mv-post-pct`, dentro de `mover_ext`, casi sin ensanchar la columna de iconos); por debajo, solo el icono.
+- **Icono de resultados** (03/11/2026): junto al ticker de la fila (`results_icon` en `market_views.py`, lógica en
+  `results_reaction_service`), un icono de informe cuando el movimiento que enseña la fila es la reacción a unos resultados.
+  Sale el día en que reacciona el precio: antes de la apertura, en sesión o sin hora fiable (Europa y el resto: Yahoo solo da
+  la hora en EE. UU.), el mismo día; **tras el cierre, el siguiente día hábil** (viernes → lunes). La fila de hoy (también la del
+  pre-market) cuenta como hoy; la de «sin abrir», como su última sesión. El globo dice cuándo y, si Yahoo lo tiene, la sorpresa
+  del BPA. Solo usa lo ya guardado (caché de resultados y calendario propio): no descarga ni llama a la IA. La hora de la última
+  presentación (`last.time`) la guarda `_download_earnings_info`; las cachés anteriores se renuevan una vez.
 - El mapa de calor y las cifras del día de la cartera siguen siendo solo de hoy.
 - Pre/post-market: el dato sale al pasar el ratón por toda la fila (`ext_title`), en un globo verde o rojo
   (`data-ext-tip`). Ver `templates/CLAUDE.md`.
-- Filtro por niveles (T1, T2, seguimiento, dudas…: el `status` de cada fila es 'T1'/'T2' o el estado); la tarjeta de la
-  derecha sigue con Favoritos (= Tier 1) · Objetivo. Los filtros van en la dirección.
+- Filtro de estados (04/11/2026): tres botones directos **Todos · Vigilancia** (T1, T2, T3; el de serie) **· Resto** (dudas, pendientes, descartadas, sin analizar) y, pegada a ellos como cuarto segmento, una flecha ▾ (sin texto) que abre el desplegable de categorías sueltas (con casilla de grupo, a medias si solo hay algunas). Si la mezcla no coincide con ningún botón, la flecha se resalta y el globo dice lo marcado; `?niveles=` guarda las categorías. Antes: Filtro por niveles (T1, T2, seguimiento, dudas…: el `status` de cada fila es 'T1'/'T2' o el estado); la tarjeta de la
+  derecha lleva Objetivo (abierta de serie; se recuerda la última pestaña elegida) · Favoritos (= Tier 1), con las listas propias, y Mi Cartera es la cuarta columna. Los filtros van en la dirección.
 - **Objetivo** (30/10/2026; sustituye a la antigua pestaña «Compra»): las que tienen «Mi precio» vigente (`mira_movers`, las
   mismas que la pestaña Precio objetivo de la Watchlist, también las de cartera), de la más cercana a la más lejana. Fila
   (`target_row`): nombre · lo que falta hasta tu precio (verde «✓ alcanzado», ámbar a menos del 15 %, gris el resto) ·

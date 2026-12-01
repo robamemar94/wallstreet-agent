@@ -1,4 +1,5 @@
 // --- Posiciones: vista Contable (por defecto) / Seguimiento (se carga aparte; se abre directa con #seguimiento) ---
+window.LOGO_CLARO = new Set({{ (portfolio or [])|map(attribute='ticker')|select('logo_claro')|list|tojson }});   // logos blancos: fondo oscuro
 (() => {
     const PT_LABELS = {'1d': '1D', '1w': '1S', '1m': '1M', 'ytd': 'YTD', '1y': '1A'};
     const fmtPct = v => (v === null || v === undefined) ? '–' : (v > 0 ? '+' : '') + fmtNum(v, 2) + '%';
@@ -25,8 +26,11 @@
             type: 'treemap', labels: tm.map(x => x.t), parents: tm.map(() => ''), values: tm.map(x => x.w),
             text: tm.map(x => x.v === null || x.v === undefined ? 'cerrado' : fmtPct(x.v)), textinfo: 'label+text', branchvalues: 'total',
             marker: {colors: tm.map(x => x.v || 0), colorscale: [[0, red], [0.5, mid], [1, green]], cmin: -lim, cmax: lim, line: {width: 2, color: surface}},
-            hovertemplate: '<b>%{label}</b><br>Peso %{value:.1f}%<br>Variación %{text}<extra></extra>', textfont: {color: '#fff', size: 13},
+            hovertemplate: '<b>%{label}</b><br>Peso %{value:.1f}%<br>Variación %{text}<extra></extra>', textfont: {color: '#fff', size: 13}, textposition: 'middle center',
         }], {margin: {l: 0, r: 0, t: 0, b: 0}, separators: ',.', hoverlabel: plotHover(), paper_bgcolor: 'rgba(0,0,0,0)'}, {displayModeBar: false, responsive: true});
+        const tmEl = document.getElementById('treemap');
+        if (!tmEl._logosHooked) { tmEl._logosHooked = true; tmEl.on('plotly_afterplot', ptMapLogos); }
+        ptMapLogos();
         const contrib = ptData.chart.filter(open).map(c => ({t: c.ticker, v: c.contribution[ptPeriod]}))
                                     .filter(c => c.v !== null && c.v !== undefined).sort((x, y) => x.v - y.v);
         Plotly.react('contrib', [{
@@ -37,6 +41,23 @@
         }], {margin: {l: 70, r: 40, t: 10, b: 30}, separators: ',.', hoverlabel: plotHover(), paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: ink, size: 11},
              xaxis: {gridcolor: grid, zeroline: true, zerolinecolor: ink, ticksuffix: ' pp'}, yaxis: {automargin: true}, bargap: 0.35},
             {displayModeBar: false, responsive: true});
+    }
+    // logo de cada empresa encima de su casilla del mapa (si la casilla es lo bastante grande)
+    function ptMapLogos() {
+        const el = document.getElementById('treemap'), box = document.getElementById('treemapLogos');
+        if (!el || !box) return;
+        box.innerHTML = '';
+        const base = box.getBoundingClientRect();
+        el.querySelectorAll('g.slice').forEach(g => {
+            const t = g.querySelector('text.slicetext'), r = g.querySelector('path.surface')?.getBoundingClientRect();
+            const tk = ((t && t.getAttribute('data-unformatted')) || '').split('<br>')[0].trim();
+            if (!tk || !r || r.width < 64 || r.height < 70) return;
+            const img = document.createElement('img');
+            img.src = '/logo/' + encodeURIComponent(tk); img.alt = ''; img.className = 'tm-logo' + (LOGO_CLARO.has(tk) ? ' pos-logo-dark' : '');
+            img.style.left = (r.left - base.left + r.width / 2 - 13) + 'px'; img.style.top = (r.top - base.top + r.height / 2 - 44) + 'px';
+            img.onerror = () => img.remove();
+            box.appendChild(img);
+        });
     }
     function showSub(sub) {
         ptSub = sub;
@@ -65,6 +86,18 @@
         document.querySelectorAll('.tbl-pt th.sortable').forEach(h => h.dataset.dir = '');
         th.dataset.dir = ptSort.dir > 0 ? 'asc' : 'desc';
     }
+    // Notas de calidad: el botón de «Calidad» abre/cierra Foso, Auditoría, Dirección, Normas y Veredicto a la vez (se recuerda)
+    function ptNotas(open) {
+        const t = document.querySelector('.tbl-pt');
+        if (!t) return;
+        if (open === undefined) open = !t.classList.contains('pt-open');
+        t.classList.toggle('pt-open', open);
+        const b = document.getElementById('ptNcBtn');
+        if (b) { b.innerHTML = `<i class="bi bi-chevron-double-${open ? 'left' : 'right'}"></i>`; b.title = open ? 'Ocultar las notas' : 'Mostrar todas las notas'; }
+        try { localStorage.setItem('pos_notas_abiertas', open ? '1' : '0'); } catch (e) {}
+        if (!open && ptSort && ptSort.col >= 11 && ptSort.col <= 15) { ptSort = null; document.querySelectorAll('.tbl-pt th.sortable').forEach(h => h.dataset.dir = ''); }
+    }
+    window.ptNotas = ptNotas;
     function ptRender() {
         if (!ptData) return;
         document.querySelectorAll('.pt-period-label').forEach(el => el.textContent = PT_LABELS[ptPeriod]);
@@ -120,6 +153,9 @@
                     ptSort = {col, dir: ptSort && ptSort.col === col ? -ptSort.dir : first};
                     ptSortRows();
                 }));
+                let abiertas = false;
+                try { abiertas = localStorage.getItem('pos_notas_abiertas') === '1'; } catch (e) {}
+                ptNotas(abiertas);
                 ptRender();
             } catch (e) { body.innerHTML = `<div class="p-3 small text-danger">No se pudo cargar el seguimiento: ${e.message}</div>`; ptLoading = null; }
         })();
@@ -190,7 +226,7 @@
             Object.assign(d.style, { left: (cx + mid * Math.sin(a)) + 'px', top: (cy - mid * Math.cos(a)) + 'px' });
             if (row.ticker) {
                 const img = document.createElement('img');
-                img.src = '/logo/' + encodeURIComponent(row.ticker); img.alt = ''; img.className = 'dist-logo';
+                img.src = '/logo/' + encodeURIComponent(row.ticker); img.alt = ''; img.className = 'dist-logo' + (LOGO_CLARO.has(row.ticker) ? ' pos-logo-dark' : '');
                 img.onerror = () => img.remove();
                 d.appendChild(img);
             }
@@ -270,6 +306,8 @@
         document.getElementById('viewContable').classList.toggle('d-none', view !== 'contable');
         document.getElementById('viewSeguimiento').classList.toggle('d-none', !seg);
         document.querySelector('.var-band').classList.toggle('picking', seg && view !== 'salida');
+        const strip = document.querySelector('.summary-strip'), periodos = seg && view !== 'salida';
+        strip.classList.toggle('vista-periodos', periodos); strip.classList.toggle('vista-contable', !periodos);
         document.getElementById('ptInfo').classList.toggle('d-none', view !== 'seguimiento');
         if (seg) { showSub(view === 'tabla' ? 'tabla' : view === 'seguimiento' ? 'tabla' : view); ptLoad().then(() => window.fitCartera && window.fitCartera()); }
         else { history.replaceState(null, '', location.pathname + location.search); window.fitCartera && window.fitCartera(); }

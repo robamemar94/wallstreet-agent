@@ -150,6 +150,7 @@ def notices_context(db_session: Session) -> dict:
     from app.application.services import notification_service as ns
     from app.infrastructure.db.models import DBAsset
     from app.infrastructure.dependencies import get_notice_repository, get_thesis_repository
+    from app.infrastructure.templates import short_name
     items = [i for i in ns.collect(db_session, get_thesis_repository(db_session), get_notice_repository(db_session))
              if i["group"] != "noticias"]   # las noticias sueltas no son avisos (van en el resumen semanal)
     tickers = {i["ticker"] for i in items if i.get("ticker")}
@@ -158,7 +159,7 @@ def notices_context(db_session: Session) -> dict:
     for i in items:
         i["filter"] = ns.filter_of(i)
         i["dismissable"] = i["group"] in ("avisos", "monitor")   # alertas y noticias: solo leer
-        i["name"] = names.get(i.get("ticker") or "", "")
+        i["name"] = short_name(names.get(i.get("ticker") or "", ""), i.get("ticker") or "")
         i["rule"] = ns.vigente_rule(i) if i.get("vigente") else ""
         i["q"] = _fold(" ".join(x for x in (i.get("ticker") or "", i["name"], i["kind"], i["text"]) if x))   # buscar por nombre también
     items = group_by_company(items, ns.GROUPED_FILTERS)

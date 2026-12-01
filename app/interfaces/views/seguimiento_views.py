@@ -12,6 +12,7 @@ from app.application.services.portfolio_service import PortfolioService
 from app.application.services.thesis_service import (
     fetch_ttm_fcf_per_share, live_valuation,
 )
+from app.application.services import quality_notes_service
 from app.infrastructure.db.database import get_db
 from app.infrastructure.dependencies import (
     get_asset_repository, get_portfolio_service, get_settings_from_db, get_thesis_repository,
@@ -99,6 +100,7 @@ def positions_tracking(repo: SqlAlchemyThesisRepository, asset_repo: SqlAlchemyA
             "last_session": last_session.get(t), "closed_today": bool(session_today and last_session.get(t) and last_session[t] < session_today),
             "cur": get_currency_symbol(data.get("currency", "USD"), t), "stats": st, "position": changes["positions"].get(t),
             # PER forward (yfinance, la misma caché de 12 h que Fundamentales; solo lo ya guardado, no espera a Yahoo)
+            "nc": quality_notes_service.notes(data),   # Calidad (media) y sus cinco notas
             "fwd_pe": ((market_cache.peek("portfolio_raw", t) or {}).get("metrics") or {}).get("forward_pe"),
             "cagr": cagr, "cagr_src": cagr_src, "cagr_flag": cagr_flag, "cagr_anchor": (bval or {}).get("anchor") if (bval and (bval["anchor"] or {}).get("state") == "active") else None,
             "next": results_calendar.next_results(t, company, *(lambda i: (i.get("next"), i.get("next_time")))(_earnings_info(t))),

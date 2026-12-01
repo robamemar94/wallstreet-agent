@@ -118,10 +118,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 32
-  trim1_multiple: 45
-  trim2_multiple: 52
-  rationale: 'P/FCF. Compuesto de calidad que ha cotizado ~35-50x; hoy ~25x. Crecimiento 10-15 % con compras: justo bajo su rango histórico; cortes en su zona alta.'
+  fair_multiple: 26
+  trim1_multiple: 32
+  trim2_multiple: 38
+  rationale: 'P/FCF de Yahoo (antes de SBC); razonado en P/(FCF − SBC) real 12 m y pasado ×0,87. Historia sin 2020-21: bajo 22-26, normal 28-36, euforia 40-50 (2024). Justo 30x (plan 26), bajo la mediana ~34 por ROIC ~9 % y orgánico 7-9 %. Recortar 37x (plan 32), sobre el techo normal. Salir 44x (plan 38), donde empezó la euforia de 2024.'
 
 pillars:
   - key: organic

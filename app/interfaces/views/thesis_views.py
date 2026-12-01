@@ -57,6 +57,7 @@ def _thesis_startup() -> None:
     backup_service.start_scheduler()   # copia de seguridad completa cada día (BBDD, tesis, CSV, ajustes)
     # Datos de mercado lentos de cartera, tesis y watchlist: se descargan ya para que la primera visita no espere
     cache_warmer.warm_up_in_background()
+    cache_warmer.warm_history_in_background()
     # Precios: en la apertura y el cierre de Europa y EE. UU., y cada 5 min durante la sesión
     price_scheduler.start_scheduler()
 

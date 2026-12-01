@@ -44,21 +44,46 @@ def _num(v) -> Optional[float]:
         return None
 
 
-def per_share(fin: Dict[str, Any], metric: str) -> Dict[str, float]:
-    """{ejercicio: métrica por acción} de los ejercicios completos (BPA tal cual; FCF / acciones diluidas medias)."""
+def per_share(fin: Dict[str, Any], metric: str, fx: Optional[Dict[str, float]] = None) -> Dict[str, float]:
+    """{ejercicio: métrica por acción} de los ejercicios completos (BPA tal cual; FCF / acciones diluidas medias).
+    fx: {año: cambio medio de la moneda de las cuentas a la de cotización} (`fx_by_year`); con él, el resultado ya va en la
+    moneda de cotización, y los años sin cambio se dejan fuera."""
     years = [str(y) for y in fin.get("years") or []]
     if metric == "eps":
         vals = fin.get("eps") or []
-        return {y: v for y, v in ((y, _num(vals[i]) if i < len(vals) else None) for i, y in enumerate(years))
-                if y.upper() != "LTM" and v is not None}
-    shares = dict(annual_shares(fin) or [])
-    fcf = fin.get("fcf") or []
-    out = {}
-    for i, y in enumerate(years):
-        f, s = (_num(fcf[i]) if i < len(fcf) else None), shares.get(y)
-        if y.upper() != "LTM" and f is not None and s:
-            out[y] = f / s
-    return out
+        out = {y: v for y, v in ((y, _num(vals[i]) if i < len(vals) else None) for i, y in enumerate(years))
+               if y.upper() != "LTM" and v is not None}
+    else:
+        shares = dict(annual_shares(fin) or [])
+        fcf = fin.get("fcf") or []
+        out = {}
+        for i, y in enumerate(years):
+            f, s = (_num(fcf[i]) if i < len(fcf) else None), shares.get(y)
+            if y.upper() != "LTM" and f is not None and s:
+                out[y] = f / s
+    return {y: v * fx[y] for y, v in out.items() if y in fx} if fx else out
+
+
+def fx_by_year(ticker: str, quote_currency: Optional[str]) -> Dict[str, float]:
+    """Cambio medio de cada año de la moneda de las cuentas a la de cotización (Accelleron: cuentas en USD, cotiza en CHF).
+    {} si es la misma moneda o no hay dato. Sin esto, el cierre en francos se divide por un BPA en dólares y el múltiplo
+    real sale un 20 % más bajo (03/11/2026). Caché de 24 h."""
+    from app.application.services.thesis_service import MINOR_UNITS
+
+    def download():
+        try:
+            import yfinance as yf
+            info = yf.Ticker(ticker).info or {}
+            rep = info.get("financialCurrency")
+            quote = MINOR_UNITS.get(quote_currency or "", (quote_currency, 1.0))[0]
+            if not rep or not quote or rep == quote:
+                return {}
+            h = yf.Ticker(f"{rep}{quote}=X").history(period="11y", interval="1mo")["Close"].dropna()
+            by_year = h.groupby(h.index.year).mean()
+            return {str(y): float(v) for y, v in by_year.items()}
+        except Exception:
+            return None
+    return market_cache.cached("fx_by_year_v1", f"{ticker}|{quote_currency}", download, ttl_hours=24) or {}
 
 
 def _cagr(series: Dict[str, float], n: int) -> Optional[float]:
@@ -92,17 +117,53 @@ def yearly_closes(ticker: str) -> Dict[str, float]:
     return market_cache.cached("yearly_closes_v1", ticker, download, ttl_hours=24) or {}
 
 
-def history(fin: Dict[str, Any], closes: Dict[str, float], unit: float = 1.0) -> Dict[str, Any]:
+TTM_TOLERANCE = 2.0   # el último ejercicio y el TTM de Yahoo no pueden diferir más de 2x: si no, no son por la misma acción
+
+
+BUBBLE_YEARS = ("2020", "2021")   # tipos al 0 %: fuera de la referencia histórica (como en exit_plan_service)
+
+
+def _quantile(vals: List[float], q: float) -> float:
+    """Percentil q (0-1) con interpolación."""
+    v = sorted(vals)
+    k = (len(v) - 1) * q
+    lo = int(k)
+    return v[lo] + (v[min(lo + 1, len(v) - 1)] - v[lo]) * (k - lo)
+
+
+def forward_multiples(per_share_by_year: Dict[str, float], closes: Dict[str, float], unit: float = 1.0) -> List[float]:
+    """Múltiplo a 12 meses que hubo de verdad: cierre del año Y entre la métrica del año Y+1 (últimos 10, sin 2020-21)."""
+    out = []
+    for y in sorted(per_share_by_year)[-11:]:
+        nxt = per_share_by_year.get(str(int(y) + 1)) if y.isdigit() else None
+        if nxt and nxt > 0 and closes.get(y) and y not in BUBBLE_YEARS:
+            out.append(closes[y] / (nxt * unit))
+    return out
+
+
+def history(fin: Dict[str, Any], closes: Dict[str, float], unit: float = 1.0, fx: Optional[Dict[str, float]] = None,
+            ttm: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """Lo real, por métrica: crecimiento anual a 3, 5 y 10 años y múltiplo (media de 5 años, mediana de 10).
-    unit: de la moneda de las cuentas a la de cotización (100 si cotiza en peniques: Londres)."""
+    unit: de la divisa principal a la unidad en que cotiza (100 si cotiza en peniques: Londres).
+    fx: cambio de la moneda de las cuentas a la de cotización por año (`fx_by_year`), si son distintas.
+    ttm: {métrica: valor por acción de los últimos 12 meses según Yahoo, en la divisa principal}. Si el último ejercicio
+    no cuadra con él (ADR: las cuentas son por acción ordinaria y el precio por ADR), el múltiplo no es comparable y
+    se deja sin dato; el crecimiento sí (no depende de la escala)."""
     out = {}
     for metric in ("eps", "fcf"):
-        s = per_share(fin, metric)
+        s = per_share(fin, metric, fx)
         mult = [closes[y] / (v * unit) for y, v in sorted(s.items()) if v > 0 and closes.get(y)]
+        ref = (ttm or {}).get(metric)
+        s_ok = True
+        if s and ref and ref > 0 and not 1 / TTM_TOLERANCE <= s[sorted(s)[-1]] / ref <= TTM_TOLERANCE:
+            mult, s_ok = [], False
         last5, last10 = mult[-5:], mult[-10:]
+        fwd = forward_multiples(s, closes, unit) if s_ok else []
         out[metric] = {"cagr3": _cagr(s, 3), "cagr5": _cagr(s, 5), "cagr10": _cagr(s, 9 if len(s) == 10 else 10),
                        "mult_avg5": sum(last5) / len(last5) if len(last5) >= 3 else None,
                        "mult_med10": statistics.median(last10) if len(last10) >= 5 else None,
+                       "fwd_low10": _quantile(fwd, 0.25) if len(fwd) >= 5 else None,   # «bajo normal»: percentil 25, no el mínimo
+                       "fwd_med10": statistics.median(fwd) if len(fwd) >= 5 else None,
                        "years": len(s)}
     return out
 
@@ -152,4 +213,7 @@ def for_ticker(ticker: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     fin = stored_financials(data)
     if not v or not fin:
         return None
-    return verdict(v, history(fin, yearly_closes(ticker), quote_unit_factor(data.get("currency"))))
+    unit, metric = quote_unit_factor(data.get("currency")), v.get("metric", "eps")
+    ttm = bv.ttm_metric(ticker, metric)   # en la unidad de cotización; ya en caché por la valoración
+    return verdict(v, history(fin, yearly_closes(ticker), unit, fx_by_year(ticker, data.get("currency")),
+                              {metric: ttm / unit} if ttm else None))

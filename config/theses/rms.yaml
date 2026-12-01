@@ -97,10 +97,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 36
-  trim1_multiple: 45
-  trim2_multiple: 53
-  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~42x, máximo ~49x. Crece ~9 %, menos que su historia (>15 %): justo bajo la mediana; negocio muy estable, cortes juntos.'
+  fair_multiple: 30
+  trim1_multiple: 37
+  trim2_multiple: 42
+  rationale: 'PER 12 m. Los 44-54x de 2023-25 pagaban crecer al 15-30 %; hoy crece ~7-8 %. Justo 30x: negocio ~27-28x (exigencia 8 %) más caja neta; 2016-18, mismo crecimiento, ~33x con tipos al 0 %; tesis base 28x. Recortar 37x, sobre su techo normal (~32-33). Salir 42x, «muy cara» de la tesis. Habría recortado y salido en 2024-25 antes de caer un 45 %.'
 
 pillars:
   - key: organic

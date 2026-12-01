@@ -33,6 +33,16 @@ templates.env.globals["format_euro"] = format_euro
 templates.env.globals["num"] = num
 templates.env.globals["clean_ticker"] = clean_ticker
 
+
+def logo_claro(ticker) -> bool:
+    """Logo blanco sobre transparente (p. ej. Uber): necesita fondo oscuro."""
+    from app.application.services import logo_service
+    return bool(ticker) and logo_service.is_light(ticker)
+
+
+templates.env.globals["logo_claro"] = logo_claro
+templates.env.tests["logo_claro"] = logo_claro
+
 _LEGAL_SUFFIX = re.compile(
     r"[\s,]+(?:inc|incorporated|corp|corporation|co|company|limited|ltd|llc|plc|sa|s\.?\s*a|ag|n\.?\s*v|nv|s\.?\s*e|se|ab|as|a/s|asa|"
     r"oyj|s\.?\s*p\.?\s*a|gmbh|kgaa|aktiengesellschaft|s\.?\s*a\.?\s*b\.?\s*de\s*c\.?\s*v|\(publ\.?\)|"
@@ -93,6 +103,10 @@ def hoy_iso() -> str:
 templates.env.filters["fecha"] = fecha_es
 templates.env.globals["hoy_iso"] = hoy_iso
 
+from utils.parsers import SITUATION_LABELS  # noqa: E402
+
+templates.env.globals["situation_labels"] = SITUATION_LABELS   # situación especial del Pilar 2 (ficha)
+
 
 def ext_quote(ticker):
     """Pre-market / post-market de un valor de EE. UU. que aún no ha abierto hoy (o None): para stale_pill(ext=…)."""
@@ -106,6 +120,8 @@ templates.env.globals["EXT_BIG_PCT"] = EXT_BIG_PCT
 EXT_MIN_PCT, EXT_STRONG_PCT = 1.0, 3.0   # pre/post-market en las tablas: sale desde ±1 %; en gris y, desde ±3 %, en color y negrita
 templates.env.globals["EXT_MIN_PCT"] = EXT_MIN_PCT
 templates.env.globals["EXT_STRONG_PCT"] = EXT_STRONG_PCT
+EXT_POST_NOTABLE_PCT = 2.5   # Actividad del día: el post-market de hoy enseña su % (no solo el icono) desde ±2,5 %
+templates.env.globals["EXT_POST_NOTABLE_PCT"] = EXT_POST_NOTABLE_PCT
 
 
 def ext_col(ticker):

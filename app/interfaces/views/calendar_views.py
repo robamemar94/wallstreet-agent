@@ -32,7 +32,8 @@ def calendario_events(
     portfolio_service: PortfolioService = Depends(get_portfolio_service),
     db_session: Session = Depends(get_db)
 ):
-    """Eventos del calendario mensual: resultados de cartera, favoritas y seguimiento, y dividendos de la cartera."""
+    """Eventos del calendario mensual: resultados de cartera, favoritas y seguimiento, dividendos y splits de la cartera,
+    y la macro."""
     active = portfolio_service.get_active_portfolio()
     refresh_upcoming_events(db_session, active)
     portfolio_tickers = {p.ticker for p in active}
@@ -82,7 +83,25 @@ def calendario_events(
         })
 
     cal_events += past_events(portfolio_service, asset_meta, portfolio_tickers, today)
+    cal_events += macro_and_splits(today, portfolio_tickers)
     return {"events": cal_events, "today": today.isoformat()}
+
+
+def macro_and_splits(today: datetime.date, held: set) -> list:
+    """Macro (Fed, BCE, IPC y empleo de EE. UU.) y splits anunciados de la cartera, de lo ya guardado
+    (`market_events_service`: si caducó, se renueva en segundo plano)."""
+    from app.application.services import market_events_service
+    out = []
+    for e in market_events_service.month_events(today, held):
+        past = e["date"] < today.isoformat()
+        if e["kind"] == "macro":
+            out.append({"ticker": e["label"], "type": "Macro", "category": "macro", "date": e["date"], "past": past,
+                        "desc": e["desc"], "hora": e.get("hora"), "period": e.get("period"), "unit": e["unit"],
+                        "actual": e.get("actual"), "last": e.get("last")})
+        else:
+            out.append({"ticker": e["ticker"], "type": "Split", "category": "portfolio", "date": e["date"], "past": past,
+                        "is_portfolio": True, "ratio": e["ratio"], "reverse": e.get("reverse")})
+    return out
 
 
 def past_events(portfolio_service: PortfolioService, asset_meta: dict, portfolio_tickers: set,

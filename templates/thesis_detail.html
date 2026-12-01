@@ -311,7 +311,7 @@
         <div class="card mb-3" id="exitPlan">
             <div class="card-header bg-transparent py-2">
                 <div class="d-flex align-items-center gap-2"><span class="fw-bold"><i class="bi bi-box-arrow-right me-1"></i>Plan de salida</span>
-                    <a href="/ticker/{{ thesis.ticker }}#valoracion" class="small ms-auto" title="Crecimiento y múltiplo de salida: de ahí sale el precio justo">Valoración base →</a></div>
+                    <a href="/ticker/{{ thesis.ticker }}#valoracion" class="small ms-auto" title="Ajusta aquí el justo y los cortes: se guardan igual en la ficha">Ajustar en la valoración base →</a></div>
                 <div class="small fw-semibold {{ xp_tone }} d-flex align-items-center gap-2">{{ xp.text }}
                     {% if xp.status in ('sell_all', 'deadline', 'trim1', 'trim2') and position %}<button type="button" class="btn btn-outline-secondary btn-sm py-0 ms-auto fw-normal" onclick="declineExit()" title="Anota el porqué en el Diario; este escalón deja de avisar">No lo hago</button>{% endif %}</div>
                 {% if xp.guard %}<div class="small"><i class="bi bi-pause-circle st-amber me-1"></i>{{ xp.guard.text }}</div>{% endif %}

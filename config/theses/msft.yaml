@@ -89,10 +89,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 28
-  trim1_multiple: 34
-  trim2_multiple: 40
-  rationale: 'PER 12 m. Historia sin 2020-21: mediana ~27x, máximo ~34x. BPA +15-20 % con ROIC muy alto: justo algo sobre la mediana; recortar en su máximo histórico normal, otro tercio a nivel de 2021.'
+  fair_multiple: 25
+  trim1_multiple: 33
+  trim2_multiple: 37
+  rationale: 'PER 12 m real (cierre en junio corregido), historia limpia sin 2020-21 ni años de múltiplo inflado (2017, 2019, 2023): pánico 19-21, bajo 22-24, normal 24-31, euforia 33-36. Justo 25x = mediana limpia (24,8x): el BPA crece como antes pero el FCF por acción solo un 4 %/año por el capex de IA. Recortar 33x, sobre el techo normal (habría recortado en 2021 y 2024, antes de −38 % y −24 %). Salir 37x, euforia de 2021.'
 
 pillars:
   - key: azure

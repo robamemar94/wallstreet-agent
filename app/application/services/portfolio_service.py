@@ -413,7 +413,7 @@ class PortfolioService:
 
     def dividends_eur(self, fx_rates: dict = None) -> list:
         """Dividendos cobrados (del ledger, que es donde se guardan) pasados a EUR con el cambio de hoy:
-        [{date, ticker, currency, native, eur}]. Lo usan Fiscal, la pestaña Dividendos e Historial."""
+        [{date, ticker, currency, native, eur, per_share}]. Lo usan Fiscal, la pestaña Dividendos e Historial."""
         fx = fx_rates or {}
         out = []
         for p in self.get_active_portfolio() + self.get_closed_portfolio():
@@ -422,7 +422,7 @@ class PortfolioService:
             for entry in self.get_ledger(p.ticker):
                 if entry.type == TransactionType.DIVIDEND:
                     out.append({'date': entry.date, 'ticker': p.ticker, 'currency': ccy,
-                                'native': entry.total, 'eur': entry.total * rate})
+                                'native': entry.total, 'eur': entry.total * rate, 'per_share': entry.price})
         return out
 
     def get_fiscal_summary(self, fx_rates: dict = None) -> list:

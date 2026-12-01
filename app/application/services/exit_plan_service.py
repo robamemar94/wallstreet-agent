@@ -28,6 +28,8 @@ REQUIRED_RETURN_PCT = 10.0
 STATE_KEY = "exit_plan_state"   # en assets.data: el ciclo de recortes en curso (next_state)
 SUMMARY_KEY = "exit_plan_last"   # el último plan calculado (lo leen los avisos sin descargar nada)
 DECLINED_KEY = "exit_plan_declined"   # «No lo hago»: ese escalón de ese ciclo ya no avisa
+BASE_KEY = "exit_plan_base"    # "ttm": medir sobre el BPA real de 12 meses (cíclica en pico); si no, el BPA a 12 meses de los analistas
+CFG_KEY = "exit_plan_cfg"        # justo y cortes de la empresa (ficha ↔ YAML de la tesis): {fair_multiple, trim1_multiple, trim2_multiple, rationale}
 LOG_KEY = "exit_plan_log"        # cada «No lo hago», con su porqué (para revisarlo después)
 ACTIONS = ("sell_all", "deadline", "trim1", "trim2")
 FWD_MAX_GAP = 0.35               # estimación del año en curso a más de un 35 % de la métrica del plan: no cuadra
@@ -170,7 +172,8 @@ def exit_check(exit_multiple: Optional[float], fund: Optional[float], hist: Opti
             "bubble": bool(fund and hist and hist > 1.3 * fund)}
 
 
-def forward_metric(estimates: Optional[Dict[str, Any]], metric0: Optional[float], today: date) -> Optional[float]:
+def forward_metric(estimates: Optional[Dict[str, Any]], metric0: Optional[float], today: date,
+                   ttm: Optional[float] = None) -> Optional[float]:
     """BPA de los próximos 12 meses: lo que queda del ejercicio en curso más la parte del siguiente (estimaciones de los
     analistas). Es la base de las bandas de las tesis. None si no hay estimaciones o no cuadran con la métrica del plan
     (p. ej. un ADR con otra unidad)."""
@@ -180,6 +183,8 @@ def forward_metric(estimates: Optional[Dict[str, Any]], metric0: Optional[float]
         return None
     if abs(e0["value"] / metric0 - 1) > FWD_MAX_GAP:
         return None
+    if ttm and ttm > 0 and not 1 / bv.UNIT_RATIO <= e0["value"] / ttm <= bv.UNIT_RATIO:
+        return None   # otra escala que el BPA real (ADR): no vale como base
     left = min(max((date.fromisoformat(str(e0["fy_end"])[:10]) - today).days / 365, 0.0), 1.0)
     return left * e0["value"] + (1 - left) * e1["value"]
 
@@ -211,7 +216,7 @@ def plan(price: Optional[float], live: Optional[Dict[str, Any]], cfg: Dict[str, 
          check: Optional[Dict[str, Any]] = None, state: Optional[Dict[str, Any]] = None,
          declined: Optional[Dict[str, Any]] = None, deadline: Optional[Dict[str, Any]] = None,
          band_metric: Optional[float] = None, estimate_chg: Optional[float] = None,
-         today: Optional[date] = None) -> Optional[Dict[str, Any]]:
+         today: Optional[date] = None, ttm_base: bool = False) -> Optional[Dict[str, Any]]:
     """El plan de una empresa. position: {shares, value_eur, cost_eur} si está en cartera; state: el ciclo de recortes
     guardado (next_state); deadline: el plazo de prueba (trial). Sin valoración, solo lo del negocio (o None)."""
     today = today or date.today()
@@ -227,11 +232,13 @@ def plan(price: Optional[float], live: Optional[Dict[str, Any]], cfg: Dict[str, 
         return None
     metric = live.get("metric", "eps")
     # base de los múltiplos: el BPA a 12 meses (la de las bandas de la tesis) si lo hay; si no, el del año en curso
-    metric0 = band_metric or live.get("metric_year0") or live.get("metric0")
-    if cfg.get("fair_multiple") and metric0:   # el justo razonado en la tesis (con datos reales) manda sobre la base
+    # ttm_base (cíclicas en pico): el BPA real de los últimos 12 meses, no el que esperan los analistas
+    metric0 = band_metric or (live.get("metric0") if ttm_base else None) or live.get("metric_year0") or live.get("metric0")
+    auto_fair = fair
+    if cfg.get("fair_multiple") and metric0:   # el justo fijado (ficha o tesis) (con datos reales) manda sobre la base
         fair = cfg["fair_multiple"] * metric0
     label = bv.METRICS.get(metric, {}).get("label", "BPA")
-    multiple = bv.METRICS.get(metric, {}).get("multiple", "PER") + (" 12 m" if band_metric else "")
+    multiple = bv.METRICS.get(metric, {}).get("multiple", "PER") + (" 12 m" if band_metric else " TTM" if ttm_base else "")
     ratio = price / fair
     growth = live["inputs"].get("growth") or 0.0
     guard = earnings_guard(annual or {}, growth, label, multiple, estimate_chg if band_metric else None)
@@ -295,6 +302,9 @@ def plan(price: Optional[float], live: Optional[Dict[str, Any]], cfg: Dict[str, 
     else:
         status, text = "below_fair", "Por debajo de su precio justo: se puede ampliar"
     out = {"ratio": ratio, "fair_price": fair, "fair_multiple": fair / metric0 if metric0 else None,
+           "auto_fair_multiple": auto_fair / metric0 if metric0 else None, "metric0": metric0,
+           "fair_is_manual": bool(cfg.get("fair_multiple") and metric0),
+           "trim_is_manual": [bool(cfg.get(f"{k}_multiple")) for k in ("trim1", "trim2")],
             "multiple_now": price / metric0 if metric0 else None, "multiple_label": multiple, "metric_label": label,
             "growth": growth, "exit_multiple": live["inputs"].get("exit_multiple"), "required": REQUIRED_RETURN_PCT,
             "steps": steps, "status": status, "text": text, "business": business,
@@ -343,21 +353,25 @@ def weekly_closes(ticker: str) -> List[tuple]:
 def for_ticker(ticker: str, asset_data: Dict[str, Any], price: Optional[float], *,
                settings: Optional[Dict[str, Any]] = None, thesis: Optional[Dict[str, Any]] = None,
                ev: Optional[Dict[str, Any]] = None, position: Optional[Dict[str, Any]] = None,
-               with_check: bool = True) -> Optional[Dict[str, Any]]:
+               with_check: bool = True, with_weekly: bool = True, levels_only: bool = False,
+               live: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """Plan de salida con los datos guardados de la empresa (valoración base, cuentas, ciclo de recortes
     `exit_plan_state`) y el histórico de precios. El ciclo nuevo va en el resultado (`state`): lo guarda quien llama."""
     from app.application.services import forensic_ratios_service as fr
     from app.application.services import valuation_reality_service as vr
     from app.application.services.thesis_service import quote_unit_factor
-    live = bv.live(ticker, asset_data, price) if price else None
+    if live is None and price:
+        live = bv.live(ticker, asset_data, price)
     business = business_exit(thesis, ev)
     deadline = trial(thesis, ev, date.today())
     if not live:
         return plan(price, None, {}, business=business, state=asset_data.get(STATE_KEY),
                     declined=asset_data.get(DECLINED_KEY), deadline=deadline)
     metric = live.get("metric", "eps")
-    fin = vr.stored_financials(asset_data)
-    annual = vr.per_share(fin, metric) if fin else {}
+    # levels_only (Watchlist, Base de datos, Plano…): solo niveles y cortes; el guardián del beneficio y las revisiones de
+    # estimaciones no cambian los precios y piden cambios de divisa y estimaciones (lo más lento en frío)
+    fin = None if levels_only else vr.stored_financials(asset_data)
+    annual = vr.per_share(fin, metric, vr.fx_by_year(ticker, asset_data.get("currency"))) if fin else {}   # ya en la moneda de cotización
     check = None
     if with_check and fin:
         roics = list(fr.roic_history(fin).values())[-10:]
@@ -372,22 +386,125 @@ def for_ticker(ticker: str, asset_data: Dict[str, Any], price: Optional[float], 
         check = exit_check(live["inputs"].get("exit_multiple"),
                            justified_multiple(roic, live["inputs"].get("growth") or 0.0), hist)
         check["roic"] = roic
-    cfg = settings_for(settings, (thesis or {}).get("extra", {}).get("exit"))
+    cfg = settings_for(settings, exit_cfg(asset_data, thesis))
     band, est_chg = None, None
-    if metric == "eps":
+    if metric == "eps" and not levels_only:
         try:   # solo la caché (la llena la precarga): no frena la página
             from app.application.services import estimate_revisions_service
             est_chg = ((estimate_revisions_service.revisions(ticker, fetch=False) or {}).get("chg") or {}).get("90d")
         except Exception:
             est_chg = None
-    if metric == "eps" and not live["inputs"].get("metric_value"):
+    ttm_base = asset_data.get(BASE_KEY) == "ttm"
+    if metric == "eps" and not live["inputs"].get("metric_value") and not ttm_base:
         try:
-            band = forward_metric(bv.analyst_eps_estimates(ticker), live.get("metric_year0"), date.today())
+            band = forward_metric(bv.analyst_eps_estimates(ticker), live.get("metric_year0"), date.today(),
+                                  ttm=(live.get("year0") or {}).get("ttm"))
         except Exception:
             band = None
-    return plan(price, live, cfg, band_metric=band, estimate_chg=est_chg, weekly=weekly_closes(ticker), annual=annual, position=position,
+    return plan(price, live, cfg, band_metric=band, estimate_chg=est_chg, weekly=weekly_closes(ticker) if with_weekly else None, annual=annual, position=position,
                 business=business, check=check, state=asset_data.get(STATE_KEY), declined=asset_data.get(DECLINED_KEY),
-                deadline=deadline)
+                deadline=deadline, ttm_base=ttm_base)
+
+
+def entry_level(ticker: str, asset_data: Dict[str, Any], price: Optional[float]) -> Optional[Dict[str, Any]]:
+    """Niveles de compra de la empresa, la única base de «barato/caro» en Watchlist, Base de datos, Plano y ficha:
+    `price` = Barato (tu PER de compra, `buy_multiple` de la valoración base, por la métrica a 12 meses del plan), `pe`,
+    `ganga` (precio al 18 %), `fair` (Justo, solo si lo fijaste tú) y `trim` (primer corte de recorte). Sin PER de compra
+    o sin métrica: None («sin valorar»). No descarga cierres semanales."""
+    pe = (asset_data.get("base_valuation") or {}).get("buy_multiple")
+    if not pe or not price:
+        return None
+    try:
+        live = bv.live(ticker, asset_data, price)   # una sola vez: sirve al plan y a Ganga
+        p = for_ticker(ticker, asset_data, price, with_check=False, with_weekly=False, levels_only=True, live=live) or {}
+    except Exception:
+        logger.exception("Nivel Barato: fallo con %s", ticker)
+        return None
+    base = p.get("metric0")
+    if not base or base <= 0 or pe * base < 0.01:   # BPA negativo o nulo: no hay nivel
+        return None
+    steps = p.get("steps") or []
+    fair = round(p["fair_price"], 2) if p.get("fair_is_manual") and p.get("fair_price") else None
+    on = settings_for(None, exit_cfg(asset_data)).get("valuation", True)   # plan apagado: sin corte, sin Burbuja
+    return {"price": round(pe * base, 2), "pe": pe, "ganga": (live or {}).get("buy_price"), "fair": fair,
+            # el corte sale del Justo: sin Justo fijado tampoco hay Burbuja (no se inventa)
+            "trim": round(steps[0]["price"], 2) if fair and on and steps and steps[0].get("price") else None}
+
+
+ZONE_LABELS = {"ganga": "Ganga", "barato": "Barato", "justo": "Justo", "caro": "Caro", "burbuja": "Burbuja",
+               "sobre": "Sobre Barato"}
+
+
+def zone(price: Optional[float], e: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Zona del precio con los niveles razonados de la empresa (`entry_level`), sin porcentajes comunes:
+    ganga (≤ precio al 18 % y ≤ Barato) · barato (≤ Barato) · justo (horquilla: hasta la mitad entre Justo y el primer
+    corte) · caro (hasta el corte) · burbuja (≥ corte). «sobre»: por encima de Barato sin Justo fijado. None: sin valorar.
+    Recortar/Salir son acciones del plan (solo lo que tienes), no zonas."""
+    if not e or not price:
+        return None
+    if e.get("ganga") and price <= min(e["ganga"], e["price"]):
+        return "ganga"
+    if price <= e["price"]:
+        return "barato"
+    fair, trim = e.get("fair"), e.get("trim")
+    if not fair:
+        return "sobre"
+    if not trim or trim <= fair:
+        return "justo" if price <= fair else "caro"
+    if price >= trim:
+        return "burbuja"
+    return "justo" if price <= (fair + trim) / 2 else "caro"
+
+
+def full_plan(db, portfolio_service, ticker: str, price: Optional[float] = None) -> Dict[str, Any]:
+    """El plan de cualquier empresa (con o sin tesis, en cartera o no) más lo que pinta la ficha: la configuración propia,
+    las referencias y el estado. Si la tienes, guarda el ciclo y el resumen como la tesis."""
+    from app.application.services.thesis_service import evaluate_thesis
+    from app.infrastructure.dependencies import get_settings_from_db
+    from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+    from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
+    from app.interfaces.views.thesis_views import INDEX_CACHE, ensure_prices_cached, portfolio_exposure
+    asset_repo = SqlAlchemyAssetRepository(db)
+    repo = SqlAlchemyThesisRepository(db)
+    if price is None:
+        ensure_prices_cached([ticker], asset_repo)
+        price = (INDEX_CACHE["data"].get(ticker) or {}).get("price")
+    brief = next((t for t in repo.list_theses() if t["ticker"] == ticker), None)
+    thesis = repo.get_thesis(brief["id"]) if brief else None
+    data = asset_repo.get_asset_data(ticker)
+    position = portfolio_exposure(portfolio_service, asset_repo)["positions"].get(ticker)
+    p = for_ticker(ticker, data, price, settings=get_settings_from_db(db), thesis=thesis,
+                   ev=evaluate_thesis(thesis) if thesis else None, position=position) if price else None
+    if p and position:
+        persist(asset_repo, ticker, data, p)
+    own = exit_cfg(data, thesis)
+    pe_ia = data.get("fair_pe_data") or {}
+    return {"plan": p, "price": price, "held": bool(position), "thesis_id": thesis["id"] if thesis else None,
+            "base": data.get(BASE_KEY) or "fwd",
+            "cfg": {k: own.get(k) for k in EXIT_FIELDS} | {"rationale": own.get("rationale")},
+            "ia_pe": {"value": pe_ia.get("fair_forward_pe"), "manual": bool(pe_ia.get("is_manual"))} if pe_ia else None}
+
+
+def plan_json(r: Dict[str, Any]) -> Dict[str, Any]:
+    """Lo anterior, en JSON (sin fechas ni objetos) para la ficha."""
+    p = r.get("plan")
+    out = {"price": r.get("price"), "held": r["held"], "thesis_id": r["thesis_id"], "cfg": r["cfg"], "ia_pe": r["ia_pe"],
+           "base": r.get("base", "fwd"),
+           "defaults": {"trim1": DEFAULTS["trim1"], "trim2": DEFAULTS["trim2"]}, "plan": None}
+    if not p:
+        return out
+    chk = p.get("check") or {}
+    out["plan"] = {
+        "status": p["status"], "text": p["text"], "ratio": p.get("ratio"), "fair_price": p.get("fair_price"),
+        "fair_multiple": p.get("fair_multiple"), "auto_fair_multiple": p.get("auto_fair_multiple"),
+        "metric0": p.get("metric0"), "multiple_now": p.get("multiple_now"), "multiple_label": p.get("multiple_label"),
+        "metric_label": p.get("metric_label"), "guard": (p.get("guard") or {}).get("text"),
+        "valuation_on": p.get("valuation_on"), "step": p.get("step"),
+        "steps": [{k: st.get(k) for k in ("n", "level", "multiple", "price", "shares", "done", "declined", "confirmed",
+                                          "above", "days_left")} for st in p.get("steps", [])],
+        "refs": {"business": chk.get("fundamentals"), "history": chk.get("history"), "high": chk.get("high"),
+                 "bubble": chk.get("bubble"), "roic": chk.get("roic")} if chk else None}
+    return out
 
 
 # --- Guardado, «No lo hago», avisos y recálculo en segundo plano ---
@@ -410,30 +527,127 @@ def summary(p: Dict[str, Any], today: Optional[date] = None) -> Dict[str, Any]:
 EXIT_FIELDS = ("fair_multiple", "trim1_multiple", "trim2_multiple")
 
 
-def set_yaml_exit(text: str, values: Dict[str, float], rationale: Optional[str] = None) -> str:
+def set_yaml_exit(text: str, values: Dict[str, Optional[float]], rationale: Optional[str] = None) -> str:
     """Cambia los múltiplos (y su porqué) del bloque `exit:` del YAML de la tesis (o lo crea delante de `pillars:`), sin
-    tocar lo demás."""
+    tocar lo demás. Un valor vacío (None) quita su línea: ese múltiplo queda en automático."""
     import re
     import yaml
     fmt = lambda v: str(int(v)) if float(v).is_integer() else str(v)
-    lines = {k: f"  {k}: {fmt(values[k])}\n" for k in EXIT_FIELDS}
-    if rationale:
-        lines["rationale"] = "  rationale: " + yaml.safe_dump(rationale, allow_unicode=True, width=10 ** 6).split("\n...")[0].strip() + "\n"
+    lines = {k: (f"  {k}: {fmt(values[k])}\n" if values.get(k) else None) for k in EXIT_FIELDS}
+    if rationale is not None:   # "" quita el porqué; None lo deja como está
+        lines["rationale"] = ("  rationale: " + yaml.safe_dump(rationale, allow_unicode=True, width=10 ** 6).split("\n...")[0].strip() + "\n"
+                              if rationale else None)
     m = re.search(r"^exit:\n((?:[ #].*\n|\n)*)", text, re.M)
     if m:
         block = m.group(1)
         for k, line in lines.items():
-            block, n = re.subn(rf"^  {k}:.*\n", lambda _: line, block, flags=re.M)
-            if not n:
+            block, n = re.subn(rf"^  {k}:.*\n", lambda _: line or "", block, flags=re.M)
+            if not n and line:
                 block = line + block
         new = text[:m.start(1)] + block + text[m.end(1):]
     else:
+        body = "".join(v for v in lines.values() if v)
+        if not body:
+            return text
         j = text.index("\npillars:")
-        new = text[:j + 1] + "exit:\n" + "".join(lines.values()) + "\n" + text[j + 1:]
+        new = text[:j + 1] + "exit:\n" + body + "\n" + text[j + 1:]
     got = (yaml.safe_load(new) or {}).get("exit") or {}
-    assert all(float(got[k]) == float(values[k]) for k in EXIT_FIELDS), "el YAML no quedó como se esperaba"
-    assert not rationale or got.get("rationale") == rationale, "el porqué no quedó como se esperaba"
+    assert all((float(got[k]) == float(values[k])) if values.get(k) else not got.get(k) for k in EXIT_FIELDS), \
+        "el YAML no quedó como se esperaba"
+    assert rationale is None or (got.get("rationale") or "") == rationale, "el porqué no quedó como se esperaba"
     return new
+
+
+def exit_cfg(asset_data: Optional[Dict[str, Any]], thesis: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Lo que vale para el cálculo: la configuración de la empresa (ficha) si existe; si no, el bloque `exit:` de la
+    tesis. Lo demás del bloque (valuation, deadline) sigue viviendo solo en la tesis."""
+    out = dict(((thesis or {}).get("extra") or {}).get("exit") or {})
+    own = (asset_data or {}).get(CFG_KEY)
+    if own is not None:
+        for k in (*EXIT_FIELDS, "rationale"):
+            out.pop(k, None)
+        out.update({k: own[k] for k in EXIT_FIELDS if own.get(k)})
+        if own.get("rationale"):
+            out["rationale"] = own["rationale"]
+    return out
+
+
+def validate_cfg(values: Dict[str, Optional[float]]) -> Dict[str, Optional[float]]:
+    """Justo < recortar < salir, cada uno opcional (vacío = automático). Devuelve los valores limpios o ValueError."""
+    clean = {}
+    for k in EXIT_FIELDS:
+        v = values.get(k)
+        v = float(v) if v not in (None, "", 0) else None
+        if v is not None and v <= 0:
+            raise ValueError("Los múltiplos deben ser mayores que 0")
+        clean[k] = v
+    given = [clean[k] for k in EXIT_FIELDS if clean[k]]
+    if given != sorted(given) or len(set(given)) != len(given):
+        raise ValueError("Los múltiplos deben ir de menor a mayor: justo, recortar ⅓, salir")
+    return clean
+
+
+def save_cfg(db, ticker: str, values: Dict[str, Optional[float]], rationale: Optional[str] = None,
+             reason: Optional[str] = None, period: Optional[str] = None) -> Dict[str, Any]:
+    """Guarda justo y cortes de la empresa y, si tiene tesis con YAML, los escribe también ahí (con anotación en el
+    timeline): una sola fuente, vista igual en la ficha y en la tesis."""
+    import os
+    from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
+    from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlchemyThesisRepository
+    clean = validate_cfg(values)
+    asset_repo = SqlAlchemyAssetRepository(db)
+    repo = SqlAlchemyThesisRepository(db)
+    brief = next((t for t in repo.list_theses() if t["ticker"] == ticker), None)
+    thesis = repo.get_thesis(brief["id"]) if brief else None
+    data = asset_repo.get_asset_data(ticker)
+    before = exit_cfg(data, thesis)
+    # rationale None: se deja el que había; "": se borra
+    rationale = (before.get("rationale") or "") if rationale is None else rationale.strip()
+    same_cfg = all((before.get(k) or None) == clean[k] for k in EXIT_FIELDS)
+    if same_cfg and (before.get("rationale") or "") == rationale and data.get(CFG_KEY) is not None:
+        return data[CFG_KEY]   # nada ha cambiado: ni YAML, ni reimportación, ni timeline
+    cfg = {**clean, "rationale": rationale or None, "updated": date.today().isoformat()}
+    if thesis:
+        spec_path = (thesis.get("extra") or {}).get("spec_path")
+        if spec_path and os.path.exists(spec_path):
+            from app.application.services.thesis_service import load_thesis_yaml
+            with open(spec_path, encoding="utf-8") as f:
+                text = f.read()
+            new = set_yaml_exit(text, clean, rationale)   # primero: si falla, no se guarda nada
+            with open(spec_path, "w", encoding="utf-8") as f:
+                f.write(new)
+            repo.import_spec(load_thesis_yaml(spec_path))
+        if not same_cfg:   # solo cambiar el porqué no es un ajuste del plan
+            was = " · ".join(f"{before[k]:g}x" if before.get(k) else "auto" for k in EXIT_FIELDS)
+            now = " · ".join(f"{clean[k]:g}x" if clean[k] else "auto" for k in EXIT_FIELDS)
+            body = f"Justo · recortar ⅓ · salir: {was} → {now}" + (f"\nMotivo: {reason}" if reason else "")
+            repo.add_event(thesis["id"], date.today().isoformat(), "thesis",
+                           f"Plan de salida ajustado{' · ' + period if period else ''}", body, "neutral")
+    asset_repo.save_asset_data(ticker, CFG_KEY, cfg)
+    return cfg
+
+
+def sync_from_thesis(asset_repo, ticker: str, thesis: Optional[Dict[str, Any]]) -> bool:
+    """Tras importar una tesis (YAML editado a mano, reimportación): su bloque `exit:` manda y se copia a la empresa.
+    Un YAML sin múltiplos no borra lo fijado en la ficha (se escribirá en él al guardar); un valor que no es número
+    se ignora (no debe romper la importación)."""
+    block = ((thesis or {}).get("extra") or {}).get("exit") or {}
+    vals = {}
+    for k in EXIT_FIELDS:
+        try:
+            if block.get(k) and float(block[k]) > 0:
+                vals[k] = float(block[k])
+        except (TypeError, ValueError):
+            continue
+    if not vals:
+        return False
+    rationale = block.get("rationale") if isinstance(block.get("rationale"), str) else None
+    cfg = {**{k: vals.get(k) for k in EXIT_FIELDS}, "rationale": rationale, "updated": date.today().isoformat()}
+    old = asset_repo.get_asset_data(ticker).get(CFG_KEY)
+    if old and all(old.get(k) == cfg[k] for k in (*EXIT_FIELDS, "rationale")):
+        return False
+    asset_repo.save_asset_data(ticker, CFG_KEY, cfg)
+    return True
 
 
 def fresh_summary(asset_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:

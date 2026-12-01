@@ -9,6 +9,20 @@
 {{ notice_scripts() }}
 <div class="container-fluid py-4">
     {# sin paginación: la tabla hace scroll por dentro y la página cabe en la pantalla #}
-    {{ watchlist_panel(wl_target, 100000) }}
+    <div id="viewWl">{{ watchlist_panel(wl_target, 100000) }}</div>
+    <div id="viewPlano" class="d-none">{% include "_watchlist_plano.html" %}</div>
 </div>
+<script>
+// Watchlist | Plano: pestañas en la dirección (#plano; la tabla usa #objetivo / #universo)
+function wlView(v, push = true) {
+    document.getElementById('viewWl').classList.toggle('d-none', v === 'plano');
+    document.getElementById('viewPlano').classList.toggle('d-none', v !== 'plano');
+    document.querySelectorAll('.wl-view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    if (push) history.replaceState(null, '', location.pathname + location.search + (v === 'plano' ? '#plano' : (typeof wlTab !== 'undefined' && wlTab ? '#' + wlTab : '')));
+    if (v === 'plano') window.pmOpen();
+}
+document.addEventListener('click', e => { const b = e.target.closest('.wl-view-btn'); if (b) wlView(b.dataset.view); });
+window.addEventListener('hashchange', () => wlView(location.hash === '#plano' ? 'plano' : 'wl', false));
+wlView(location.hash === '#plano' ? 'plano' : 'wl', false);
+</script>
 {% endblock %}

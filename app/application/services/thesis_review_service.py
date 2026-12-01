@@ -38,6 +38,7 @@ PROMISE_RESULTS = {"cumplida": 1.0, "parcial": 0.5, "incumplida": 0.0}
 CHECK_RESULTS = ("cumplido", "no cumplido", "sin datos")   # cómo quedan las comprobaciones que dejó la revisión anterior
 DOC_CHARS_FOR_EXTRACTION = 120_000
 EARNINGS_TTL = 12 * 3600
+DUE_TTL = 3600   # con la fecha prevista ya pasada y sin publicar en la caché
 
 
 # --- Paso 0: datos gratuitos ---
@@ -45,8 +46,13 @@ EARNINGS_TTL = 12 * 3600
 def _earnings_info(ticker: str) -> Dict[str, Any]:
     """Última presentación publicada (fecha + BPA real vs consenso), fechas de las publicadas antes («reported», de la más
     reciente a la más antigua) y próxima fecha prevista. Caché en disco de 12 h."""
-    from app.application.services.market_cache import cached
-    return cached("earnings_v4", ticker, lambda: _download_earnings_info(ticker), EARNINGS_TTL / 3600)
+    from app.application.services.market_cache import cached, peek
+    old = peek("earnings_v4", ticker) or {}
+    legacy = bool((old.get("last") or {}).get("date")) and "time" not in old["last"]   # caché de antes de guardar la hora (03/11/2026): se renueva una vez
+    # la fecha prevista ya llegó y aún no consta publicada: cada hora (NVDA publicó a las 22:00 y la caché de las 21:23 la ocultaba 12 h)
+    due = bool(old.get("next")) and old["next"] <= date.today().isoformat()
+    ttl = DUE_TTL if due else EARNINGS_TTL
+    return cached("earnings_v4", ticker, lambda: _download_earnings_info(ticker), ttl / 3600, force=legacy)
 
 
 TIME_MAX_DAYS = 45   # más allá, la hora de Yahoo suele ser un valor por defecto: mejor no enseñarla
@@ -94,7 +100,8 @@ def _download_earnings_info(ticker: str) -> Dict[str, Any]:
             est, surprise = row.get("EPS Estimate"), row.get("Surprise(%)")
             info["last"] = {"date": ts.date().isoformat(), "eps_reported": float(reported),
                             "eps_estimate": None if est is None or math.isnan(est) else float(est),
-                            "surprise_pct": None if surprise is None or math.isnan(surprise) else float(surprise)}
+                            "surprise_pct": None if surprise is None or math.isnan(surprise) else float(surprise),
+                            "time": release_time(ts, ticker)}   # cuándo publicó (pre|time|after): el icono de la Actividad del día
     except Exception as e:
         logger.warning("Sin calendario de resultados para %s: %s", ticker, e)
     return info
@@ -122,7 +129,7 @@ def fetch_reported_dates(ticker: str) -> List[str]:
 
 
 def in_results_week(ticker: str, today: Optional[date] = None) -> bool:
-    """Del día antes al 4.º día después de publicar resultados: la revisión de resultados ya cubre las noticias."""
+    """Del día antes al 4.º día después de publicar resultados (el radar de noticias corre igualmente: la revisión no las busca)."""
     today = today or date.today()
     info = _earnings_info(ticker)
     dates = [d for d in ((info.get("last") or {}).get("date"), info.get("next")) if d]

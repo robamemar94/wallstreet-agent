@@ -45,6 +45,7 @@
         const VAL = {{ {'ttm': bval_ttm, 'ttm_end': bval_ttm_end, 'estimates': bval_estimates, 'target': bval_target, 'metrics': bval_metrics, 'years': bval_years, 'anchor': bv.get('anchor'), 'year0_source': bv.get('year0_source') or 'analysts', 'zone': ZONE, 'reality': bval_reality}|tojson }};
         const YEAR0 = new Date().getFullYear();   // año en curso; el año t es YEAR0 + t
         const BASIS_GAP_PCT = 10;   // como base_valuation_service.BASIS_GAP_PCT
+        const UNIT_RATIO = 4;   // como base_valuation_service.UNIT_RATIO: estimación en otra escala que el BPA real
         const COVERED_DAYS = 46;    // como base_valuation_service.COVERED_DAYS
         const DAY = 864e5, dateOf = iso => new Date(iso + 'T00:00:00Z'), dec31 = y => Date.UTC(y, 11, 31);
         const fmtDate = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
@@ -80,7 +81,7 @@
         // Año en curso sin corrección manual: de los analistas, la media o el TTM llevado al 31/12
         function year0Start(v) {
             const ttm = v.metric0 * Math.pow(1 + v.growth, ttmOffset(v)), est = (calendarEstimates(v)[YEAR0] || {}).value;
-            if (!est || v.year0_source === 'ttm') return {value: ttm, source: 'ttm', ttm, analysts: est};
+            if (!est || v.year0_source === 'ttm' || !(est / ttm >= 1 / UNIT_RATIO && est / ttm <= UNIT_RATIO)) return {value: ttm, source: 'ttm', ttm, analysts: est};
             return {value: v.year0_source === 'mean' ? (est + ttm) / 2 : est, source: v.year0_source, ttm, analysts: est};
         }
         // Años de crecimiento entre el cierre del TTM y el 31/12 del año en curso (sin fecha, 0)
@@ -142,14 +143,25 @@
             const rg = document.getElementById('real-growth'), rm = document.getElementById('real-multiple');
             if (rg) rg.innerHTML = `real: 3a ${pct(h.cagr3)} · <b>5a ${pct(h.cagr5)}</b> · 10a ${pct(h.cagr10)}${ga != null ? ' · analistas ' + pct(ga) : ''} ${dot(tG)}`;
             if (rm) rm.innerHTML = `real: <b>media 5a ${mx(h.mult_avg5)}</b> · mediana 10a ${mx(h.mult_med10)} ${dot(tM)}${tM && tM !== 'good' ? ` <span class="text-muted">(${fmtNum(100 * (v.exit_multiple / refM - 1), 0, true)} %)</span>` : ''}`;
+            // Referencia para tu PER de compra: lo que costó de verdad a 12 meses (sin 2020-21); «bajo normal» = percentil 25, no el mínimo
+            const br = document.getElementById('val-buy-ref');
+            if (br) br.innerHTML = h.fwd_low10 ? `Historia a 12 m: bajo normal <b>${fmtNum(h.fwd_low10, 0)}x</b> · mediana ${fmtNum(h.fwd_med10, 0)}x <button type="button" class="btn btn-link btn-sm p-0" style="font-size: .68rem;" onclick="useBuyPe(${h.fwd_low10})">usar</button>` : 'Sin histórico suficiente para sugerir un PER.';
             const rank = {good: 0, mid: 1, bad: 2}, worst = [tG, tM].filter(Boolean).sort((a, b) => rank[b] - rank[a])[0];
             const res = document.getElementById('res-reality'), note = document.getElementById('res-reality-note');
             if (res) { res.textContent = worst ? {good: 'Conservadores', mid: 'Ajustados', bad: 'Optimistas'}[worst] : '–'; res.className = 'key-fig-val ' + (worst ? REAL_TONE[worst][1] : 'text-muted'); }
             if (note) note.textContent = worst === 'bad' ? 'revisa los marcados en rojo antes de comprar' : worst ? `crecimiento y ${m.multiple} frente a lo real` : 'faltan cuentas o precios para comparar';
         }
+        // Punto de partida en una línea (los campos están en el desplegable «Cambiar»)
+        function renderStartLine(v) {
+            const el = document.getElementById('val-start-line'); if (!el) return;
+            const auto = valAuto(), price = num('proj-current-price');
+            el.innerHTML = `${VAL.metrics[v.metric].label} ${v.metric0 > 0 ? fmtNum(v.metric0, 2) : '–'} <span class="${auto ? '' : 'text-warning'}" title="${auto ? 'Últimos 12 meses, se actualiza solo' : 'Fijado a mano: no se actualiza con los resultados'}">${auto ? '(auto)' : '(fijado)'}</span> · dividendo ${fmtNum(v.dps, 2)} · precio ${price > 0 ? fmtNum(price, 2) : '–'}`;
+        }
         function recalculateValuation() {
             const v = valInputs(), price = num('proj-current-price'), m = VAL.metrics[v.metric];
             renderReality(v);
+            renderStartLine(v);
+            renderLadder();
             const set = (id, text, cls) => { const el = document.getElementById(id); el.textContent = text; if (cls !== undefined) el.className = cls; };
             const body = document.getElementById('val-years-body');
             const startYear = YEAR0, [state, anchor] = anchorState(v);
@@ -161,6 +173,7 @@
                 set('res-margin', v.metric0 > 0 ? '–' : `Necesita un ${m.label} positivo`); set('res-divs', '–');
                 set('res-cagr-note', 'anual comprando hoy, con dividendos');
                 body.innerHTML = ''; document.getElementById('val-multiple-now').textContent = '';
+                const ch = document.getElementById('val-years-chart'); if (ch) ch.innerHTML = '';
                 return;
             }
             if (state === 'expired')
@@ -183,6 +196,7 @@
             set('res-zone', z ? z[0] : '–', 'key-fig-val text-uppercase ' + (z ? z[1] : ''));
             document.getElementById('val-multiple-now').textContent = `${m.multiple} actual: ${fmtNum((price / v.metric0), 1)}x`;
             const auto0 = valAuto(), start = year0Start(v);
+            const pts = [];
             let rows = auto0
                 ? `<tr class="text-muted"><td class="text-start ps-3">TTM <span style="font-size: .65rem;">${v.ttm_end ? `(hasta ${fmtDate(v.ttm_end)})` : ''}</span></td><td>${fmtNum(v.metric0, 2)}</td><td>${fmtNum(v.dps, 2)}</td><td>–</td></tr>`
                 : `<tr class="text-muted"><td class="text-start ps-3">${startYear} <span style="font-size: .65rem;">(partida)</span></td><td>${fmtNum(v.metric0, 2)}</td><td>${fmtNum(v.dps, 2)}</td><td>–</td></tr>`;
@@ -199,10 +213,12 @@
                             ` <button class="btn btn-link btn-sm p-0 text-danger" title="Quitar la corrección" onclick="setAnchor(null)"><i class="bi bi-x-lg"></i></button>`;
                 else
                     cell += ` <button class="btn btn-link btn-sm p-0 text-muted" title="Corregir el ${m.label} de ${year}" onclick="editAnchor(this, ${year}, ${mt.toFixed(4)})"><i class="bi bi-pencil"></i></button>`;
+                pts.push({year, mt, auto, isAnchor, price: mt * v.exit_multiple, div: v.dps * Math.pow(1 + v.div_growth, t), est: t === 0});
                 const yearLabel = t === 0 ? `${year}e <span class="fw-normal text-muted" style="font-size: .65rem;">(${srcLabel[start.source]})</span>` : year;
                 rows += `<tr class="${isAnchor ? 'table-primary' : ''}"><td class="text-start ps-3 fw-bold">${yearLabel}</td><td>${cell}</td><td class="text-muted">${fmtNum((v.dps * Math.pow(1 + v.div_growth, t)), 2)}</td><td>${fmtNum((mt * v.exit_multiple), 2)}</td></tr>`;
             }
             body.innerHTML = rows;
+            renderYearsChart(pts, price, m);
             renderEstimates(v);
         }
 
@@ -215,24 +231,266 @@
             const s0 = year0Start(v), fmt = x => x === undefined || x === null ? '–' : fmtNum(x, 2);
             const opt = (key, label, value) => `<button type="button" class="btn btn-sm py-0 px-2 ${s0.source === key ? 'btn-primary' : 'btn-outline-secondary'}"
                 onclick="setYear0Source('${key}')" ${key !== 'ttm' && !s0.analysts ? 'disabled' : ''}>${label} <span class="font-monospace-data">${fmt(value)}</span></button>`;
-            let html = `<div class="d-flex flex-wrap align-items-center gap-2"><span class="text-muted"><i class="bi bi-people me-1"></i>${YEAR0}e con:</span>
+            const e0 = items.find(e => e.year === YEAR0);
+            const e0info = e0 ? `${e0.analysts} analistas${e0.fy_end.endsWith('-12-31') ? '' : ` · año fiscal hasta ${fmtDate(e0.fy_end)}, llevado al 31/12 con tu crecimiento`}` : '';
+            let html = `<div class="d-flex flex-wrap align-items-center gap-2"><span class="text-muted" title="${e0info}"><i class="bi bi-people me-1"></i>${YEAR0}e con:</span>
                 <div class="btn-group btn-group-sm" role="group" aria-label="Origen del año en curso">
                 ${opt('analysts', 'Analistas', s0.analysts)}${opt('mean', 'Media', s0.analysts ? (s0.analysts + s0.ttm) / 2 : null)}${opt('ttm', 'TTM', s0.ttm)}</div>`;
-            const e0 = items.find(e => e.year === YEAR0);
-            if (e0) html += `<span class="text-muted" style="font-size: .68rem;">${e0.analysts} analistas${e0.fy_end.endsWith('-12-31') ? '' : ` · año fiscal hasta ${fmtDate(e0.fy_end)}, llevado al 31/12 con tu crecimiento`}</span>`;
             const later = items.filter(e => e.year > YEAR0);
             if (later.length) html += `<span class="ms-auto">` + later.map(e => `<strong>${e.year}e</strong> <span class="font-monospace-data">${fmtNum(e.value, 2)}</span>
                 <span class="text-muted" style="font-size: .68rem;">(${e.analysts})</span>
                 <button class="btn btn-link btn-sm p-0" style="font-size: .7rem;" onclick="setAnchor({year: ${e.year}, value: ${e.value.toFixed(4)}, metric: 'eps'})" title="Usarlo como corrección del BPA de ${e.year}">usar</button>`).join(' ') + `</span>`;
             html += `</div>`;
             if (est.basis_gap_pct !== null && Math.abs(est.basis_gap_pct) > BASIS_GAP_PCT)
-                html += `<div class="text-warning mt-1" style="font-size: .7rem;"><i class="bi bi-exclamation-triangle me-1"></i>Parecen BPA <strong>ajustado</strong>: su último año cerrado es ${fmtNum(est.year_ago, 2)} frente a ${fmtNum(est.gaap_last_fy, 2)} contable (${est.basis_gap_pct > 0 ? '+' : ''}${fmtNum(est.basis_gap_pct, 0)}%). Con «Analistas» tu PER de salida debería ser también sobre BPA ajustado.</div>`;
+                html += `<div class="text-warning mt-1 text-truncate" style="font-size: .7rem;" title="Su último año cerrado es ${fmtNum(est.year_ago, 2)} frente a ${fmtNum(est.gaap_last_fy, 2)} contable (${est.basis_gap_pct > 0 ? '+' : ''}${fmtNum(est.basis_gap_pct, 0)}%). Con «Analistas» tu PER de salida debería ser también sobre BPA ajustado."><i class="bi bi-exclamation-triangle me-1"></i>Parecen BPA <strong>ajustado</strong> (${est.basis_gap_pct > 0 ? '+' : ''}${fmtNum(est.basis_gap_pct, 0)} % frente al contable)</div>`;
             box.innerHTML = html;
+        }
+        // NIVELES: el histórico de precio con tus valores fijados (ganga, mi compra, justo, cortes, «Mi precio») como líneas
+        let LV_LEVELS = [], LV_HIST = null, LV_BASE = null, lvYears = 3;
+        try { lvYears = +localStorage.getItem('valLevelsYears') || 3; } catch (e) {}
+        const MINE_PRICE = {{ ((mine or {}).get('price'))|tojson }};
+        const LV_STYLE = {'Ganga': ['#22c55e', 'dash'], 'Barato': ['#38bdf8', 'longdash'], 'Justo': ['#94a3b8', 'dash'],
+                          'Recortar ⅓': ['#fb923c', 'dash'], 'Salir': ['#ef4444', 'dash'], 'Mi precio': ['#a78bfa', 'dashdot']};
+        async function loadLevelsHistory() {
+            if (LV_HIST) return;
+            try { const r = await fetch(`/api/ticker/${encodeURIComponent('{{ ticker }}')}/precio-valoracion`); LV_HIST = (await r.json()).history || []; }
+            catch (e) { LV_HIST = []; }
+            renderLevels();
+        }
+        function renderLevels() {
+            const el = document.getElementById('lv-chart');
+            if (!el || el.offsetParent === null) return;   // pestaña oculta: se pinta al mostrarla
+            if (LV_HIST === null) { loadLevelsHistory(); return; }
+            document.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('active', +b.dataset.lv === lvYears));
+            const price = num('proj-current-price');
+            if (!LV_HIST.length || !(price > 0)) { el.innerHTML = '<div class="text-muted small pt-2">Sin histórico de precios.</div>'; return; }
+            const from = new Date(Date.now() - lvYears * 365.25 * 864e5).toISOString().slice(0, 10);
+            const pts = LV_HIST.filter(p => p[0] >= from);
+            const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+            const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            const text = dark ? '#adb5bd' : '#495057', grid = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+            const levels = [...LV_LEVELS, ...(MINE_PRICE ? [{nm: 'Mi precio', price: MINE_PRICE}] : [])].filter(l => l.price > 0);
+            // un nivel solo se dibuja si cae dentro del rango que ya recorre el precio (o muy cerca): uno lejano no aporta y lo aplasta
+            const lo0 = Math.min(...ys, price), hi0 = Math.max(...ys, price), allow = 0.12 * (hi0 - lo0);
+            const near = l => l.price >= lo0 - allow && l.price <= hi0 + allow;
+            let lo = lo0, hi = hi0;
+            levels.filter(near).forEach(l => { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); });
+            const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+            const shapes = [], annotations = [];
+            levels.forEach(l => {
+                if (!near(l)) return;   // un nivel muy lejano no se enseña: el gráfico tiene que encajar
+                const [c, dash] = LV_STYLE[l.nm] || ['#94a3b8', 'dash'];
+                shapes.push({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: l.price, y1: l.price, line: {color: c, width: 1.3, dash}});
+                const mult = LV_BASE ? ` · ${fmtNum(l.price / LV_BASE, 1)}×` : '';
+                annotations.push({xref: 'paper', x: 1.01, y: l.price, xanchor: 'left', yanchor: 'middle', showarrow: false, align: 'left',
+                                  text: `${l.nm} <b>${fmtPx(l.price)}</b>${mult}${l.tag ? ' · ' + l.tag : ''}`, font: {size: 10, color: c}, hoverlabel: annoHover(c),
+                                  hovertext: [l.why ? hoverWrap(l.why) : '', l.yld != null ? `Comprando a ${fmtNum(l.price, 2)} rinde ~${fmtNum(l.yld, 1)} % al año con tu valoración` : '']
+                                             .filter(Boolean).join('<br><br>')});
+            });
+            annotations.push(...offLevels(levels.filter(l => !near(l)), price, LV_STYLE, {x: 0.005, xanchor: 'left'}));
+            const trace = {x: xs, y: ys, type: 'scatter', mode: 'lines', line: {color: dark ? '#e5e7eb' : '#374151', width: 1.6}, hovertemplate: '%{x|%d/%m/%Y} · %{y:,.2f}<extra></extra>'};
+            const now = {x: [xs[xs.length - 1]], y: [price], type: 'scatter', mode: 'markers', marker: {size: 8, color: '#facc15', line: {width: 1, color: dark ? '#000' : '#fff'}},
+                         hovertemplate: 'hoy %{y:,.2f}<extra></extra>'};
+                        const close = levels.filter(near).find(l => Math.abs(l.price / price - 1) < 0.03);   // si hay un nivel pegado, «hoy» se aparta
+            annotations.push({xref: 'paper', x: 1.01, y: price, xanchor: 'left', yanchor: 'middle', yshift: close ? (close.price > price ? -7 : 7) : 0, showarrow: false,
+                              text: `hoy <b>${fmtNum(price, 2)}</b>`, font: {size: 10, color: '#facc15'}});
+            Plotly.react(el, [trace, now], {margin: {l: 38, r: 150, t: 6, b: 24}, showlegend: false, dragmode: false, hovermode: 'x unified',
+                paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', shapes, annotations,
+                xaxis: {gridcolor: grid, tickfont: {color: text, size: 9}, nticks: 5}, yaxis: {gridcolor: grid, tickfont: {color: text, size: 9}, range: [lo, hi]}},
+                {responsive: true, displayModeBar: false, locale: 'es'});
+        }
+        document.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => {
+            lvYears = +b.dataset.lv;
+            try { localStorage.setItem('valLevelsYears', String(lvYears)); } catch (e) {}
+            renderLevels();
+        }));
+        document.getElementById('nav-projection-tab')?.addEventListener('shown.bs.tab', () => setTimeout(renderLevels, 30));
+
+        // AÑO A AÑO: barras con el precio a tu múltiplo de cada año frente al de hoy; pulsar un año lo corrige; la tabla, a un clic
+        let valSel = null, valView = 'chart', YEAR_PTS = [];
+        try { valView = localStorage.getItem('valYearsView') === 'table' ? 'table' : 'chart'; } catch (e) {}
+        function setYearsView(view) {
+            valView = view === 'table' ? 'table' : 'chart';
+            try { localStorage.setItem('valYearsView', valView); } catch (e) {}
+            document.getElementById('val-years-chart').classList.toggle('d-none', valView !== 'chart');
+            document.getElementById('val-years-table').classList.toggle('d-none', valView !== 'table');
+            document.getElementById('yv-chart').classList.toggle('active', valView === 'chart');
+            document.getElementById('yv-table').classList.toggle('active', valView === 'table');
+        }
+        function renderYearsChart(pts, price, m) {
+            YEAR_PTS = pts;
+            const box = document.getElementById('val-years-chart'); if (!box) return;
+            const top = Math.max(price, ...pts.map(p => p.price)) * 1.14, pc = x => (100 * Math.max(0, x) / top).toFixed(2);
+            const cols = pts.map(p => {
+                const gap = 100 * (p.price / price - 1);
+                const tip = `${p.year}${p.est ? 'e' : ''} · ${m.label} ${fmtNum(p.mt, 2)}${p.isAnchor ? ' (corregido)' : ''} · dividendo ${fmtNum(p.div, 2)} · precio ${fmtNum(p.price, 2)} (${gap >= 0 ? '+' : ''}${fmtNum(gap, 0)} % frente a hoy)`;
+                return `<div class="vc-col${valSel === p.year ? ' sel' : ''}" title="${tip}" onclick="selectYear(${p.year})">
+                    <div class="vc-area"><div class="vc-bar ${p.price >= price ? 'up' : 'down'}${p.isAnchor ? ' anchor' : ''}" style="height:${pc(p.price)}%"></div>
+                    <div class="vc-val" style="bottom:${pc(p.price)}%">${p.isAnchor ? '<i class="bi bi-pencil-fill"></i> ' : ''}${fmtPx(p.price)}</div></div>
+                    <div class="vc-year">${p.year}${p.est ? 'e' : ''}</div></div>`;
+            }).join('');
+            box.innerHTML = `<div class="vc-lines"><div class="vc-today" style="bottom:${pc(price)}%"><span>hoy ${fmtPx(price)}</span></div></div><div class="vc-cols">${cols}</div>`;
+            if (document.activeElement?.id !== 'val-year-in') renderYearEdit();
+        }
+        function selectYear(year) { valSel = valSel === year ? null : year; renderYearsChart(YEAR_PTS, num('proj-current-price'), VAL.metrics[valMetric()]); }
+        function editAnchor(btn, year) { valSel = year; renderYearsChart(YEAR_PTS, num('proj-current-price'), VAL.metrics[valMetric()]); }
+        function renderYearEdit() {
+            const box = document.getElementById('val-year-edit'); if (!box) return;
+            const m = VAL.metrics[valMetric()], p = YEAR_PTS.find(x => x.year === valSel);
+            if (!p) { box.innerHTML = `<span class="text-muted">Pulsa un año para corregir su ${m.label}</span>`; return; }
+            box.innerHTML = `<strong>${p.year}${p.est ? 'e' : ''}</strong><span class="text-muted">${m.label}</span>
+                <input type="number" step="0.01" class="form-control form-control-sm font-monospace-data py-0" id="val-year-in" value="${p.mt.toFixed(2)}" onkeydown="if (event.key === 'Enter') applyYearEdit()">
+                <button type="button" class="btn btn-sm btn-primary py-0" onclick="applyYearEdit()">Aplicar</button>
+                ${p.isAnchor ? `<span class="text-muted">auto ${fmtNum(p.auto, 2)}</span><button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="setAnchor(null)">Quitar corrección</button>` : ''}
+                <button type="button" class="btn btn-link btn-sm text-muted p-0 ms-auto" onclick="selectYear(${p.year})" title="Cerrar"><i class="bi bi-x-lg"></i></button>`;
+        }
+        function applyYearEdit() {
+            const x = parseFloat(document.getElementById('val-year-in').value);
+            if (x > 0 && valSel) setAnchor({year: valSel, value: x, metric: valMetric()});
+        }
+        // Corrección manual de un año (o quitarla con null): lo que sigue crece desde ella
+        function setAnchor(a) {
+            valAnchor = a ? {year: +a.year, value: +a.value, metric: a.metric || valMetric()} : null;
+            if (!a) valSel = null;
+            onValChange();
         }
         function setYear0Source(src) { valYear0Source = src; onValChange(); }
         function useFairPE(pe) {
             document.getElementById('slider-multiple').value = pe; document.getElementById('input-multiple').value = Number(pe).toFixed(1);
             onValChange();
+        }
+
+
+        // PLAN DE SALIDA (justo y cortes): se guarda en la empresa y, si tiene tesis, también en su YAML (misma fuente).
+        // Vacío = automático: justo = el que da un 10 % al año con esta valoración; cortes = 1,5× y 2,0× el justo.
+        const EXIT_RATE = 10;   // como exit_plan_service.REQUIRED_RETURN_PCT
+        let EXIT = null, exitDirty = false;
+        const exitEl = id => document.getElementById(id);
+        const exitVal = id => { const x = parseFloat(exitEl(id).value); return x > 0 ? x : null; };
+        function initExit() {
+            // la escalera se mueve al teclear; se guarda al confirmar (Enter o salir del campo), no a cada pausa
+            exitEl('ladder-track') && ['exit-fair', 'exit-trim1', 'exit-trim2', 'exit-why', 'exit-base-ttm'].forEach(id => {
+                exitEl(id).addEventListener('input', () => { exitDirty = true; renderLadder(); });
+                exitEl(id).addEventListener('change', () => { exitDirty = false; saveExit(); });
+            });
+            loadExit();
+            exitEl('lv-why')?.addEventListener('show.bs.dropdown', fillWhy);
+            exitEl('exit-why')?.addEventListener('input', fitWhy);
+            exitEl('exit-why')?.closest('.dropdown')?.addEventListener('shown.bs.dropdown', fitWhy);
+        }
+        // «Porqué» de Niveles: los dos porqués enteros, una frase por línea (solo lectura; se editan en Razones y Editar plan)
+        function fillWhy() {
+            const lines = t => (t || '').trim().replace(/\. (?=[A-ZÁÉÍÓÚÑ¿«(])/g, '.\n') || 'Sin porqué.';
+            exitEl('lv-why-val').textContent = lines(document.getElementById('proj-rationale')?.value);
+            exitEl('lv-why-plan').textContent = lines(exitEl('exit-why').value);
+        }
+        async function loadExit() {
+            try {
+                const r = await fetch(`/api/ticker/${encodeURIComponent('{{ ticker }}')}/salida`);
+                if (r.ok) { EXIT = await r.json(); fillExit(); }
+            } catch (e) { console.error(e); }
+            renderLadder();
+        }
+        function fillExit() {
+            if (!EXIT || exitDirty || document.activeElement?.classList.contains('exit-in')) return;
+            const c = EXIT.cfg || {};
+            exitEl('exit-fair').value = c.fair_multiple || ''; exitEl('exit-trim1').value = c.trim1_multiple || '';
+            exitEl('exit-trim2').value = c.trim2_multiple || ''; exitEl('exit-why').value = c.rationale || '';
+            exitEl('exit-base-ttm').checked = EXIT.base === 'ttm';
+            fitWhy();
+        }
+        // el cuadro del porqué crece con su texto (sin scroll): también al abrir «Editar plan», cuando ya tiene ancho
+        function fitWhy() { const w = exitEl('exit-why'); if (w) { w.style.height = 'auto'; w.style.height = w.scrollHeight + 2 + 'px'; } }
+        async function saveExit() {
+            const err = exitEl('exit-err'); err.classList.add('d-none');
+            try {
+                const r = await fetch(`/api/ticker/${encodeURIComponent('{{ ticker }}')}/salida`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({fair_multiple: exitVal('exit-fair'), trim1_multiple: exitVal('exit-trim1'), trim2_multiple: exitVal('exit-trim2'),
+                                          rationale: exitEl('exit-why').value.trim() || null, base: exitEl('exit-base-ttm').checked ? 'ttm' : 'fwd'})});
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.detail || r.statusText);
+                EXIT = d; renderLadder();
+            } catch (e) { err.textContent = e.message; err.classList.remove('d-none'); }
+        }
+        async function declineExitTicker() {
+            const reason = prompt('¿Por qué no lo haces? (se guarda en el Diario y este escalón deja de avisar)');
+            if (!reason || !reason.trim()) return;
+            try {
+                const r = await fetch(`/api/ticker/${encodeURIComponent('{{ ticker }}')}/salida/no-lo-hago`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({reason})});
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.detail || r.statusText);
+                loadExit();
+            } catch (e) { alert(e.message); }
+        }
+        // Cuatro estaciones a igual distancia (compra · justo · recortar · salir); «hoy» se coloca entre las que le tocan.
+        function renderLadder() {
+            const box = exitEl('ladder-track'); if (!box) return;
+            const v = valInputs(), price = num('proj-current-price'), p = EXIT && EXIT.plan, status = exitEl('ladder-status');
+            if (!(v.metric0 > 0) || !(price > 0) || !(v.exit_multiple > 0)) {
+                box.innerHTML = '<div class="text-muted small pt-2">Completa los supuestos para ver la escalera.</div>'; status.textContent = ''; return;
+            }
+            const base = (p && p.metric0) || v.metric0, metricN = metricAt(v, v.years), unit = (p && p.multiple_label) || VAL.metrics[v.metric].multiple;
+            const buy = presentValue(v, metricN, VAL.target), autoFair = presentValue(v, metricN, EXIT_RATE);
+            const d = (EXIT && EXIT.defaults) || {trim1: 1.5, trim2: 2.0};
+            const fMul = exitVal('exit-fair'), t1Mul = exitVal('exit-trim1'), t2Mul = exitVal('exit-trim2');
+            const fair = fMul ? fMul * base : autoFair;
+            const t1 = t1Mul ? t1Mul * base : d.trim1 * fair, t2 = t2Mul ? t2Mul * base : d.trim2 * fair;
+            exitEl('exit-fair').placeholder = 'auto ' + fmtNum(autoFair / base, 0);
+            exitEl('exit-trim1').placeholder = 'auto ' + fmtNum(d.trim1 * fair / base, 0);
+            exitEl('exit-trim2').placeholder = 'auto ' + fmtNum(d.trim2 * fair / base, 0);
+            exitEl('exit-unit').textContent = unit;
+            const steps = (p && p.steps) || [];
+            // el porqué: el del plan para justo y cortes; el de la valoración para tu PER de compra
+            const whyPlan = exitEl('exit-why').value.trim(), whyVal = (document.getElementById('proj-rationale')?.value || '').trim();
+            const st = [
+                {nm: 'Ganga', price: buy, title: `Al ${fmtNum(VAL.target, 0)} % anual (zona de ganga)`},
+                {nm: 'Justo', price: fair, title: 'Tu múltiplo justo', why: whyPlan},
+                {nm: 'Recortar ⅓', price: t1, title: fmtNum(t1 / fair, 1) + '× el justo', step: steps[0], why: whyPlan},
+                {nm: 'Salir', price: t2, title: fmtNum(t2 / fair, 1) + '× el justo', step: steps[1], why: whyPlan}];
+            // Tu PER de compra (opcional): una estación más, colocada según su precio entre las demás
+            const bm = parseFloat(exitEl('val-buy-pe').value);
+            if (bm > 0 && st.every((s, i) => i === 0 || s.price > st[i - 1].price)) {
+                const mine = {nm: 'Barato', price: bm * base, title: 'Tu PER de compra', mine: true, why: whyVal};
+                st.splice(st.filter(s => s.price < mine.price).length, 0, mine);
+            }
+            const nSt = st.length, X = nSt === 5 ? [6, 28, 50, 72, 94] : [8, 36, 64, 92];   // % de cada estación
+            const ps = st.map(s => s.price), sorted = ps.every((x, i) => i === 0 || x > ps[i - 1]);
+            let at;   // posición de «hoy»
+            if (sorted) {
+                if (price <= ps[0]) at = Math.max(1, X[0] - 7 * Math.min(1, (ps[0] - price) / ps[0] * 3));
+                else if (price >= ps[nSt - 1]) at = Math.min(99, X[nSt - 1] + 7 * Math.min(1, (price - ps[nSt - 1]) / ps[nSt - 1]));
+                else { const k = ps.findIndex((x, i) => i < nSt - 1 && price < ps[i + 1]); at = X[k] + (X[k + 1] - X[k]) * (price - ps[k]) / (ps[k + 1] - ps[k]); }
+            } else { const n = ps.filter(x => price >= x).length; at = n === 0 ? 3 : n === nSt ? 97 : (X[n - 1] + X[n]) / 2; }
+            const ratio = price / fair, tone = price >= t1 ? 'text-danger' : price > fair ? 'text-warning' : 'text-success';
+            LV_BASE = base;
+            LV_LEVELS = st.map(s => ({nm: s.nm, price: s.price, mine: !!s.mine, yld: irr(v, metricN, s.price), why: s.why || '',
+                tag: s.step ? (s.step.done ? 'hecho' : s.step.confirmed ? 'toca' : s.step.above ? `faltan ${s.step.days_left} d` : '') : ''}));
+            renderLevels();
+            const stHtml = st.map((s, i) => {
+                const tag = s.step ? (s.step.done ? '<span class="tg text-success">hecho</span>'
+                    : s.step.confirmed ? '<span class="tg text-danger fw-bold">toca</span>'
+                    : s.step.above ? `<span class="tg text-warning">faltan ${s.step.days_left} d</span>` : '') : '';
+                return `<div class="ladder-st ${s.step && s.step.done ? 'done' : ''}${s.mine ? ' mine' : ''}" style="left:${X[i]}%"><div class="nm">${s.nm}</div><div class="dot"></div>
+                    <div class="pr">${fmtPx(s.price)}</div><div class="mu" title="${(s.title || '') + (s.why ? '\n\n' + s.why.replace(/"/g, '&quot;') : '')}">${fmtNum(s.price / base, 1)}×</div>${tag}</div>`;
+            }).join('');
+            box.innerHTML = `<div class="ladder-line"></div>${stHtml}<div class="ladder-now ${tone}" style="left:${at}%"><div class="dot"></div>
+                <div class="lb" title="${fmtNum(ratio, 2)}× su ${unit} justo">hoy ${fmtNum(price, 2)}</div></div>`;
+            status.className = 'small fw-semibold ' + (p && ['sell_all', 'deadline', 'trim1', 'trim2'].includes(p.status) ? 'text-danger' : p && ['paused', 'confirming', 'expensive'].includes(p.status) ? 'text-warning' : 'text-body');
+            status.textContent = p ? p.text : 'Guarda la valoración para activar el plan de salida';
+            exitEl('ladder-decline').classList.toggle('d-none', !(EXIT && EXIT.held && p && ['sell_all', 'deadline', 'trim1', 'trim2'].includes(p.status)));
+            const th = exitEl('ladder-thesis');
+            if (EXIT && EXIT.thesis_id) { th.href = `/tesis/${EXIT.thesis_id}#salida`; th.classList.remove('d-none'); }
+            const refs = p && p.refs, parts = [];
+            if (refs && refs.business) parts.push(`<span title="Con su ROIC medio y un crecimiento a largo prudente">negocio ${fmtNum(refs.business, 0)}×</span>`);
+            if (refs && refs.history) parts.push(`<span title="Mediana de 10 años sin 2020-21${refs.bubble ? '; muy por encima del negocio' : ''}">historia ${fmtNum(refs.history, 0)}×</span>`);
+            const lo = ((VAL.reality || {})[v.metric] || {}).fwd_low10, bw = exitEl('val-buy-warn');
+            if (bw) bw.innerHTML = lo && refs && refs.business && lo > 1.15 * refs.business ? `<span class="text-warning" title="El negocio (ROIC y crecimiento prudente) justifica menos que lo que pagó el mercado">⚠ por encima del negocio (${fmtNum(refs.business, 0)}x)</span>` : '';
+            exitEl('exit-refs-calc').innerHTML = parts.join(' · ') + (refs && refs.high ? ' <span class="text-warning" title="Tu múltiplo de salida supera en más de un 15 % la referencia prudente"><i class="bi bi-exclamation-triangle"></i> salida alta</span>' : '');
+        }
+
+        function useBuyPe(x) {
+            const el = exitEl('val-buy-pe'); el.value = Math.round(x * 2) / 2;
+            el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change'));
         }
 
         function onValChange() { syncMetricLabels(); recalculateValuation(); triggerAutosave(); }
@@ -251,7 +509,7 @@
         async function saveValuation(ticker, isAutosave = false) {
             const v = valInputs();
             const expBox = document.getElementById('eps-explanation-box');
-            const payload = {...v, rationale: document.getElementById('proj-rationale').value,
+            const payload = {...v, rationale: document.getElementById('proj-rationale').value, buy_multiple: parseFloat(document.getElementById('val-buy-pe').value) || null,
                              metric_suggested: parseFloat(document.getElementById('btn-use-suggested').dataset.value) || null,
                              metric_explanation: expBox.classList.contains('d-none') ? '' : document.getElementById('eps-explanation-text').innerText};
             delete payload.metric0; delete payload.estimates; delete payload.ttm_end;
@@ -262,6 +520,7 @@
                 const badge = document.getElementById('proj-status-badge');
                 badge.innerText = isAutosave ? 'Manual (autoguardado)' : 'Manual (guardado)'; badge.className = 'badge bg-success';
                 document.getElementById('val-stale-box')?.remove();   // guardar también cuenta como revisión
+                loadExit();
                 if (!isAutosave && typeof showToast === 'function') showToast("Éxito", "Valoración guardada", "success");
             } catch (e) {
                 console.error(e);
@@ -343,10 +602,15 @@
                     input.addEventListener('input', () => { slider.value = input.value; });
                 });
                 // cualquier cambio (métrica, supuestos, precio, nota) recalcula y autoguarda
-                container.querySelectorAll('#nav-projection .val-form input:not(#input-card-pe), #nav-projection .val-form select, #proj-rationale')
+                container.querySelectorAll('#nav-projection .val-form input:not(#input-card-pe):not(.exit-in), #nav-projection .val-form select, #proj-rationale')
                     .forEach(ctrl => ctrl.addEventListener(ctrl.type === 'radio' || ctrl.type === 'checkbox' || ctrl.tagName === 'SELECT' ? 'change' : 'input', onValChange));
+                const buyPe = document.getElementById('val-buy-pe');
+                buyPe.addEventListener('input', renderLadder);
+                buyPe.addEventListener('change', triggerAutosave);
+                setYearsView(valView);
                 syncMetricLabels();
                 recalculateValuation();
+                initExit();
             }
             // /ticker/X#valoracion (enlace desde la watchlist), #mi-cartera o #finanzas abren directamente esa pestaña
             // (al terminar de cargar, para que no se le adelante ninguna pestaña recordada ni su transición)

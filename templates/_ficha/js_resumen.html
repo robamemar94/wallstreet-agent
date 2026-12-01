@@ -6,27 +6,32 @@ function openStats() {
 }
 // Precio y valoración (columna derecha del Resumen): los números, el gráfico con periodos como Google (1D, 5D, 1M, 6M,
 // YTD, 1A, 5A, MÁX; 1D y 5D, intradía) y, debajo, las cifras clave. Se mueve arrastrando y hace zoom con la rueda.
-// Líneas: el precio de compra de la valoración base (verde), tu precio medio (ámbar) y «Mi precio» (violeta); tus compras
+// Líneas: el precio de compra de la valoración base (verde), tu precio medio (ámbar), «Mi precio» (violeta) y tu PER de compra (azul); tus compras
 // y ventas, marcadas.
 (() => {
     const T = {{ ticker|tojson }};
     // «Mi precio» (el de la cabecera y la Watchlist; para ampliar si la tienes): en el resumen y como línea del gráfico
-    const EXIT_LINES = {{ exit_lines|tojson if exit_lines else '[]' }};   // plan de salida: solo los cercanos al precio
     const MINE = {{ mine|tojson if mine else 'null' }}, MINE_HELD = {{ 'true' if portfolio_is_active and portfolio_item else 'false' }};
     window.editMyPriceHere = () => editMyPrice(T, {{ currency_symbol|tojson }}, MINE && MINE.price, MINE_HELD).then(ok => ok && location.reload());
     let data = null;
     const intraday = {};   // '1d' / '5d' → {x, y}, pedidos una vez
-    const PERIODS = [['1D', '1d'], ['5D', '5d'], ['1M', 'm1'], ['6M', 'm6'], ['YTD', 'ytd'], ['1A', 'y1'], ['5A', 'y5'], ['MÁX', 'max']];
-    const period = {pvChart: 'y1', pvModalChart: 'y1'};
-    const ZONES = {ganga: ['Ganga', 'success'], barata: ['Barata', 'success'], justo: ['Precio justo', 'secondary'], cara: ['Cara', 'warning'], burbuja: ['Burbuja', 'danger']};
+    const PERIODS = [['1D', '1d'], ['5D', '5d'], ['1M', 'm1'], ['6M', 'm6'], ['YTD', 'ytd'], ['1A', 'y1'], ['3A', 'y3'], ['5A', 'y5'], ['MÁX', 'max']];
+    // periodo por defecto 3A (da contexto a los niveles); se recuerda el último elegido, salvo el intradía
+    let saved = null; try { saved = localStorage.getItem('pvPeriod'); } catch (e) {}
+    const start = PERIODS.some(p => p[1] === saved) && !['1d', '5d'].includes(saved) ? saved : 'y3';
+    const period = {pvChart: start};
+    // escala común (exit_plan_service.zone): la misma en Watchlist, Base de datos y Plano
+    const ZONES = {ganga: ['Ganga', 'success'], barato: ['Barato', 'success'], justo: ['Justo', 'secondary'], sobre: ['Sobre Barato', 'secondary'], caro: ['Caro', 'warning'], burbuja: ['Burbuja', 'danger']};
+    const ZONE_TONE = {ganga: 'good', barato: 'good', justo: 'none', sobre: 'none', caro: 'mid', burbuja: 'bad'};
     const summary = d => {
         const v = d.valuation, cur = d.currency;
         let html = '';
         if (v) {
-            const [zl, zc] = ZONES[v.zone] || [v.zone || '', 'secondary'];
-            const gap = 100 * (v.buy_price / d.price - 1);
-            html += `<span title="Precio de compra: al que la valoración base da un ${fmtNum(v.target, 0)} % anual">Compra <b class="num-font text-success">${fmtNum(v.buy_price, 2)} ${cur}</b></span>`
-                + `<span>${gap >= 0 ? '<b class="text-success">en zona de compra</b>' : `falta caer <b class="num-font">${fmtNum(-gap, 1)} %</b>`}</span>`
+            const sc = d.scale, [zl, zc] = sc ? ZONES[sc.zone] : ['', 'secondary'];
+            const gap = sc ? 100 * (sc.barato / d.price - 1) : null;
+            html += `<span title="Ganga: el precio al que la valoración base da un ${fmtNum(v.target, 0)} % anual">Ganga <b class="num-font text-success">${fmtNum(v.buy_price, 2)} ${cur}</b></span>`
+                + (sc ? `<span title="Tu PER de compra">Barato <b class="num-font">${fmtNum(sc.barato, 2)} ${cur}</b> · ${gap >= 0 ? '<b class="text-success">en zona de compra</b>' : `falta caer <b class="num-font">${fmtNum(-gap, 1)} %</b>`}</span>`
+                      : '<span class="text-muted">sin Barato fijado</span>')
                 + `<span title="Rentabilidad anual estimada comprando hoy (valoración base, ${v.years} años, ${v.metric === 'fcf' ? 'FCF' : 'BPA'})">CAGR est. <b class="num-font">${v.cagr != null ? fmtNum(v.cagr, 1) + ' %' : '–'}</b></span>`;
             document.getElementById('pvZone').innerHTML = zl ? `<span class="badge text-bg-${zc}" style="text-transform: none; letter-spacing: 0;">${zl}</span>` : '';
         } else {
@@ -59,15 +64,14 @@ function openStats() {
     };
     const indicators = d => {
         const v = d.valuation;
-        if (v && d.price) {
-            const drop = 100 * (1 - v.buy_price / d.price);   // lo que tendría que caer; ≤ 0: ya en zona
-            // la zona manda (el precio de compra ya lleva margen de seguridad): ganga/barata a favor, justo neutro, cara a
-            // vigilar, burbuja en contra; los mismos colores que la insignia de la tarjeta del gráfico
-            const [zl] = ZONES[v.zone] || [v.zone || ''];
-            const zt = {ganga: 'good', barata: 'good', justo: 'none', cara: 'mid', burbuja: 'bad'}[v.zone] || 'none';
-            sig('sigVal', zt, zl || '–',
+        const sc = d.scale;
+        if (v && d.price && !sc) sig('sigVal', 'none', 'Sin valorar', 'sin Barato fijado en la valoración base');
+        if (v && d.price && sc) {
+            const drop = 100 * (1 - sc.barato / d.price);   // lo que tendría que caer hasta Barato; ≤ 0: ya en zona
+            // la zona manda: ganga/barato a favor, justo neutro, caro a vigilar, burbuja en contra (como la insignia del gráfico)
+            sig('sigVal', ZONE_TONE[sc.zone] || 'none', ZONES[sc.zone][0],
                 (window.BV_REALITY_WARN ? `<span class="text-danger" title="${BV_REALITY_WARN}"><i class="bi bi-exclamation-triangle-fill"></i> supuestos optimistas</span> · ` : '')
-                + (drop <= 0 ? `bajo el precio de compra (${fmtNum(v.buy_price, 2)} ${d.currency})` : `<b>−${fmtNum(drop, 1)} %</b> hasta ${fmtNum(v.buy_price, 2)} ${d.currency}`)
+                + (drop <= 0 ? `bajo su Barato (${fmtNum(sc.barato, 2)} ${d.currency})` : `<b>−${fmtNum(drop, 1)} %</b> hasta Barato (${fmtNum(sc.barato, 2)} ${d.currency})`)
                 + (v.cagr != null ? ` · CAGR ${fmtNum(v.cagr, 1)} %` : ''));
         }
         const closes = (d.history || []).map(p => p[1]).filter(x => x != null);
@@ -89,12 +93,21 @@ function openStats() {
         else if (key === 'm6') d.setMonth(d.getMonth() - 6);
         else if (key === 'ytd') return `${last.slice(0, 4)}-01-01`;
         else if (key === 'y1') d.setFullYear(d.getFullYear() - 1);
+        else if (key === 'y3') d.setFullYear(d.getFullYear() - 3);
         else if (key === 'y5') d.setFullYear(d.getFullYear() - 5);
         else return null;   // max
         return d.toISOString().slice(0, 10);
     };
-    const levels = () => [data.valuation && data.valuation.buy_price, data.avg_cost, MINE && MINE.price].filter(Boolean);
-    const yRange = (y, i, j) => { const r = yRangeFor([y], i, j, 0.08); if (r) levels().forEach(v => { r[0] = Math.min(r[0], v * 0.97); r[1] = Math.max(r[1], v * 1.03); }); return r; };
+    // Niveles: los mismos que en Valoración › Niveles de precio. Solo se dibujan los que caen dentro de lo que se ve (o muy cerca):
+    // uno lejano no aporta y aplastaría el precio.
+    const LOOK = {'Ganga': ['#22c55e', 'dash', false], 'Barato': ['#38bdf8', 'longdash', 0.2], 'Mi precio': ['#a78bfa', 'dashdot', 0.4],
+                  'Ampliar': ['#a78bfa', 'dashdot', 0.4], 'Justo': ['#94a3b8', 'dash', 0.58], 'Recortar ⅓': ['#fb923c', 'dash', 0.76], 'Burbuja': ['#ef4444', 'dash', true],
+                  'Tu precio medio': ['#f59e0b', 'dot', 0.9], 'Salir': ['#ef4444', 'dash', true]};
+    const allLevels = () => [...(data.levels || []), data.avg_cost && {nm: 'Tu precio medio', price: data.avg_cost},
+                             MINE && {nm: MINE_HELD ? 'Ampliar' : 'Mi precio', price: MINE.price}].filter(l => l && l.price > 0);
+    const inBand = (l, r) => l.price >= r[0] - 0.12 * (r[1] - r[0]) && l.price <= r[1] + 0.12 * (r[1] - r[0]);
+    const yRange = (y, i, j) => { const r = yRangeFor([y], i, j, 0.08); if (!r) return r; const base = [r[0], r[1]];
+        allLevels().filter(l => inBand(l, base)).forEach(l => { r[0] = Math.min(r[0], l.price * 0.99); r[1] = Math.max(r[1], l.price * 1.01); }); return r; };
     const showChange = (id, y, i, j) => {
         const el = document.getElementById(id + 'Change');
         if (!el || i == null || j == null || !y[i]) return;
@@ -130,22 +143,19 @@ function openStats() {
         }
         // líneas sobre el gráfico (sin sombrear el fondo): precio de compra de la valoración y tu precio medio
         const shapes = [], annotations = [], small = el.id === 'pvChart';
-        const line = (v, c, dash, label, right) => {   // right: true a la derecha, 'mid' en el centro
-            shapes.push({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: v, y1: v, line: {color: c, width: 1.4, dash}});
-            annotations.push({xref: 'paper', x: right === 'mid' ? 0.5 : right ? 0.995 : 0.005, y: v, xanchor: right === 'mid' ? 'center' : right ? 'right' : 'left', yanchor: 'bottom', showarrow: false,
-                              text: `${label} ${fmtNum(v, 2)}`, font: {size: small ? 9 : 11, color: c}});
+        const line = (v, c, dash, label, right, why) => {   // right: true a la derecha, 'mid' en el centro, un número = posición (0-1)
+            const key = label === 'Justo';   // el punto de giro del plan (por debajo se amplía): destacado; el resto, discretas
+            if (key) c = dark ? '#e2e8f0' : '#475569';
+            shapes.push({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: v, y1: v, line: {color: c, width: key ? 1.6 : 1.1, dash}, opacity: key ? 1 : 0.75});
+            const mid = right === 'mid' || typeof right === 'number';
+            annotations.push({xref: 'paper', x: typeof right === 'number' ? right : right === 'mid' ? 0.5 : right ? 0.995 : 0.005, y: v, xanchor: mid ? 'center' : right ? 'right' : 'left',
+                              yanchor: yr && v > yr[1] - 0.08 * (yr[1] - yr[0]) ? 'top' : 'bottom', showarrow: false,   // pegada al techo: debajo, para que no se corte
+                              text: key ? `<b>${label} ${fmtNum(v, 2)}</b>` : `${label} ${fmtNum(v, 2)}`, font: {size: small ? 9 : 11, color: c}, opacity: key ? 1 : 0.85, hovertext: why ? hoverWrap(why) : undefined});
         };
-        if (d.valuation) line(d.valuation.buy_price, '#22c55e', 'dash', 'Precio de compra', false);
-        if (d.avg_cost) line(d.avg_cost, '#f59e0b', 'dot', 'Tu precio medio', true);
-        if (MINE) line(MINE.price, '#a78bfa', 'dashdot', MINE_HELD ? 'Ampliar' : 'Mi precio', 'mid');
         const yr = yRange(y, i, j);
-        if (!intra && EXIT_LINES.length && yr) {   // plan de salida: dentro del gráfico, línea; por encima, una etiqueta arriba
-            EXIT_LINES.filter(e => e.price >= yr[0] && e.price <= yr[1]).forEach(e => line(e.price, '#94a3b8', 'dash', e.label, 'mid'));
-            const above = EXIT_LINES.filter(e => e.price > yr[1]);
-            if (above.length) annotations.push({xref: 'paper', yref: 'paper', x: 0.995, y: 1, xanchor: 'right', yanchor: 'top', showarrow: false,
-                text: '↑ ' + above.map(e => `${e.label} ${fmtNum(e.price, 0)} (${e.price >= y[j] ? '+' : ''}${fmtNum(100 * (e.price / y[j] - 1), 0)} %)`).join(' · '),
-                font: {size: small ? 9 : 10, color: '#94a3b8'}});
-        }
+        if (yr) allLevels().filter(l => l.price >= yr[0] && l.price <= yr[1]).forEach(l => { const [c, dash, pos] = LOOK[l.nm] || ['#94a3b8', 'dash', 'mid']; line(l.price, c, dash, l.nm, pos, l.why); });
+        if (yr && !intra) annotations.push(...offLevels(allLevels().filter(l => ['Ganga', 'Barato', 'Justo', 'Recortar ⅓', 'Salir', 'Burbuja'].includes(l.nm) && (l.price < yr[0] || l.price > yr[1])),
+                                                        y[y.length - 1], LOOK, {x: 0.005, xanchor: 'left'}));
         const layout = {height, margin: small ? {l: 34, r: 4, t: 4, b: 20} : {l: 45, r: 10, t: 8, b: 28}, showlegend: false, dragmode: 'pan', hovermode: 'x unified',
             paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', shapes, annotations,
             xaxis: {type: intra ? 'category' : 'date', range: intra ? undefined : [from, last], gridcolor: grid, tickfont: {color: text, size: small ? 9 : 10}, nticks: 6,
@@ -171,6 +181,7 @@ function openStats() {
         g.innerHTML = PERIODS.map(([label, key]) => `<button type="button" class="btn btn-outline-secondary ${period[g.dataset.chart] === key ? 'active' : ''}" data-period="${key}">${label}</button>`).join('');
         g.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => {
             period[g.dataset.chart] = b.dataset.period;
+            if (!['1d', '5d'].includes(b.dataset.period)) { try { localStorage.setItem('pvPeriod', b.dataset.period); } catch (e) {} }
             g.querySelectorAll('[data-period]').forEach(x => x.classList.toggle('active', x === b));
             const el = document.getElementById(g.dataset.chart);
             draw(el, el.clientHeight || el.parentElement.clientHeight);
@@ -214,12 +225,10 @@ function openStats() {
             data = d; summary(d); indicators(d);
             if (!d.history.length) { document.getElementById('pvChartBox').classList.add('d-none'); return; }
             fitPv();
-            document.getElementById('pvModal').addEventListener('shown.bs.modal', () => draw(document.getElementById('pvModalChart'), document.getElementById('pvModalChart').clientHeight));
         }).catch(() => { document.getElementById('pvSummary').innerHTML = '<span class="text-muted">No se pudo cargar</span>'; });
         let rt = null;
         window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitPv, 200); });
         window.fitPv = fitPv;   // también al cargar los directivos (cambia la altura de la columna izquierda)
-        document.getElementById('pvOpen').addEventListener('click', e => { e.preventDefault(); bootstrap.Modal.getOrCreateInstance(document.getElementById('pvModal')).show(); });
         // pintado con la pestaña oculta, Plotly no sabe el ancho: al volver al Resumen, se reajusta
         // (y si la ficha se abrió en otra pestaña y el gráfico aún no se pintó, se pinta ahora)
         document.getElementById('nav-dashboard-tab')?.addEventListener('shown.bs.tab', () => {

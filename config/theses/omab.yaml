@@ -85,10 +85,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 15
-  trim1_multiple: 20
-  trim2_multiple: 23
-  rationale: 'PER del año. Historia ~12-20x, mediana ~15x (2020 fuera). Aeropuertos regulados, crecimiento ~8-10 %: justo en la mediana; estable, cortes juntos.'
+  fair_multiple: 14
+  trim1_multiple: 19
+  trim2_multiple: 22
+  rationale: 'PER 12 m por ADR. Historia limpia (cierre / BPA siguiente, sin 2020-21): 10,5-15x, mediana ~12x (≈13x sobre el BPA de 12 m). Justo 14x: algo sobre la mediana por la calidad (ROIC 35 %), sin pagar el techo de 15x: el riesgo país y regulatorio (derecho de concesión 5→9 % en 2023, prórroga de 2048) es lo que contiene el múltiplo. Recortar 19x, sobre el techo normal; Salir 22x, «muy cara» y sobre sus máximos sin burbuja.'
 
 pillars:
   - key: traffic

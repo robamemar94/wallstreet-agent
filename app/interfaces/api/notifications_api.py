@@ -22,7 +22,15 @@ class ReadPayload(BaseModel):
 @router.get("/notifications")
 def list_notifications(db: Session = Depends(get_db), thesis_repo: SqlAlchemyThesisRepository = Depends(get_thesis_repository),
                        notice_repo: SqlAlchemyNoticeRepository = Depends(get_notice_repository)):
+    from app.infrastructure.db.models import DBAsset
     items = notification_service.collect(db, thesis_repo, notice_repo)
+    tickers = {i["ticker"] for i in items if i.get("ticker")}
+    names = {a.ticker: (a.data or {}).get("company_name") or a.company_name or ""
+             for a in db.query(DBAsset).filter(DBAsset.ticker.in_(tickers)).all()} if tickers else {}
+    from app.infrastructure.templates import short_name
+    for i in items:
+        t = i.get("ticker") or ""
+        i["name"] = short_name(names.get(t, ""), t)   # sin «Inc», «Holdings»…, como la Actividad del día
     return {"items": items, "unread": notification_service.unread_counts(items)}
 
 

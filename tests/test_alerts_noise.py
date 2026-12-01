@@ -10,18 +10,24 @@ from app.infrastructure.db.database import Base
 from app.infrastructure.repositories.sqlalchemy_asset_repository import SqlAlchemyAssetRepository
 
 
+E = {"price": 50.0, "ganga": 40.0, "fair": 70.0, "trim": 110.0}   # Justo hasta (70 + 110) / 2 = 90
+
+
 def test_zone_needs_margin_to_change():
-    # límite justo/cara en 8 %: con CAGR 8,0 % no se pasa de cara a justo hasta superar 8,5 %
-    assert al.zone_with_margin(8.0, "CARA") == "CARA"
-    assert al.zone_with_margin(8.3, "CARA") == "CARA"
-    assert al.zone_with_margin(8.6, "CARA") == "PRECIO JUSTO"
-    # y de justo a cara hasta bajar de 7,5 %
-    assert al.zone_with_margin(7.9, "PRECIO JUSTO") == "PRECIO JUSTO"
-    assert al.zone_with_margin(7.4, "PRECIO JUSTO") == "CARA"
+    # límite justo/caro en 90: a 90,5 sigue «justo» hasta pasar el 1 % (91)
+    assert al.zone_with_margin(90.5, E, "JUSTO") == "JUSTO"
+    assert al.zone_with_margin(91.5, E, "JUSTO") == "CARO"
+    assert al.zone_with_margin(89.5, E, "CARO") == "CARO"
+    assert al.zone_with_margin(88.5, E, "CARO") == "JUSTO"
     # sin zona anterior, la que toque
-    assert al.zone_with_margin(8.0, None) == "PRECIO JUSTO"
+    assert al.zone_with_margin(60.0, E, None) == "JUSTO"
     # saltos grandes: la zona confirmada con el margen
-    assert al.zone_with_margin(25.0, "CARA") == "GANGA"
+    assert al.zone_with_margin(35.0, E, "CARO") == "GANGA"
+    # «sobre Barato» (sin Justo) pasa a Justo/Caro al fijar el Justo, sin quedarse atascada
+    assert al.zone_with_margin(60.0, E, "SOBRE BARATO") == "JUSTO"
+    assert al.zone_with_margin(60.0, {**E, "fair": None}, "JUSTO") == "SOBRE BARATO"
+    # sin nivel Barato no hay zona
+    assert al.zone_with_margin(60.0, None, "CARO") is None
 
 
 def _db(monkeypatch, cagrs, high=100.0, closes_fn=None):
@@ -36,6 +42,7 @@ def _db(monkeypatch, cagrs, high=100.0, closes_fn=None):
         c = next(it)
         return {"cagr": c, "zone": bv.zone(c), "buy_price": 50.0, "inputs": {}}
     monkeypatch.setattr(bv, "live", live)
+    monkeypatch.setattr(al.exit_plan_service, "entry_level", lambda t, d, price: E)
     idx = pd.date_range(end=pd.Timestamp.today().normalize(), periods=60, freq="B")
     monkeypatch.setattr(pm, "download_history", lambda symbols, fill=True: pd.DataFrame({"AAA": [high] * 60, "URTH": [100.0] * 60}, index=idx))
     return db, repo
@@ -46,21 +53,21 @@ def _val(db):
 
 
 def test_wts_case_no_back_and_forth(monkeypatch):
-    # CAGR rondando el 8 %: ni Cara→Justo ni Justo→Cara
-    db, repo = _db(monkeypatch, [7.6, 8.1, 7.9, 8.2, 7.95])
-    for _ in range(5):
-        al.run_alerts_scan({"AAA": 100.0}, repo, db, {})
+    # precio rondando el límite justo/caro (90): ni Caro→Justo ni Justo→Caro
+    db, repo = _db(monkeypatch, [10.0] * 5)
+    for price in (89.6, 90.4, 89.8, 90.5, 90.2):
+        al.run_alerts_scan({"AAA": price}, repo, db, {})
     assert _val(db) == []
 
 
 def test_one_valuation_alert_per_day_and_reverting_removes_it(monkeypatch):
-    db, repo = _db(monkeypatch, [7.0, 9.5, 14.0, 7.0])
-    al.run_alerts_scan({"AAA": 100.0}, repo, db, {})            # cara (solo se registra)
-    assert al.run_alerts_scan({"AAA": 100.0}, repo, db, {}) == 1  # cara → justo
-    assert al.run_alerts_scan({"AAA": 100.0}, repo, db, {}) == 0  # justo → barata el mismo día: se actualiza la de hoy
+    db, repo = _db(monkeypatch, [10.0] * 5, high=10.0)   # máximo bajo: ninguna caída que mezcle avisos
+    al.run_alerts_scan({"AAA": 100.0}, repo, db, {})            # caro (solo se registra)
+    assert al.run_alerts_scan({"AAA": 80.0}, repo, db, {}) == 1   # caro → justo
+    assert al.run_alerts_scan({"AAA": 45.0}, repo, db, {}) == 0   # justo → barato el mismo día: se actualiza la de hoy
     (a,) = _val(db)
-    assert (a["old_status"], a["new_status"]) == ("CARA", "BARATA")
-    al.run_alerts_scan({"AAA": 100.0}, repo, db, {})            # vuelve a cara el mismo día: no ha cambiado nada
+    assert (a["old_status"], a["new_status"]) == ("CARO", "BARATO")
+    al.run_alerts_scan({"AAA": 100.0}, repo, db, {})            # vuelve a caro el mismo día: no ha cambiado nada
     assert _val(db) == []
 
 

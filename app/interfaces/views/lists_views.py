@@ -35,15 +35,8 @@ def _parse_score(raw) -> Optional[float]:
         return None
 
 def _compute_media_score(db_d: dict) -> Optional[float]:
-    # Normas de Calidad: nota global o suma de los 5 pilares (cada uno sobre 2.0)
-    rules = _parse_score(db_d.get("rules_score"))
-    if rules is None:
-        pilares = [_parse_score(db_d.get(f"rules_pilar{i}_score")) for i in range(1, 6)]
-        if all(p is not None for p in pilares):   # solo con los 5: una suma parcial no es una nota
-            rules = round(sum(pilares), 1)
-    verdict = _parse_score(db_d.get("verdict_score"))
-    valid = [v for v in (rules, verdict) if v is not None]
-    return sum(valid) / len(valid) if valid else None
+    from app.application.services import quality_notes_service   # la misma media que la ficha y la Base de datos
+    return quality_notes_service.notes(db_d)["media"]
 
 @router.get("/lists", response_class=HTMLResponse)
 def lists_page(
@@ -57,7 +50,7 @@ def lists_page(
     from concurrent.futures import ThreadPoolExecutor
     from app.application.services import base_valuation_service as bv, tier_service
     from app.interfaces.views.thesis_views import portfolio_exposure
-    from app.interfaces.views.watchlist_views import proximity
+    from app.interfaces.views.watchlist_views import entry_proximity
     exposure = portfolio_exposure(portfolio_service, asset_repo)["positions"]
     targets = tier_service.targets(db_session)
     # 1. Obtener todas las listas personalizadas de la DB
@@ -115,8 +108,9 @@ def lists_page(
             })
         # valoración base al precio de hoy (CAGR estimado y cuánto falta para el precio de compra), en paralelo
         def value(a):
-            val = bv.live(a["ticker"], a.pop("_data"), a["price"]) if a["price"] else None
-            group, drop = proximity(val, a["price"])
+            d = a.pop("_data")
+            val = bv.live(a["ticker"], d, a["price"]) if a["price"] else None
+            group, drop = entry_proximity(a["ticker"], d, a["price"])
             a.update(cagr=(val or {}).get("cagr"), zone=(val or {}).get("zone"), drop_pct=drop, group=group)
             return a
         with ThreadPoolExecutor(max_workers=8) as pool:

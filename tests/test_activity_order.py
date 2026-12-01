@@ -12,7 +12,7 @@ def test_fila_de_hoy_solo_para_el_pre_market_de_al_menos_un_uno_por_ciento():
     assert lead_copy(mv("A", 1, False, 3.0)) is None               # ya ha abierto hoy
     lead = lead_copy(mv("A", 2.0, True, -1.0))
     assert lead["lead"] and not lead["not_open"] and lead["pct"] == -1.0 and lead["session_pct"] == 2.0
-    assert round(lead["price"], 2) == 99.0 and round(lead["change_abs"], 2) == -1.0
+    assert lead["price"] == 100.0   # el precio de la fila es el último cierre; el pre-market va junto al icono
 
 
 def test_hoy_luego_pre_market_y_en_el_otro_modo_la_ultima_sesion():

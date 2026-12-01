@@ -2,7 +2,7 @@
 Lanzamiento automático del radar semanal de noticias.
 
 Todas las tesis van juntas: una vez por semana, el sábado desde las 8:00 (repasa la semana hábil que acaba de cerrar). Se comprueba al arrancar la app,
-cada hora mientras está encendida y al entrar en /tesis; las pendientes se consultan en un hilo en segundo plano
+cada hora mientras está encendida (la primera, 3 min después de arrancar) y al entrar en /tesis; las pendientes se consultan en un hilo en segundo plano
 (nunca dos pasadas a la vez). Dentro de la pasada, las llamadas a la IA van en paralelo (THESIS_NEWS_WORKERS, 3 por
 defecto) y lo que se guarda en la base de datos, en el hilo de la pasada según van acabando.
 Las tesis en seguimiento (sin acciones) van en una sola consulta conjunta, solo noticias 5/5 (run_tracking_digest).
@@ -23,6 +23,7 @@ from app.infrastructure.repositories.sqlalchemy_thesis_repository import SqlAlch
 logger = logging.getLogger(__name__)
 
 CHECK_EVERY_S = 3600
+START_DELAY_S = 180   # tras arrancar, la app atiende primero las páginas; el radar espera
 
 _lock = threading.Lock()
 _running = False
@@ -145,17 +146,14 @@ def _run_due() -> None:
 
 
 def radar_due(thesis: dict, held: set) -> bool:
-    """Toca radar si no se ha hecho desde el sábado y no es la semana de resultados (entonces lo cubre la revisión de resultados).
+    """Toca radar si no se ha hecho desde el sábado, también en semana de resultados: la revisión de resultados solo lee el
+    comunicado y la conference call, no busca noticias (regulación, socios, competidores).
     Solo las tesis de cartera (held: empresas con acciones): las de seguimiento van en la consulta conjunta
     (tracking_due) y las cerradas no tienen radar automático (se puede pedir a mano desde la tesis)."""
-    from app.application.services.thesis_review_service import in_results_week
     from app.application.services.thesis_service import AUTO_RADAR_STATUSES
     if thesis["ticker"] not in held or (thesis.get("status") or "ACTIVA") not in AUTO_RADAR_STATUSES:
         return False
     if not thesis_ai_service.news_due(thesis["extra"].get("news_digest")):
-        return False
-    if in_results_week(thesis["ticker"]):
-        logger.info("Radar de %s aplazado: semana de resultados", thesis["ticker"])
         return False
     return True
 
@@ -229,6 +227,7 @@ def start_scheduler() -> None:
     _scheduler_started = True
 
     def loop():
+        time.sleep(START_DELAY_S)
         while True:
             try:
                 trigger_due_news()

@@ -1,0 +1,86 @@
+{# Arquitectura → Plano: plazas por bloque, motor de cada empresa, dónde va el próximo dinero y cambios posibles.
+   Necesita: plan (architecture_service.build), motors, pct(). Sin IA. #}
+{% set nm = plan.next_money %}
+{% macro motor_name(key) %}{{ plan.motor_names.get(key, key) if key else 'Sin motor' }}{% endmacro %}
+{% macro fecha(d) %}{{ d[8:10] }}/{{ d[5:7] }}/{{ d[:4] }}{% endmacro %}
+{% macro cand_row(c) %}
+<div class="arq-row" title="{{ motor_name(c.motor) }}: {{ c.score.why|join(' · ') }}">
+    <a href="/ticker/{{ c.ticker }}" class="fw-bold text-decoration-none">{{ c.ticker }}</a>
+    <span class="arq-motor text-truncate">{{ motor_name(c.motor) }}</span>
+    <span class="num-font text-nowrap">{% if c.sold_on %}<i class="bi bi-arrow-counterclockwise ipa-amber me-1" title="Vendida el {{ fecha(c.sold_on) }}"></i>{% endif %}<span class="{{ 'text-success' if c.zone in ('ganga', 'barata') else 'text-muted' }}">{{ pct(c.cagr) if c.cagr is not none else '–' }}</span></span>
+</div>
+{% endmacro %}
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-2 small">
+    <span><span class="text-muted">Plazas</span> <strong class="num-font">{{ plan.occupied }}/{{ plan.max_positions }}</strong></span>
+    {% if nm %}<span><span class="text-muted">Próximo dinero</span> → <strong title="{{ nm.name }}">{{ nm.emoji }} {{ nm.block|capitalize }}</strong>
+        {% if nm.gap_pct %}<span class="text-muted num-font">(−{{ num(nm.gap_pct, 1) }} pp)</span>{% endif %}
+        {% if nm.candidate %}· <a href="/ticker/{{ nm.candidate.ticker }}" class="fw-bold text-decoration-none text-success">{{ nm.candidate.ticker }}</a>
+            {% if nm.candidate.sold_on %}<span class="ipa-amber">(vendida el {{ fecha(nm.candidate.sold_on) }})</span>{% endif %}
+        {% elif nm.add_existing %}· <span class="text-muted">ampliar lo que tiene</span>
+        {% else %}· <span class="text-muted">sin candidatas que encajen</span>{% endif %}</span>{% endif %}
+    {% if plan.top_motors %}<span title="{% for m in plan.top_motors %}{{ m.name }} {{ num(m.pct, 1) }} %{{ '\n' if not loop.last }}{% endfor %}"><span class="text-muted">Motor principal</span> {{ plan.top_motors[0].name }} <span class="num-font">{{ pct(plan.top_motors[0].pct) }}</span></span>{% endif %}
+    <span><span class="text-muted">USD</span> <span class="num-font">{{ pct(plan.usd_pct) }}</span></span>
+    <span title="{% for t, d in plan.sales.items() %}{{ t }} {{ fecha(d) }}{{ '\n' if not loop.last }}{% endfor %}"><span class="text-muted" title="Empresas vendidas del todo">Ventas este año</span>
+        <span class="num-font {{ 'ipa-amber fw-semibold' if plan.swaps_this_year > plan.max_swaps_per_year }}">{{ plan.swaps_this_year }}</span>
+        <span class="text-muted">(tope {{ plan.max_swaps_per_year }})</span></span>
+    <span class="dropdown ms-auto">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="bi bi-sliders me-1"></i>Plazas</button>
+        <form class="dropdown-menu dropdown-menu-end p-3 small" style="min-width: 16rem;" id="arqSlots">
+            {% for b in plan.blocks %}
+            <label class="d-flex justify-content-between align-items-center mb-1">{{ b.emoji }} {{ b.key|capitalize }}
+                <input type="number" min="0" max="15" class="form-control form-control-sm" style="width: 4.5rem;" name="{{ b.key }}" value="{{ b.slots }}"></label>
+            {% endfor %}
+            <hr class="my-2">
+            <label class="d-flex justify-content-between align-items-center mb-1">Máximo de empresas
+                <input type="number" min="1" max="40" class="form-control form-control-sm" style="width: 4.5rem;" name="max_positions" value="{{ plan.max_positions }}"></label>
+            <label class="d-flex justify-content-between align-items-center mb-2">Cambios al año
+                <input type="number" min="0" max="12" class="form-control form-control-sm" style="width: 4.5rem;" name="max_swaps_per_year" value="{{ plan.max_swaps_per_year }}"></label>
+            <button type="submit" class="btn btn-sm btn-primary w-100">Guardar</button>
+        </form>
+    </span>
+</div>
+
+<div class="ip-board arq-board" data-fit="380" data-fit-fill>
+{% for b in plan.blocks %}
+<div class="card role-col" style="--role-color: {{ b.color }};">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="fw-bold text-truncate">{{ b.emoji }} {{ b.name }}</div>
+            <div class="text-nowrap num-font" title="Plazas ocupadas / plazas del bloque">{% for i in range(b.slots) %}<span class="{{ 'arq-dot-on' if i < b.occupied else 'arq-dot' }}">●</span>{% endfor %}{% for i in range(b.over) %}<span class="ipa-amber" title="Una más de las plazas del bloque">●</span>{% endfor %}</div>
+        </div>
+        <div class="small"><span class="num-font fw-semibold">{{ pct(b.weight) }}</span> <span class="text-muted">· {{ b.min }}–{{ b.max }}%</span>
+            {% if b.band == 'bajo' %}<span class="text-success">· aportar aquí</span>{% elif b.band == 'alto' %}<span class="text-muted">· no aportar</span>{% else %}<span class="text-muted">· en rango</span>{% endif %}</div>
+    </div>
+    <div class="ip-list small px-3 py-2">
+        {% for p in b.positions %}
+        <div class="arq-row">
+            <a href="/ticker/{{ p.ticker }}" class="fw-bold text-decoration-none" title="{{ p.name }}">{{ p.ticker }}</a>
+            <span class="arq-motor text-truncate {{ 'ipa-amber' if p.dup_motor }}" title="{{ motor_name(p.motor) }}{{ ' · repite motor en el bloque' if p.dup_motor }}">{{ motor_name(p.motor) }}</span>
+            <span class="num-font text-nowrap">{% for s in p.signals %}<i class="bi {{ 'bi-arrow-left-right' if s.kind == 'move' else ('bi-exclamation-circle' if s.kind == 'review' else 'bi-dash-circle') }} ipa-amber me-1" title="{{ s.text }}"></i>{% endfor %}{{ pct(p.weight) }}</span>
+        </div>
+        {% endfor %}
+        {% for i in range(b.free) %}<div class="arq-row arq-free"><span>○ Plaza libre</span></div>{% endfor %}
+
+        <div class="ipa-sub mt-2" title="Motor nuevo en el bloque, precio, calidad, correlación y divisa">{{ 'Para la plaza libre' if b.free and not plan.full else 'Si se libera una plaza' }}{% if b.n_candidates > b.candidates|length %} · {{ b.candidates|length }} de {{ b.n_candidates }}{% endif %}</div>
+        {% for c in b.candidates %}{{ cand_row(c) }}{% endfor %}
+        {% if not b.candidates %}<div class="text-muted">Sin candidatas con este rol: <a href="/ideal-portfolio#asignar" class="text-decoration-none">asignar</a></div>{% endif %}
+    </div>
+</div>
+{% endfor %}
+</div>
+
+{% if plan.swaps %}
+<div class="mt-2 small">
+    <div class="ipa-sub">Cambios posibles (uno por uno)</div>
+    {% for s in plan.swaps %}
+    <div class="arq-swap" title="{{ s.in_score.why|join(' · ') }}">
+        <span class="fw-bold">{{ s.out.ticker }}</span> → <a href="/ticker/{{ s.in.ticker }}" class="fw-bold text-decoration-none">{{ s.in.ticker }}</a>
+        <span class="text-muted">· {{ motor_name(s.in.motor) }}</span>
+        {% if s.cost.tax_eur %}<span class="text-muted">· impuesto ≈ <span class="num-font">{{ format_euro(s.cost.tax_eur, 0) }} €</span>; necesita +<span class="num-font">{{ num(s.cost.edge_pp, 1) }}</span> pp/año en 10 años</span>
+        {% elif s.cost.loss %}<span class="text-muted">· en pérdidas: sin impuesto</span>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% if plan.no_motor %}<div class="small text-muted mt-1">Sin motor: {{ plan.no_motor|join(', ') }} (asígnalo en «Asignar»).</div>{% endif %}

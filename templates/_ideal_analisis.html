@@ -1,0 +1,148 @@
+{# Portfolio ideal → Análisis: el último «Analizar cartera» (arquitecto de cartera, Gemini Pro, solo al pulsar).
+   Necesita: architect (portfolio_architect_service.latest), roles, pct(). #}
+{% set run = architect.run %}
+{% set role_by = {} %}{% for r in roles %}{% set _ = role_by.update({r.key: r}) %}{% endfor %}
+{% set act_cls = {'ampliar': 'text-success', 'comprar': 'text-success', 'reducir': 'ipa-amber', 'sustituir': 'text-danger', 'vender': 'text-danger', 'mantener': 'text-muted'} %}
+{% macro role_tag(key) %}{% set r = role_by.get(key) %}{% if r %}<span class="ip-role" style="--role-color: {{ r.color }};">{{ r.emoji }} {{ r.key }}</span>{% else %}<span class="text-muted">–</span>{% endif %}{% endmacro %}
+{% macro opt_pct(v) %}{{ pct(v) if v is not none else '–' }}{% endmacro %}
+
+<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
+    <div class="flex-grow-1" style="min-width: 0;">
+        {% if run %}
+        <div class="fw-bold">{{ run.result.headline }}</div>
+        <div class="small text-muted">{{ run.created_at[8:10] }}/{{ run.created_at[5:7] }}/{{ run.created_at[:4] }} {{ run.created_at[11:16] }} · {{ run.model }}
+            {% if architect.previous %}· anterior {{ architect.previous.created_at[8:10] }}/{{ architect.previous.created_at[5:7] }}/{{ architect.previous.created_at[:4] }}{% endif %}</div>
+        {% else %}
+        <div class="small text-muted">Arquitectura, diversificación por bloque y decisiones con tus criterios.</div>
+        {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-primary text-nowrap" id="ipaRun" title="Gemini Pro, una consulta (unos céntimos)">
+        <i class="bi bi-robot me-1"></i>{{ 'Volver a analizar' if run else 'Analizar cartera' }}</button>
+</div>
+
+{% if run %}{% set res = run.result %}{% set st = run.stats or {} %}
+{% set sb = {} %}{% for b in st.blocks or [] %}{% set _ = sb.update({b.role: b}) %}{% endfor %}
+{% set ab = {} %}{% for b in res.blocks %}{% set _ = ab.update({b.role: b}) %}{% endfor %}
+<ul class="nav nav-pills sub-nav small mb-2" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#ipaSum" data-ipa-hash="analisis" type="button">Diagnóstico</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#ipaBlocks" data-ipa-hash="analisis-bloques" type="button">Bloques</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#ipaPos" data-ipa-hash="analisis-posiciones" type="button">Posiciones
+        {% set changes = res.positions|rejectattr('action', 'equalto', 'mantener')|list|length %}{% if changes %}<span class="badge text-bg-secondary ms-1">{{ changes }}</span>{% endif %}</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#ipaDrivers" data-ipa-hash="analisis-motores" type="button">Motores y huecos</button></li>
+</ul>
+
+<div class="tab-content">
+<!-- DIAGNÓSTICO: la respuesta (prioridades) junto al diagnóstico -->
+<div class="tab-pane fade show active" id="ipaSum">
+    <div class="ipa-grid3" data-fit="300" data-fit-fill>
+        <div class="card ipa-card"><div class="card-header small fw-bold">Prioridades</div>
+            <div class="card-body ipa-scroll small">
+                <ol class="ps-3 mb-0">{% for p in res.priorities %}
+                    <li class="mb-2"><span class="fw-semibold">{{ p.action }}</span>
+                        {% if p.impact %}<span class="text-muted">· impacto {{ p.impact }}</span>{% endif %}
+                        {% if p.why %}<div class="text-muted">{{ p.why }}</div>{% endif %}</li>{% endfor %}</ol>
+                {% if not res.priorities %}<span class="text-muted">Sin cambios prioritarios.</span>{% endif %}
+            </div></div>
+        <div class="card ipa-card"><div class="card-header small fw-bold">Diagnóstico</div>
+            <div class="card-body ipa-scroll small">
+                {% if res.diagnosis.quality %}<p class="mb-2">{{ res.diagnosis.quality }}</p>{% endif %}
+                {% if res.diagnosis.real_diversification %}<div class="ipa-sub">Diversificación real</div><p class="mb-2">{{ res.diagnosis.real_diversification }}</p>{% endif %}
+                {% set pf = st.portfolio or {} %}
+                {% if pf.n %}<div class="text-muted">{{ pf.n }} posiciones · N efectivo <span class="num-font">{{ num(pf.effective_n, 1) }}</span>
+                    {% if pf.avg_corr_1y is not none %}· correlación media <span class="num-font">{{ num(pf.avg_corr_1y, 2) }}</span>{% endif %}</div>{% endif %}
+            </div></div>
+        <div class="card ipa-card"><div class="card-header small fw-bold">Fortalezas y debilidades</div>
+            <div class="card-body ipa-scroll small">
+                {% for title, items in [('Fortalezas', res.diagnosis.strengths), ('Debilidades', res.diagnosis.weaknesses), ('Riesgos estructurales', res.diagnosis.structural_risks)] %}
+                {% if items %}<div class="ipa-sub">{{ title }}</div><ul class="ps-3 mb-2">{% for x in items %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+                {% endfor %}
+            </div></div>
+    </div>
+</div>
+
+<!-- BLOQUES: diversificación dentro de cada rol (cifras de la app + lectura de la IA) -->
+<div class="tab-pane fade" id="ipaBlocks">
+    <div class="ip-board" data-fit="300" data-fit-fill>
+    {% for r in roles %}{% set s = sb.get(r.key) or {} %}{% set a = ab.get(r.key) or {} %}
+    <div class="card role-col" style="--role-color: {{ r.color }};">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="fw-bold text-truncate">{{ r.emoji }} {{ r.name }}</div>
+                <div class="text-nowrap num-font" title="Peso hoy → propuesto">{{ opt_pct(s.weight_pct) }}<span class="text-muted"> → </span><span class="fw-bold">{{ opt_pct(a.weight_target_pct) }}</span></div>
+            </div>
+            <div class="small text-muted">{% if a.verdict %}<span class="{{ 'text-success' if a.verdict.startswith('bien') else ('ipa-amber' if a.verdict == 'mejorable' else 'text-danger') }}">{{ a.verdict|capitalize }}</span> · {% endif %}{{ r.min }}–{{ r.max }}%</div>
+        </div>
+        <div class="ip-list small px-3 py-2">
+            {% if s.n %}
+            <div class="text-muted mb-1" title="N efectivo = 1/Σ pesos²: cuántas posiciones iguales equivaldrían">{{ s.n }} pos. · N ef. <span class="num-font">{{ num(s.effective_n, 1) }}</span>
+                · mayor {{ s.largest.ticker }} <span class="num-font">{{ pct(s.largest.share_of_group_pct) }}</span>
+                {% if s.avg_corr_1y is not none %}· corr. <span class="num-font">{{ num(s.avg_corr_1y, 2) }}</span>{% endif %}</div>
+            <div class="text-muted mb-2">{% for k, v in (s.by_sector or {}).items() %}{% if loop.index <= 3 %}{{ k }} {{ pct(v) }}{{ ' · ' if not loop.last and loop.index < 3 }}{% endif %}{% endfor %}</div>
+            {% else %}<div class="text-muted mb-2">Nada en cartera con este rol.</div>{% endif %}
+            {% if a.dominant_driver %}<div class="mb-1"><span class="ipa-sub d-inline">Motor dominante</span> {{ a.dominant_driver }}</div>{% endif %}
+            {% if a.diversification %}<p class="mb-2">{{ a.diversification }}</p>{% endif %}
+            {% if a.missing %}<div class="ipa-sub">Le falta</div><ul class="ps-3 mb-2">{% for x in a.missing %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            {% if a.excess %}<div class="ipa-sub">Le sobra</div><ul class="ps-3 mb-2">{% for x in a.excess %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            {% if a.fix %}<div class="ipa-sub">Cambio</div><div class="fw-semibold">{{ a.fix }}</div>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+
+<!-- POSICIONES: cartera + candidatas que entrarían; el porqué y «me equivoco si…» en el globo de la acción -->
+<div class="tab-pane fade" id="ipaPos">
+    <div class="card"><div class="table-responsive" data-fit="240">
+        <table class="table table-sm table-hover mb-0" id="ipaTable">
+            <thead><tr><th>Empresa</th><th>Rol</th><th>Función</th><th>Acción</th><th class="text-end">Peso</th><th class="text-end" title="Calidad del negocio (1-10)">Cal.</th><th>Valoración</th><th>Motor</th><th>Riesgo principal</th></tr></thead>
+            <tbody>
+            {% for p in res.positions %}{% set prev = architect.prev_actions.get(p.ticker) %}
+            <tr>
+                <td class="text-nowrap"><a href="/ticker/{{ p.ticker }}" class="fw-bold text-decoration-none">{{ p.ticker }}</a>{% if not p.held %} <i class="bi bi-eye ip-cand-icon" title="Candidata"></i>{% endif %}</td>
+                <td class="text-nowrap">{{ role_tag(p.role) }}{% if p.role_change %} <span class="small text-muted" title="Rol actual">(era {{ p.role_change }})</span>{% endif %}</td>
+                <td class="ipa-wrap" title="{{ p.unique or '' }}">{{ p.function or '' }}</td>
+                <td class="text-nowrap" title="{{ p.why or '' }}{{ '\nMe equivoco si: ' ~ p.wrong_if if p.wrong_if }}">
+                    <span class="fw-semibold {{ act_cls.get(p.action, '') }}">{{ p.action|capitalize }}</span>{% if p.replace_with %} <span class="small">→ {{ p.replace_with }}</span>{% endif %}
+                    {% if p.confidence and p.action != 'mantener' %}<span class="small text-muted">· {{ p.confidence }}</span>{% endif %}
+                    {% if prev and prev != p.action %}<div class="small text-muted">antes: {{ prev }}</div>{% endif %}</td>
+                <td class="text-end num-font text-nowrap">{{ opt_pct(p.weight_now_pct) }}<span class="text-muted"> → </span><span class="fw-semibold">{{ opt_pct(p.weight_target_pct) }}</span></td>
+                <td class="text-end num-font">{{ num(p.quality, 0) if p.quality is not none else '–' }}</td>
+                <td class="text-nowrap small">{{ p.valuation or '–' }}</td>
+                <td class="ipa-wrap small">{{ p.driver or '' }}</td>
+                <td class="ipa-wrap small">{{ p.main_risk or '' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div></div>
+</div>
+
+<!-- MOTORES Y HUECOS: diversificación real, redundancias, funciones que faltan -->
+<div class="tab-pane fade" id="ipaDrivers">
+    <div class="ipa-grid2" data-fit="300" data-fit-fill>
+        <div class="card ipa-card"><div class="card-header small fw-bold">Motores económicos</div>
+            <div class="card-body ipa-scroll p-0">
+                <table class="table table-sm mb-0 small">
+                    <thead><tr><th>Motor</th><th class="text-end">Peso</th><th>Empresas</th></tr></thead>
+                    <tbody>{% for d in res.drivers %}
+                    <tr title="{{ d.comment or '' }}"><td>{{ d.driver }}</td><td class="text-end num-font text-nowrap">{{ opt_pct(d.weight_pct) }}</td><td>{{ d.tickers|join(', ') }}</td></tr>
+                    {% endfor %}</tbody>
+                </table>
+                {% if st.high_corr_pairs_1y %}<div class="px-2 py-2 small text-muted">Se mueven juntas (1 año):
+                    {% for p in st.high_corr_pairs_1y[:8] %}{{ p.a }}–{{ p.b }} <span class="num-font">{{ num(p.corr, 2) }}</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+            </div></div>
+        <div class="card ipa-card"><div class="card-header small fw-bold">Redundancias y huecos</div>
+            <div class="card-body ipa-scroll small">
+                {% if res.redundancies %}<div class="ipa-sub">Se solapan</div>
+                <ul class="ps-3 mb-2">{% for r in res.redundancies %}<li><span class="fw-semibold">{{ r.tickers|join(' · ') }}</span>{% if r.keep %} → conservar {{ r.keep }}{% endif %}{% if r.why %}<div class="text-muted">{{ r.why }}</div>{% endif %}</li>{% endfor %}</ul>{% endif %}
+                {% if res.missing %}<div class="ipa-sub">Funciones que faltan</div>
+                <ul class="ps-3 mb-2">{% for m in res.missing %}<li><span class="fw-semibold">{{ m.function }}</span>{% if m.role %} {{ role_tag(m.role) }}{% endif %}
+                    {% if m.why %}<div class="text-muted">{{ m.why }}</div>{% endif %}
+                    {% if m.candidates %}<div>Candidatas: {% for t in m.candidates %}<a href="/ticker/{{ t }}" class="text-decoration-none">{{ t }}</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+                    {% if m.external_idea %}<div class="text-muted">Idea externa: {{ m.external_idea }}</div>{% endif %}</li>{% endfor %}</ul>{% endif %}
+                {% if res.missing_data %}<div class="ipa-sub">Datos que faltan</div><ul class="ps-3 mb-0 text-muted">{% for x in res.missing_data %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            </div></div>
+    </div>
+</div>
+</div>
+{% endif %}

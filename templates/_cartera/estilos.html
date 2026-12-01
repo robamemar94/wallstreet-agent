@@ -15,28 +15,49 @@
     #activeTable th, .tbl-pt th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Contable, 11 columnas (suman el 100 %): Activo · Último · Hoy % · Hoy € · Títulos · P. medio · Invertido · Valor · Peso ·
        P&L € · P&L %. Una línea por celda: lo secundario va en el globo */
-    #activeTable th:nth-child(1) { width: 14%; } #activeTable th:nth-child(2) { width: 9%; }  #activeTable th:nth-child(3) { width: 8%; }
-    #activeTable th:nth-child(4) { width: 9%; }  #activeTable th:nth-child(5) { width: 7%; }  #activeTable th:nth-child(6) { width: 9%; }
-    #activeTable th:nth-child(7) { width: 10%; } #activeTable th:nth-child(8) { width: 10%; } #activeTable th:nth-child(9) { width: 6%; }
-    #activeTable th:nth-child(10) { width: 10%; } #activeTable th:nth-child(11) { width: 8%; }
+    #activeTable th:nth-child(1) { width: 22.6%; } #activeTable th:nth-child(2) { width: 8.5%; }  #activeTable th:nth-child(3) { width: 6.5%; }
+    #activeTable th:nth-child(4) { width: 0; } /* Pre/Post (.ext-col): sin ancho propio, usa el hueco libre de «Hoy €» */
+    #activeTable th:nth-child(5) { width: 8.4%; }  #activeTable th:nth-child(6) { width: 6.5%; }  #activeTable th:nth-child(7) { width: 8%; }
+    #activeTable th:nth-child(8) { width: 9%; } #activeTable th:nth-child(9) { width: 9%; } #activeTable th:nth-child(10) { width: 6%; }
+    #activeTable th:nth-child(11) { width: 8.5%; } #activeTable th:nth-child(12) { width: 7%; }
+    #activeTable th.ext-col, #activeTable td.ext-col { width: 0; min-width: 0 !important; padding: 0 !important; overflow: visible; text-overflow: clip; }
+    #activeTable thead th.ext-col { z-index: 3; background: transparent !important; }
+    #activeTable th.ext-col i,#activeTable td.ext-col .ext-tag { position: relative; z-index: 2; margin-left: .35rem; }
+    #activeTable th.ext-col i { margin-left: .85rem; top: -2px; }   /* la luna de la cabecera, centrada sobre las cifras (≈ 2 rem de ancho) */
     /* Recortar: lo que falta para recortar y, debajo y en pequeño, para salir (como «Último») */
     .tbl-pt .pt-x { font-size: .72rem; line-height: 1.1; }
-    /* Seguimiento, 14 columnas (suman el 100 %): Activo · Empresa · Último · Var. % · Contrib. · Máx. 52s · Máx. hist. · PER fwd ·
-       CAGR est. · Ampliar · Recortar · Salir · Prev. 90 d · Resultados · Tesis. Son por posición: al añadir o quitar una columna, rehacer el reparto */
-    .tbl-pt th:nth-child(1) { width: 5.5%; }
-    .tbl-pt th:nth-child(2) { width: 6%; }
-    .tbl-pt th:nth-child(3) { width: 7.5%; }
-    .tbl-pt th:nth-child(4) { width: 7.5%; }
+    /* Seguimiento, 13 columnas (suman el 100 %): Activo (con el nombre) · Último · Var. % · Contrib. · Máximo (52s y hist.) · PER fwd ·
+       CAGR est. · Ampliar · Recortar · Prev. 90 d · Calidad · Resultados · Tesis. Son por posición: al añadir o quitar una columna, rehacer el reparto.
+       Tras «Calidad» van 5 notas ocultas (Foso, Audit., Direc., Norm., Verd.): el botón de su cabecera las abre a la vez (`.pt-open`) y el
+       navegador se encarga de repartir el ancho entre las visibles. */
+    .tbl-pt th:nth-child(1) { width: 13%; }
+    .tbl-pt th:nth-child(2) { width: 7.5%; }
+    .tbl-pt th:nth-child(3) { width: 7%; }
+    .tbl-pt th:nth-child(4) { width: 6.5%; }
     .tbl-pt th:nth-child(5) { width: 6.5%; }
     .tbl-pt th:nth-child(6) { width: 7%; }
-    .tbl-pt th:nth-child(7) { width: 7.5%; }
-    .tbl-pt th:nth-child(8) { width: 6.5%; }
-    .tbl-pt th:nth-child(9) { width: 7%; }
-    .tbl-pt th:nth-child(10) { width: 7.5%; }
-    .tbl-pt th:nth-child(11) { width: 9%; }
-    .tbl-pt th:nth-child(12) { width: 7%; }
-    .tbl-pt th:nth-child(13) { width: 8%; }
-    .tbl-pt th:nth-child(14) { width: 7.5%; }
+    .tbl-pt th:nth-child(7) { width: 7%; }
+    .tbl-pt th:nth-child(8) { width: 7%; }
+    .tbl-pt th:nth-child(9) { width: 9%; }
+    .tbl-pt th:nth-child(10) { width: 7%; }
+    .tbl-pt th:nth-child(11) { width: 7.5%; }
+    .tbl-pt th.pt-note { width: 4.5%; }
+    .tbl-pt th:nth-child(17) { width: 8.5%; }
+    .tbl-pt th:nth-child(18) { width: 8%; }
+    .tbl-pt .pt-note { display: none; }
+    .tbl-pt th.pt-note, .tbl-pt td.pt-note, .tbl-pt thead th:nth-child(11) { padding-left: .2rem !important; padding-right: .2rem !important; }
+    /* con las notas abiertas, anchos propios para que quepan las cinco */
+    .tbl-pt.pt-open th:nth-child(1) { width: 10.5%; }  .tbl-pt.pt-open th:nth-child(2) { width: 7%; }
+    .tbl-pt.pt-open th:nth-child(3) { width: 6.5%; }   .tbl-pt.pt-open th:nth-child(4) { width: 6%; }
+    .tbl-pt.pt-open th:nth-child(5) { width: 6.5%; }   .tbl-pt.pt-open th:nth-child(6) { width: 6%; }
+    .tbl-pt.pt-open th:nth-child(7) { width: 6%; }     .tbl-pt.pt-open th:nth-child(8) { width: 6%; }
+    .tbl-pt.pt-open th:nth-child(9) { width: 8%; }     .tbl-pt.pt-open th:nth-child(10) { width: 6.5%; }
+    .tbl-pt.pt-open th:nth-child(11) { width: 6%; }    .tbl-pt.pt-open th.pt-note { width: 4.8%; }
+    .tbl-pt.pt-open th:nth-child(17) { width: 9.5%; }  .tbl-pt.pt-open th:nth-child(18) { width: 8%; }
+    .tbl-pt.pt-open .pt-note { display: table-cell; }
+    .pt-nc-btn { border: 0; background: none; color: inherit; margin-left: 4px; padding: 0; line-height: 1; font-size: .85rem; opacity: .55; vertical-align: middle; }
+    .pt-nc-btn:hover, .tbl-pt.pt-open .pt-nc-btn { opacity: 1; color: var(--bs-primary); }
+    .pt-nc-btn:hover { opacity: 1; color: var(--bs-primary); }
     /* Último: precio y, debajo y en pequeño, su movimiento en su moneda */
     .price-main { font-weight: 600; line-height: 1.15; }
     .price-move { font-size: .72rem; line-height: 1.1; }
@@ -47,35 +68,55 @@
     .cash-chip { display: inline-flex; align-items: center; font-size: .78rem; padding: .25rem .7rem; border-radius: 999px;
                  background: var(--fin-card-bg); border: 1px solid var(--bs-border-color); color: var(--bs-body-color); }
     .cash-chip:hover { border-color: var(--bs-primary); }
+    .cash-chip.is-static:hover { border-color: var(--bs-border-color); }
     #cashModal .cash-parts { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; font-size: .82rem; }
     #cashModal .cash-recent { max-height: 220px; overflow-y: auto; font-size: .8rem; }
     /* Resumen: dos filas de tarjetas y la franja de atención; el alto lo ajusta fitResumen() a la ventana */
-    .res-grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: .5rem; }
+    .res-grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: .5rem; }
     .res-h a, .res-kpi-l a { text-transform: none; letter-spacing: 0; font-weight: 600; }
     .res-kpi-l a { font-size: .7rem; }
-    .res-grid > * { grid-column: span 14; } .res-grid > .res-main { grid-column: span 23; } .res-grid > .res-dist { grid-column: span 11; }   /* de 48: izquierda 14 · gráfica 23 · reparto 11 */
+    .res-grid > * { grid-column: span 12; } .res-grid > .res-main { grid-column: span 25; } .res-grid > .res-dist { grid-column: span 11; }   /* de 48: izquierda 12 · gráfica 25 · reparto 11 */
     .res-line { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .res-grid > .res-next { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 1.5rem; padding-top: .35rem; padding-bottom: .35rem; } .res-next .res-h { margin: 0; white-space: nowrap; }
     .res-risk .res-cols, .res-quality .res-cols { column-gap: .8rem; } .res-risk .res-row, .res-quality .res-row { white-space: nowrap; }
-    #resDonut { position: absolute; inset: 0; } .res-donut { flex: 1 1 0; min-height: 170px; } .res-donut-legend { font-size: .78rem; padding-top: .2rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; }
+    .res-riskline { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .5rem; font-size: .7rem; padding-bottom: .3rem; margin-bottom: .2rem; border-bottom: 1px solid var(--bs-border-color-translucent); white-space: nowrap; }
+    .res-stack:not(.res-main):not(.res-dist) .res-near > div, .res-near .res-spread { justify-content: flex-start; } .res-near .res-row { padding: .1rem 0; }
+    .res-near .res-sub { padding-bottom: .15rem; margin-bottom: .1rem; border-bottom: 1px solid var(--bs-border-color-translucent); }
+    .res-sub { font-size: .62rem; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--bs-secondary-color); }
+    /* Reparto: las cifras de concentración, en mini-fichas encima del rosco (la leyenda de valores va debajo) */
+    .res-conc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: .1rem 0 .3rem; }   /* encima del rosco */
+    .res-conc .res-tile { padding: .2rem .15rem; } .res-conc .res-tile > b { font-size: .88rem; } .res-conc .res-tile > span { font-size: .64rem; letter-spacing: 0; text-transform: none; }
+    #resDonut { position: absolute; inset: 0; } .res-donut { flex: 1 1 0; min-height: 150px; } .res-donut-legend { font-size: .78rem; padding-top: .2rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; }
     .res-dl { display: flex; align-items: center; gap: .4rem; padding: .06rem 0; } .res-dl .dot { width: .6rem; height: .6rem; border-radius: 50%; flex: none; } .res-dl .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .res-dist > .res-card { flex: 1 1 auto; }
+    /* columna izquierda: las filas se reparten por el alto de su tarjeta en vez de dejar el hueco abajo */
+    .res-stack:not(.res-main):not(.res-dist) .res-cols { flex: 1 1 auto; }
+    .res-stack:not(.res-main):not(.res-dist) .res-cols > div, .res-spread { display: flex; flex-direction: column; justify-content: space-evenly; }
+    .res-spread { flex: 1 1 auto; }
     .res-stack { display: flex; flex-direction: column; gap: .5rem; min-width: 0; } .res-stack > .res-card { flex: 1 1 auto; }    /* el alto que sobra se reparte entre las tarjetas de la columna */
-    .res-grid > .res-kpis { grid-column: 1 / -1; display: flex; background: var(--fin-card-bg); border-radius: .5rem; padding: .4rem 0; }
-    .res-kpi { flex: 1 1 0; min-width: 0; padding: 0 1rem; border-left: 1px solid var(--bs-border-color); display: flex; flex-direction: column; }
-    .res-kpi:first-child { border-left: 0; flex-grow: 1.3; }
+    .res-grid > .res-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.25fr; gap: .5rem; }
+    .res-kpi { min-width: 0; padding: .35rem .9rem .35rem; display: flex; flex-direction: column; background: var(--fin-card-bg); border-radius: .5rem; }
     .res-kpi-l { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); }
-    .res-kpi-row { display: flex; align-items: baseline; gap: .5rem; white-space: nowrap; overflow: hidden; }
-    .res-kpi-v { font-size: 1.3rem; font-weight: 700; line-height: 1.25; } .res-kpi-main .res-kpi-v { font-size: 1.6rem; }
-    .res-kpi-s { font-size: .74rem; overflow: hidden; text-overflow: ellipsis; }
-    .res-mv { display: grid; grid-template-columns: 3.4rem 1fr 3.7rem; align-items: center; gap: .45rem; font-size: .8rem; padding: .1rem 0; }
+    .res-kpi-v { font-size: 1.5rem; font-weight: 700; line-height: 1.15; white-space: nowrap; } .res-kpi-main .res-kpi-v { font-size: 1.7rem; }
+    .res-kpi-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .7rem; min-width: 0; white-space: nowrap; }
+    .res-kpi-s2 { font-size: 1.05rem; font-weight: 700; }
+    .res-kpi-s { font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-kpi-next .res-chip { padding: 0; } .res-kpi-next .res-peek { display: none; } .res-kpi-next .res-chip-wrap { display: inline; }
+    .res-mv { display: grid; grid-template-columns: 3.4rem 1fr 3.7rem; align-items: center; gap: .45rem; font-size: .8rem; padding: .05rem 0; }
     .res-mv > .num-font { text-align: right; }
+    .res-moves { column-gap: .8rem; } .res-moves .res-mv { grid-template-columns: auto minmax(1.5rem, 1fr) auto; gap: .35rem; font-size: .76rem; }   /* columna estrecha: la barra no desaparece */
     .res-mv-bar { height: .38rem; background: rgba(128,128,128,.13); border-radius: .2rem; overflow: hidden; } .res-mv-fill { display: block; height: 100%; border-radius: .2rem; min-width: 2px; } .res-mv-fill.up { background: var(--bs-success); } .res-mv-fill.down { background: var(--bs-danger); }
-    .res-periods { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .35rem; }
-    .res-per { display: flex; align-items: baseline; gap: .4rem; padding: .12rem .6rem; font-size: .78rem; color: inherit; background: transparent;
+    .res-periods { display: flex; gap: .2rem; margin-bottom: .35rem; }   /* una sola fila: periodo, % y debajo los pp frente al índice */
+    .res-per { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.2; padding: .12rem .1rem; font-size: .7rem; white-space: nowrap; color: inherit; background: transparent;
                border: 1px solid var(--bs-border-color); border-radius: .35rem; cursor: pointer; }
+    .res-per > span { font-size: .6rem; } .res-per small { font-size: .6rem; min-height: .72rem; }
+    /* Fundamentales: fichas de 3 × 2 que llenan la tarjeta */
+    .res-tiles { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: .35rem; }
+    .res-tile { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; min-width: 0; padding: .25rem .35rem; border: 1px solid var(--bs-border-color-translucent); border-radius: .4rem; }
+    .res-tile > span { max-width: 100%; font-size: .6rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-tile > b { font-size: 1.2rem; line-height: 1.2; white-space: nowrap; }
     .res-per:hover { background: rgba(128,128,128,.12); } .res-per.active { border-color: #3b82f6; background: rgba(59,130,246,.14); }
-    .res-card { background: var(--fin-card-bg); border-radius: .5rem; padding: .45rem .9rem; min-width: 0; display: flex; flex-direction: column; }
+    .res-card { background: var(--fin-card-bg); border-radius: .5rem; padding: .35rem .9rem; min-width: 0; display: flex; flex-direction: column; }
     .res-h { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: .3rem; }
     .res-big { font-size: 1.45rem; font-weight: 700; }
     .res-kv { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; font-size: .82rem; }
@@ -86,7 +127,7 @@
     .res-table { font-size: .82rem; width: auto; --bs-table-bg: transparent; } .res-table td, .res-table th { padding: .3rem .5rem; }
     #resChart { flex: 1 1 0; min-height: clamp(200px, 52vh, 600px); }   /* llena la tarjeta, que se estira con la columna de al lado */
     /* franja superior: avisos y próximos 30 días, cada chip abre su detalle */
-    .res-top { display: flex; gap: .5rem; margin-bottom: .6rem; font-size: .85rem; }   /* dos fichas: avisos | calendario */
+    .res-top { display: flex; gap: .5rem; margin-bottom: .5rem; font-size: .85rem; }   /* dos fichas: avisos | calendario */
     .res-top-g { flex: 1 1 0; display: flex; align-items: center; gap: .4rem; min-width: 0; flex-wrap: nowrap; padding: .35rem 1rem; border-radius: .5rem; background: var(--fin-card-bg); }
     .res-top-g:first-child { flex: 0 1 auto; max-width: 50%; }   /* la de la izquierda se ajusta a su contenido; la otra ocupa el resto */
     .res-chip-wrap { position: relative; }
@@ -99,10 +140,16 @@
     .res-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -.4rem; height: .4rem; }   /* puente: el ratón pasa del chip al desplegable sin cerrarlo */
     .res-pop-h { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: .25rem; }
     .res-pop-r { display: flex; justify-content: space-between; gap: 1rem; padding: .12rem 0; color: inherit; text-decoration: none; } .res-pop-r:hover b { text-decoration: underline; }
-    @media (max-width: 992px) { .res-grid > .res-kpis { flex-wrap: wrap; row-gap: .4rem; } .res-kpi { flex-basis: 50%; } .res-grid { grid-template-columns: 1fr; } .res-grid > * { grid-column: auto !important; } }
+    @media (max-width: 992px) { .res-grid > .res-kpis { grid-template-columns: 1fr 1fr; } .res-grid { grid-template-columns: 1fr; } .res-grid > * { grid-column: auto !important; } }
     /* filas más bajas para que quepan más posiciones (el estilo común pone 10 px arriba y abajo) */
     #activeTable tbody td, .tbl-pt tbody td { padding-top: .25rem; padding-bottom: .25rem; }
     #activeTable thead th, .tbl-pt thead th { padding-top: .4rem; padding-bottom: .4rem; }
+    /* Contable: el % de hoy en negrita y, por contraste, Títulos y P. medio apagados; debajo del último, lo que se ha movido en su moneda */
+    #activeTable td:nth-child(3) .chg-pill:not(.chg-stale) { padding: .12rem .45rem; border-radius: .4rem; min-width: 4.4rem; background: color-mix(in srgb, currentColor 13%, transparent); }
+    #activeTable td:nth-child(3) .chg-weak:not(.chg-stale) { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
+    #activeTable td:nth-child(3) .chg-strong:not(.chg-stale) { background: color-mix(in srgb, currentColor 24%, transparent); }
+    #activeTable td:nth-child(6), #activeTable td:nth-child(7) { color: var(--bs-secondary-color); }
+    #activeTable .price-move { font-size: .72rem; line-height: 1.1; }
     /* Fundamentales: cifras de las fichas y secciones del desglose */
     /* umbrales en el globo de cada columna: el globo es negro en modo claro y blanco en oscuro */
     .tooltip .tip-good { color: #4ade80; font-weight: 600; } .tooltip .tip-bad { color: #f87171; font-weight: 600; }
@@ -131,6 +178,9 @@
     .dist-donut-wrap { position: relative; }
     .dist-logos { position: absolute; inset: 0; pointer-events: none; }
     .dist-tag { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: auto; }
+    .pos-logo { width: 20px; height: 20px; object-fit: contain; background: rgba(255,255,255,.92); border-radius: 50%; padding: 1px; margin-right: .5rem; vertical-align: middle; box-shadow: 0 0 0 1px rgba(128,128,128,.25); }   /* logo en Activo (Contable y Seguimiento) */
+    .pos-logo-dark { background: #1b2230 !important; }   /* logo blanco (Uber…) */
+    .tm-logo { position: absolute; width: 26px; height: 26px; object-fit: contain; background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-shadow: 0 0 0 1px rgba(128,128,128,.25); pointer-events: none; }
     .dist-logo { width: 20px; height: 20px; object-fit: contain; background: #fff; border-radius: 50%; padding: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
     .dist-sym { font-size: .72rem; font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
     .dist-pct { font-size: .66rem; line-height: 1; color: #fff; opacity: .9; text-shadow: 0 1px 2px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }

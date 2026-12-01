@@ -10,6 +10,7 @@ HISTORY_DAYS = 180   # el histórico se limpia solo: se borran los episodios que
 # Un aviso que vuelve a salir dentro de este plazo es el mismo episodio (el precio baila alrededor del umbral):
 # se reabre con su estado de visto en vez de notificar otra vez. La misma señal de la misma sesión, siempre.
 REOPEN_DAYS = 7
+SIGNAL_SCOPES = ("resumen", "watchlist")   # los dos sitios donde se ven las señales del monitor de precios
 
 
 def _dict(n: DBNotice) -> Dict[str, Any]:
@@ -73,7 +74,10 @@ class SqlAlchemyNoticeRepository:
 
     def set_dismissed(self, keys: List[str], dismissed: bool = True) -> int:
         """Descarta (borrado lógico) los avisos: dejan de mostrarse mientras dure el episodio, también si vuelve
-        dentro de REOPEN_DAYS (se reabre el mismo). Si desaparece más tiempo y vuelve, es un aviso nuevo."""
+        dentro de REOPEN_DAYS (se reabre el mismo). Si desaparece más tiempo y vuelve, es un aviso nuevo.
+        Una señal del monitor (`<ámbito>|sig|…`) vale para todos los ámbitos: descartarla en el Resumen la descarta en la Watchlist."""
+        keys = list(keys) + [f"{sc}|sig|{p[2]}" for k in keys for p in [k.split("|", 2)]
+                             if len(p) == 3 and p[1] == "sig" for sc in SIGNAL_SCOPES if sc != p[0]]
         rows = self.db.query(DBNotice).filter(DBNotice.key.in_(keys), DBNotice.active.is_(True)).all()
         for n in rows:
             n.dismissed_at = now_iso() if dismissed else None
@@ -131,6 +135,28 @@ class SqlAlchemyNoticeRepository:
         pasó hoy sigue en la Bandeja de hoy y en Avisos aunque deje de cumplirse. Sin las descartadas."""
         q = (self.db.query(DBNotice).filter_by(category="signal", active=False).filter(DBNotice.dismissed_at.is_(None))
              .filter(DBNotice.first_seen >= since_iso).order_by(DBNotice.first_seen.desc()))
+        return [_dict(n) for n in q]
+
+    def mirror_dismissed_signals(self, scope: str) -> int:
+        """Las señales de este ámbito cuya gemela (misma empresa y señal) está descartada en el otro ámbito se descartan también:
+        cubre la que sale después de descartar la del otro sitio."""
+        others = [sc for sc in SIGNAL_SCOPES if sc != scope]
+        done = {k.split("|", 2)[2] for sc in others for k in self.dismissed_keys(sc) if k.count("|") >= 2 and k.split("|", 2)[1] == "sig"}
+        n = 0
+        if not done:
+            return n
+        for row in self.db.query(DBNotice).filter_by(scope=scope, category="signal", active=True).filter(DBNotice.dismissed_at.is_(None)):
+            if row.key.split("|", 2)[2] in done:
+                row.dismissed_at = now_iso()
+                row.seen_at = row.seen_at or row.dismissed_at
+                n += 1
+        self.db.commit()
+        return n
+
+    def day_signals(self, scope: str, day: str) -> List[Dict[str, Any]]:
+        """Señales «del día» (movimiento anormal de la sesión) activas de ese ámbito cuya sesión es `day`."""
+        q = (self.db.query(DBNotice).filter_by(scope=scope, category="signal", kind="anormal", active=True, date=day)
+             .filter(DBNotice.key.like("%|1d")))
         return [_dict(n) for n in q]
 
     def active_signals(self) -> List[Dict[str, Any]]:

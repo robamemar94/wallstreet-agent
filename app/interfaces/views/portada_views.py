@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.application.services import agenda_service, base_valuation_service, cache_warmer, dividend_forecast, news_summary_service, notice_service, split_service, thesis_review_service
+from app.application.services import agenda_service, base_valuation_service, cache_warmer, dividend_forecast, market_events_service, news_summary_service, notice_service, split_service, thesis_review_service
 from app.application.services.thesis_ai_service import radar_week_start
 from app.application.services.portfolio_service import PortfolioService
 from app.infrastructure.db.database import get_db
@@ -179,7 +179,7 @@ def other_agenda(open_tickers, theses: Dict[str, Any], asset_repo: SqlAlchemyAss
     from app.application.services import results_calendar
     from app.application.services.thesis_review_service import _earnings_info
     from app.infrastructure.db.models import DBAsset
-    from app.interfaces.views.watchlist_views import proximity
+    from app.interfaces.views.watchlist_views import entry_proximity
     assets = {a.ticker: a for a in db_session.query(DBAsset).all()}
     favs = {t for t, a in assets.items() if a.is_favorite}
     following = {t for t, a in assets.items() if (a.data or {}).get("status") == "ACCEPTED"}
@@ -203,7 +203,7 @@ def other_agenda(open_tickers, theses: Dict[str, Any], asset_repo: SqlAlchemyAss
         zone = None
         price = (INDEX_CACHE["data"].get(t) or {}).get("price")
         if t in watch and price:
-            group, drop = proximity(base_valuation_service.live(t, data, price), price)
+            group, drop = entry_proximity(t, data, price)
             zone = {"group": group, "drop": drop} if group != "sin" else None
         meta[t] = {"fav": t in favs, "watch": t in watch, "following": t in following, "zone": zone}
     out = {**agenda_service.build_other_agenda(datetime.date.today(), results), "meta": meta}
@@ -219,7 +219,7 @@ def watchlist_day(open_tickers, theses: Dict[str, Any], asset_repo: SqlAlchemyAs
     """Watchlist del día (añadidas a mano + favoritas): en zona de compra, a punto de entrar y movimientos fuertes de
     hoy, con los precios en directo."""
     from app.interfaces.views.portfolio_views import day_change
-    from app.interfaces.views.watchlist_views import proximity
+    from app.interfaces.views.watchlist_views import entry_proximity
     tickers = sorted(set(asset_repo.get_watch_candidates()) | {i["ticker"] for i in watch_repo.list_items()})
     ensure_prices_cached(tickers, asset_repo)
     items = []
@@ -229,7 +229,7 @@ def watchlist_day(open_tickers, theses: Dict[str, Any], asset_repo: SqlAlchemyAs
             continue
         data = asset_repo.get_asset_data(t)
         day = day_change(1, p["price"], p.get("prev"), p.get("last_date"), data.get("currency", "USD"))
-        group, drop = proximity(base_valuation_service.live(t, data, p["price"]), p["price"])
+        group, drop = entry_proximity(t, data, p["price"])
         items.append({"ticker": t, "thesis_id": (theses.get(t) or {}).get("id"), "held": t in open_tickers,
                       "drop": drop, "day_pct": None if day["closed"] else day["pct"], "closed": day["closed"]})
     return agenda_service.watchlist_today(items)
@@ -257,8 +257,10 @@ def centro_context(repo: SqlAlchemyThesisRepository, notice_repo: SqlAlchemyNoti
         if tx["ticker"] in open_tickers and (tx["ticker"] not in first_buy or tx["date"] < first_buy[tx["ticker"]]):
             first_buy[tx["ticker"]] = tx["date"]
     attention += split_service.portfolio_notices(first_buy, splits)
-    manual = [(t, "precio de referencia de la tesis", th.get("reference_date"), f"/tesis/{th['id']}")
-              for t, th in theses.items() if th.get("reference_price")]
+    # toda tesis escrita antes de un split: su precio de referencia o, sin él, las cifras por acción del documento
+    manual = [(t, "precio de referencia de la tesis" if th.get("reference_price")
+               else "dato por acción de la tesis (BPA, dividendo, FCF)", th.get("reference_date"), f"/tesis/{th['id']}")
+              for t, th in theses.items()]
     for t in row_tickers:
         bval = asset_repo.get_asset_data(t).get(base_valuation_service.ASSET_KEY) or {}
         if bval.get("metric_value"):
@@ -329,23 +331,52 @@ def bandeja_hide(body: Dict[str, Any], db_session: Session = Depends(get_db)):
     return {"keys": keys}
 
 
-def agenda_weeks(results: List[Dict[str, Any]], dividends: Optional[List[Dict[str, Any]]] = None,
-                 today: Optional[datetime.date] = None) -> List[Dict[str, Any]]:
-    """La agenda de 30 días por semanas (lunes a domingo): [{label «Esta semana» / «La próxima» / «En 2 semanas»,
-    span «del lun 26 oct al dom 1 nov», items: [{ticker, date, kind, gross_eur}]}]."""
-    weeks: Dict[datetime.date, List[Dict[str, Any]]] = {}
-    for i in list(results) + list(dividends or []):
-        d = i["date"] if isinstance(i["date"], datetime.date) else datetime.date.fromisoformat(str(i["date"])[:10])
-        weeks.setdefault(d - datetime.timedelta(days=d.weekday()), []).append({**i, "date": d, "rank": i.get("rank", 0)})
-    meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
-    this_monday = (today or datetime.date.today()) - datetime.timedelta(days=(today or datetime.date.today()).weekday())
+# orden cronológico dentro de un día: sin hora (suelen ser europeas o asiáticas, ya publicadas), antes de abrir, en sesión, tras el cierre
+TIME_ORDER = {None: 0, "pre": 1, "time": 2, "after": 3}
+
+
+def agenda_grid(today: datetime.date, agenda: Dict[str, Any], other: Dict[str, Any],
+                events: List[Dict[str, Any]] = ()) -> List[Dict[str, Any]]:
+    """Agenda de la portada como cuadrícula: esta semana y la próxima, de lunes a viernes (lo del fin de semana, en el
+    viernes). En cada día, junto: lo ya pasado (apagado); los resultados por momento (sin hora, antes de abrir, en sesión, tras
+    el cierre), en cada momento tu cartera primero y después lo que sigues (Tier 1 primero); los splits de tu cartera y de las
+    empresas con tesis, la macro (`market_events_service`: Fed, BCE, IPC y empleo de EE. UU.) y al final los cobros.
+    [{week, days: [{date, today, past, items: [{ticker, kind results|pay|ex|split|macro, held, tier, done, surprise_pct,
+    gross_eur, estimated, time, name, thesis_id, weekend; split: ratio, reverse; macro: label, desc, unit, hora, period,
+    actual, last}]}]}]."""
+    monday = today - datetime.timedelta(days=today.weekday())
+    as_date = lambda v: v if isinstance(v, datetime.date) else datetime.date.fromisoformat(str(v)[:10])
+    cells: Dict[datetime.date, List[tuple]] = {}
+
+    def put(item: Dict[str, Any], order: tuple):
+        d = as_date(item["date"])
+        cell = d - datetime.timedelta(days=max(0, d.weekday() - 4))   # sábado y domingo, al viernes
+        cells.setdefault(cell, []).append((order, {**item, "date": d, "weekend": d != cell}))
+
+    done = agenda["esta"].get("done", []) + other["esta"].get("done", [])
+    held_done = {(i["ticker"], i["date"]) for i in agenda["esta"].get("done", [])}
+    for i in done:
+        put({**i, "done": True, "held": (i["ticker"], i["date"]) in held_done}, (0, 0 if (i["ticker"], i["date"]) in held_done else 1, 0, i["ticker"]))
+    for w in ("esta", "proxima"):
+        for i in agenda[w]["upcoming"]:
+            put({**i, "kind": "results", "held": True}, (1, TIME_ORDER.get((i.get("time") or {}).get("kind"), 0), 0, i["ticker"]))
+        for i in agenda[w]["dividends"]:
+            put({**i, "kind": "ex" if i.get("kind") == "ex" else "pay", "held": True}, (2, 0, 0, i["ticker"]))
+        for i in other[w]["upcoming"]:
+            put({**i, "kind": "results"}, (1, TIME_ORDER.get((i.get("time") or {}).get("kind"), 0), 1 + i.get("rank", 1), i["ticker"]))
+    for i in events:
+        if i["kind"] == "split":
+            put({**i, "held": i.get("held", True)}, (1, 8, 0, i["ticker"]))
+        else:   # macro: sin ticker; lo que ya pasó lleva el dato publicado
+            put({**i, "ticker": i["label"]}, (1, 9, 0, i.get("hora") or "", i["label"]))
     out = []
-    for monday in sorted(weeks):
-        sunday = monday + datetime.timedelta(days=6)
-        n = (monday - this_monday).days // 7   # 0 esta semana, 1 la próxima…
-        label = "Esta semana" if n <= 0 else "La próxima" if n == 1 else f"En {n} semanas"
-        span = f"del lun {monday.day} {meses[monday.month - 1]} al dom {sunday.day} {meses[sunday.month - 1]}"
-        out.append({"label": label, "span": span, "items": sorted(weeks[monday], key=lambda x: x["date"])})
+    for n, label in ((0, "Esta semana"), (1, "La próxima")):
+        days = []
+        for k in range(5):
+            d = monday + datetime.timedelta(days=7 * n + k)
+            days.append({"date": d, "today": d == today, "past": d < today,
+                         "items": [i for _, i in sorted(cells.get(d, []), key=lambda x: x[0])]})
+        out.append({"week": label, "days": days})
     return out
 
 
@@ -362,13 +393,15 @@ def home_agenda_fragment(request: Request,
     other = other_agenda(pt["open_tickers"], pt["theses"], asset_repo, watch_repo, db_session)
     from app.application.services import results_calendar
     missing = results_calendar.pending(db_session, set(pt["open_tickers"]))
-    return templates.TemplateResponse("_portada_agenda.html", {
+    # splits anunciados de la cartera y de las empresas con tesis (cambian sus cifras por acción)
+    open_set = set(pt["open_tickers"])
+    events = [{**e, "held": e["ticker"] in open_set} if e.get("kind") == "split" else e
+              for e in market_events_service.week_events(datetime.date.today(), sorted(open_set | set(pt["theses"])))]
+    return templates.TemplateResponse("_portada_agenda_semanas.html", {
         "request": request, "agenda": agenda, "other": other,
+        "grid": agenda_grid(datetime.date.today(), agenda, other, events),
         # fechas por buscar con IA: el botón solo sale si hay varias cerca (una sola llamada para todas)
         "dates_pending": [t for t, _ in missing] if len(missing) >= results_calendar.MIN_BATCH else [],
-        # 30 días, por semanas (tu cartera con los cobros; lo que sigues, resultados)
-        "weeks_mine": agenda_weeks(agenda["mes"]["upcoming"], [d for d in agenda["mes"]["dividends"] if d.get("kind") != "ex"]),
-        "weeks_other": agenda_weeks(other["mes"]["upcoming"]),
         "theses_ids": {t: th["id"] for t, th in pt["theses"].items()}})
 
 

@@ -6,7 +6,7 @@ y `/portfolio#informes[-clave]` redirige. El panel (`_reports.html`) se pide a `
 `/portfolio/informes/{key}` (un informe); servicio `report_service`. Resumen corto en `app/CLAUDE.md`.
 
 - Fotos fijas semanales, mensuales, trimestrales y anuales.
-- El semanal, desde el sábado a las 12:00 y cuando ha terminado el radar de esa semana (`thesis_news_runner.radar_pending`;
+- El semanal, en cuanto ha terminado el radar de esa semana (el sábado desde las 8:00, sin hora fija) (`thesis_news_runner.radar_pending`;
   al acabar, el radar lo pide). Sus noticias, las que encontró ese radar (`radar_window`): las de su resumen semanal.
 - Se guardan en `settings` con la clave `report:<W|M|Q|Y><periodo>`.
 - El mes, el trimestre y el año en curso (`live_report`, clave `M-en-curso`…): del primer día a hoy, se calculan al
@@ -23,7 +23,25 @@ y `/portfolio#informes[-clave]` redirige. El panel (`_reports.html`) se pide a `
   cita las que se ven en la cartera (`ai.lessons_applied`, «Tus lecciones en esta cartera») y puede proponer hasta 2 nuevas
   (`lesson_proposals`), que quedan pendientes en Diario → Lecciones hasta que las aceptes. Sin llamada nueva: van en el
   mismo prompt. Si no hay lecciones fijadas, no se añade nada y la IA no propone.
-- Semanal y mensual: una pantalla en tres columnas (resultado · lo que hiciste · contexto). Compras y ventas por separado.
+- **Arriba, una barra** (07/11/2026; antes, un archivo a la izquierda): el tipo, `‹ periodo ▾ ›` (las flechas pasan al
+  periodo anterior o siguiente; el desplegable, con su rentabilidad, es la lista entera) y las fechas y marcas del informe
+  («en curso», «reconstruido»…, que el JS sube desde `.rep-meta`). El informe ocupa todo el ancho.
+- Semanal y mensual (07/11/2026): seis cifras (la sexta, «Peor caída» con el mejor y el peor día) y cuatro columnas que
+  llenan la ventana, cada una con su scroll y «↓ N más»:
+  - Evolución frente al S&P 500 y «Lo esencial» (`takeaways` + `_short_takeaways`: cuántas subieron, la divisa si pesa,
+    el año en el mensual, «desde febrero» si falta algún mensual de enero; «tus compras y ventas» solo con operaciones y desde 0,05 pp;
+    sin repetir la divisa ni los días, que ya están en las cifras). En el mensual,
+    también la volatilidad y la beta (de la curva) y el año mes a mes en una rejilla siempre a la vista bajo la evolución, con el total al final (`year_months`: los
+    mensuales guardados encadenados; S&P 500 en el globo);
+  - Posiciones: todas las que pesan o movieron algo (`positions` en `display`, también para «N de M en positivo»), con peso al cierre, % de la acción en euros (`performance.positions[].pct`), € del periodo y el icono
+    de noticia si el radar trajo alguna; la contribución en pp, en el globo;
+  - Tus decisiones;
+  - Tesis y noticias: en el semanal, el resumen de su radar (`radar_summary`: titular y qué revisar; solo se guarda el último,
+    así que lo tienen los semanales desde el 07/11/2026; llega en otro hilo después del informe y `_backfill_radar_summary` lo añade
+    en la pasada siguiente), las noticias con su resumen en el globo, el plan de salida al cierre
+    (`exit_watch`: lo que toca o está a ≤ 10 % del próximo corte, con el resumen de ≤ 8 días, como los avisos), watchlist, directivos y lo que viene.
+  - La peor caída, los días, la volatilidad y el año se calculan al enseñar (`_short_period_extras`, `year_months`), sin
+    guardarse. Las posiciones, `inaction` y `radar_summary` se guardan; `_backfill_positions` los añade a los guardados.
   - Arriba a la izquierda, la evolución del periodo (`curve`, `period_curves`): rentabilidad acumulada desde 0 % de la cartera
     frente al S&P 500, sesión a sesión desde el cierre anterior (la misma serie sin aportaciones del Rendimiento que usan el
     trimestral y el anual). En la tarjeta «Valor de la cartera», una miniatura del valor en euros (`spark`, con aportaciones; verde o

@@ -99,16 +99,44 @@ def _single_history(sym: str) -> Optional[pd.Series]:
         return None
 
 
-def download_history(symbols: List[str], fill: bool = True) -> pd.DataFrame:
+def _from_cached_superset(syms: List[str]) -> Optional[tuple]:
+    """Si una descarga reciente (de otra pantalla) ya incluye todos estos valores, se recorta en vez de volver a Yahoo.
+    Se quitan los días en que ninguno de ellos cotizó, como haría una descarga de solo esos valores."""
+    now = time.time()
+    for ts, _filled, raw in list(_cache.values()):
+        if now - ts < CACHE_TTL and all(s in raw.columns for s in syms):
+            sub = raw[syms].dropna(how="all")
+            return ts, sub.ffill(), sub
+    return None
+
+
+def cached_history(symbols: List[str]) -> pd.DataFrame:
+    """Cierres (sin rellenar) de los valores pedidos que ya estén en una descarga reciente, sin ir a Yahoo: de la que más
+    de ellos tenga. Los que no estén en caché, fuera. Vacío si no hay nada."""
+    now, best = time.time(), None
+    for ts, _filled, raw in list(_cache.values()):
+        if now - ts < CACHE_TTL:
+            cols = [s for s in dict.fromkeys(symbols) if s in raw.columns]
+            if cols and (best is None or len(cols) > len(best.columns)):
+                best = raw[cols].dropna(how="all")
+    return best if best is not None else pd.DataFrame()
+
+
+def download_history(symbols: List[str], fill: bool = True, force: bool = False) -> pd.DataFrame:
     """Cierres diarios de ~1 año y medio (para 52 semanas y media de 200). Cacheado 30 min.
+    force=True: descarga de nuevo aunque haya caché (el precargador, para que no caduque).
     fill=False: sin rellenar los días en que ese valor no cotizó (p. ej. EE. UU. antes de abrir, mientras Europa ya cotiza).
     Si Yahoo no devuelve algún valor en la descarga en bloque, se reintenta ese valor solo y, si tampoco, se usa su último
     histórico bueno guardado en disco (así un precio que falla no deja la cartera incompleta)."""
     key = ",".join(sorted(set(symbols)))
     cached = _cache.get(key)
-    if not (cached and time.time() - cached[0] < CACHE_TTL):
-        import yfinance as yf
+    if force or not (cached and time.time() - cached[0] < CACHE_TTL):
         syms = sorted(set(symbols))
+        cached = None if force else _from_cached_superset(syms)
+        if cached:
+            _cache[key] = cached
+            return cached[1] if fill else cached[2]
+        import yfinance as yf
         try:
             raw = yf.download(syms, period="18mo", auto_adjust=True, progress=False)
             df = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) or "Close" in raw.columns else raw
@@ -207,12 +235,14 @@ def adjusted_shares(tx: Dict[str, Any], splits: List[tuple]) -> float:
 
 
 def portfolio_changes(df: pd.DataFrame, transactions: List[Dict[str, Any]], splits: Dict[str, List[tuple]],
-                      benchmark: Optional[str] = None, rolling_days: Iterable[int] = ()) -> Dict[str, Any]:
+                      benchmark: Optional[str] = None, rolling_days: Iterable[int] = (),
+                      rolling_months: Iterable[int] = ()) -> Dict[str, Any]:
     """Rentabilidad de la cartera en los periodos de period_starts (1D, 1S, 1M, YTD, 1A), RESPETANDO LAS FECHAS DE
     COMPRA Y VENTA: las acciones al inicio del periodo se reconstruyen con las operaciones y las compras/ventas dentro del
     periodo son aportaciones/retiradas (Modified Dietz), así una compra no cuenta como ganancia.
     transactions: [{ticker, date, type BUY|SELL, shares, price, currency, fx}] (fx = EUR por unidad, opcional).
-    rolling_days: además, periodos corridos («7d», «30d»…): desde el último cierre de hace N días naturales."""
+    rolling_days: además, periodos corridos («7d», «30d»…): desde el último cierre de hace N días naturales.
+    rolling_months: ídem en meses («3m», «6m»): desde el último cierre de hace N meses."""
     tickers = sorted({t["ticker"] for t in transactions if t["ticker"] in df.columns})
     if not tickers:
         return {"total_eur": 0.0, "periods": {}, "positions": {}}
@@ -221,6 +251,9 @@ def portfolio_changes(df: pd.DataFrame, transactions: List[Dict[str, Any]], spli
     for n in rolling_days:
         before = index[index <= now - pd.Timedelta(days=n)]
         starts[f"{n}d"] = before[-1] if len(before) else index[0]
+    for n in rolling_months:
+        before = index[index <= now - pd.DateOffset(months=n)]
+        starts[f"{n}m"] = before[-1] if len(before) else index[0]
     by_ticker = {t: [x for x in transactions if x["ticker"] == t] for t in tickers}
 
     def price_fx(t: str, when) -> Optional[tuple]:
@@ -378,9 +411,11 @@ def price_stats(close: pd.Series, bench: Optional[pd.Series] = None) -> Optional
     # componente propio frente al mercado (beta de 1 año)
     if bench is not None and sigma:
         b = bench.dropna().pct_change().dropna()
-        joined = pd.concat([rets, b], axis=1, join="inner").dropna().iloc[-252:]
-        if len(joined) > 60:
-            x, y = joined.iloc[:, 1].values, joined.iloc[:, 0].values
+        # días comunes con reindex: el concat «inner» infería la frecuencia del índice en cada valor (1,7 s en la Watchlist)
+        b_al = b.reindex(rets.index)
+        common = b_al.notna().values
+        x, y = b_al.values[common][-252:], rets.values[common][-252:]
+        if len(x) > 60:
             beta = float(np.cov(y, x)[0, 1] / np.var(x)) if np.var(x) else 1.0
             resid_sigma = float(np.std(y - beta * x))
             b_week = float(bench.dropna().iloc[-1] / bench.dropna().iloc[-6] - 1)

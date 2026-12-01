@@ -15,7 +15,7 @@ from app.infrastructure.dependencies import get_asset_repository, get_portfolio_
 from app.application.services.portfolio_service import PortfolioService
 
 import agents as crew_logic
-from utils.parsers import parse_summary, parse_sub_report
+from utils.parsers import parse_headline, parse_summary, parse_sub_report, parse_situation, SITUATION_LABELS
 from tools.search_tool import generate_15y_financials_json, generate_fair_pe_json, parse_manual_audit_to_financials, generate_base_valuation_json
 from app.application.services import base_valuation_service, portfolio_roles_service
 from app.application.services.thesis_service import quote_unit_factor
@@ -114,9 +114,51 @@ def financial_tables_context(db_data: dict, sections: tuple = STATEMENTS) -> str
     return ""
 
 
+AUDIT_STATEMENTS = {"income": "income_statement", "balance": "balance_sheet", "cashflow": "cash_flow"}
+
+
+def audit_statements(db_data: dict) -> str:
+    """Las tres cuentas para la auditoría forense (JSON {income, balance, cashflow}). Salen de la estructura guardada
+    (10 ejercicios + LTM) y no del texto pegado: ese solo trae las columnas del último pegado y no recoge el año que
+    añade Yahoo. Sin estructura, el texto pegado."""
+    struct = db_data.get("full_audit_structure")
+    if not (struct and struct.get("years")):
+        return json.dumps(db_data.get("manual_audit_raw", {}))
+    years, keep = struct["years"], _kept_years(struct["years"])
+    note = "(cifras monetarias en millones; márgenes en tanto por uno)"
+    return json.dumps({key: f"{note}\n" + _ctx_table(sec.replace("_", " ").title(), years, struct.get(sec) or {}, keep)
+                       for key, sec in AUDIT_STATEMENTS.items()}, ensure_ascii=False)
+
+
+def accounts_facts(db_data: dict) -> str:
+    """Hechos de las cuentas (`accounts_notes`): partidas puntuales y cambios de presentación, apuntados al cargarlas.
+    Son datos, no opiniones; vacío si no hay."""
+    notes = (db_data.get("accounts_notes") or "").strip()
+    return f"\n--- HECHOS DE LAS CUENTAS (partidas puntuales y cambios de presentación) ---\n{notes}\n" if notes else ""
+
+
+def pillar_context(db_data: dict, idx: int) -> str:
+    """Lo que ve un pilar de las Normas: los hechos de las cuentas, las cuentas que necesita y los ratios forenses.
+    Sin la síntesis de la auditoría ni notas de otros informes: cada pilar se juzga de forma independiente (si no, el
+    veredicto, que pesa auditoría y normas, contaría dos veces la misma opinión)."""
+    return accounts_facts(db_data) + financial_tables_context(db_data, PILLAR_STATEMENTS[idx])
+
+
+def independent_context(db_data: dict) -> str:
+    """Lo que ven Franquicia y Dirección: los hechos de las cuentas, las cuentas y los ratios, sin la síntesis de la
+    auditoría (su nota y veredicto anclarían su juicio, y el veredicto, que pesa los tres, contaría dos veces). Con las
+    métricas de los pilares (ROIC medio, ROIIC, CAGR por acción): las mismas cifras para todos, sin recalcular."""
+    from app.application.services.forensic_ratios_service import pillar_metrics_markdown
+    metrics = pillar_metrics_markdown(db_data.get("full_audit_structure"))
+    return accounts_facts(db_data) + (f"\n--- MÉTRICAS DE LOS PILARES ---\n{metrics}\n" if metrics else "") \
+        + financial_tables_context(db_data)
+
+
 def get_enriched_audit_context(db_data: dict) -> str:
-    """Lo que ven los agentes como «auditoría»: la síntesis forense + las cuentas + los ratios forenses."""
-    return (db_data.get("audit", "") or "") + "\n" + financial_tables_context(db_data)
+    """Lo que ven los agentes como «auditoría» (abogado del diablo, veredicto, valoración, tesis): la síntesis forense +
+    los hechos de las cuentas (FCF inflado por reservas o SBC, partidas puntuales: datos para no valorar sobre cifras
+    sucias) + las cuentas + los ratios forenses."""
+    return (db_data.get("audit", "") or "") + "\n" + accounts_facts(db_data) + financial_tables_context(db_data)
 
 
 def pillar_score(raw) -> str:
@@ -127,6 +169,37 @@ def pillar_score(raw) -> str:
         return raw
     v = float(m.group(1).replace(",", "."))
     return f"{v:.1f}/2.0" if v <= 2.0 else raw
+
+
+def _pillar_value(raw) -> Optional[float]:
+    import re
+    m = re.match(r"\s*([0-9]+(?:[.,][0-9]+)?)\s*/\s*2(?:\.0)?\b", pillar_score(raw) or "")
+    return float(m.group(1).replace(",", ".")) if m else None
+
+
+def combine_growth_pillar(raw_past: str, raw_runway: str) -> tuple:
+    """Junta los dos agentes del Pilar 2: (texto, nota, pros, contras, descarte, situación especial, partes).
+    Nota = la de la trayectoria, como mucho el tope de la pista (sin tope legible, la de la trayectoria).
+    Partes: las dos por separado, para las sub-pestañas de la ficha (`growth_pillar_view`)."""
+    from app.application.services import growth_pillar_view
+    raw_past, situation = parse_situation(raw_past)   # va dentro del <resumen>: antes de que parse_summary lo quite
+    text_a, score_a, pros_a, cons_a, rej_a = parse_summary(raw_past)
+    text_b, cap_raw, pros_b, cons_b, rej_b = parse_summary(raw_runway)
+    past, cap = _pillar_value(score_a), _pillar_value(cap_raw)
+    if past is None:
+        score = pillar_score(score_a)
+        note = "Sin nota de la trayectoria legible."
+    elif cap is not None and cap < past:
+        score = f"{cap:.1f}/2.0"
+        note = f"**Nota del pilar: {cap:.1f}/2.0**: la trayectoria ({past:.1f}) con el tope por pista ({cap:.1f})."
+    else:
+        score = f"{past:.1f}/2.0"
+        note = f"**Nota del pilar: {past:.1f}/2.0**: la de la trayectoria; la pista no la limita."
+    text_b = text_b.replace("### Resumen del Agente\n**Score Final:**", "### Resumen de la pista\n**Tope por pista:**")
+    text = f"{note}\n\n{text_a.strip()}\n\n{text_b.strip()}"
+    rejection = " · ".join(r for r in (rej_a, rej_b) if r) or None
+    parts = growth_pillar_view.build_parts(text_a, score_a, text_b, cap_raw, raw_runway)
+    return text, score, pros_a + pros_b, cons_a + cons_b, rejection, situation, parts
 
 
 def rules_context(db_data: dict) -> str:
@@ -146,6 +219,10 @@ def rules_context(db_data: dict) -> str:
         out.append(f"\nPilar {p['n']} — {p['name']}: {score}")
         if db_data.get(f"rules_pilar{p['n']}_rejection"):
             out.append(f"🛑 {db_data[f'rules_pilar{p['n']}_rejection']}")
+        situation = db_data.get(f"rules_pilar{p['n']}_situation")
+        if isinstance(situation, dict) and situation.get("texto"):
+            out.append(f"⚑ Situación especial ({SITUATION_LABELS.get(situation.get('tipo'), situation.get('tipo'))}): "
+                       f"{situation['texto']} (la nota del pilar ya lo tiene en cuenta: no restar otra vez)")
         out += [f"+ {x}" for x in p["pros"]] + [f"− {x}" for x in p["cons"]]
     return "\n".join(out)
 
@@ -203,6 +280,28 @@ def run_agent_task(task_id: str, ticker: str, report_type: str, company_name: st
     finally:
         RUNNING_TASKS.discard(task_id)
 
+DOWNSTREAM = ("verdict", "thesis", "val")          # lo que el abogado del diablo ataca «si ya existe»
+UPSTREAM = ("audit", "franchise", "mgmt_alloc")     # los análisis de calidad en que se basa
+
+
+def fresh_downstream(ticker: str, db_data: dict) -> dict:
+    """Veredicto, tesis y valoración para el abogado del diablo, solo si son de la misma ronda: posteriores a la
+    auditoría, la franquicia y la dirección guardadas. Al rehacer los análisis, lo de la ronda anterior se queda fuera:
+    su nota anclaría el juicio. Sesión propia (claude_reports sustituye la de la tarea)."""
+    from sqlalchemy import func
+    from app.infrastructure.db.database import SessionLocal as session_factory
+    from app.infrastructure.db.models import DBTask
+    db = session_factory()
+    try:
+        made = {rt: str(d) for rt, d in db.query(DBTask.report_type, func.max(DBTask.created_at))
+                .filter(DBTask.ticker == ticker, DBTask.status == "success",
+                        DBTask.report_type.in_(DOWNSTREAM + UPSTREAM)).group_by(DBTask.report_type).all()}
+    finally:
+        db.close()
+    newest_up = max((made[k] for k in UPSTREAM if k in made), default="")
+    return {k: (db_data.get(k) or "") if not newest_up or made.get(k, "") >= newest_up else "" for k in DOWNSTREAM}
+
+
 def _auto_destroyer(asset_repo, ticker: str, company_name: str, db_data: dict, audit_ctx: str, rules_ctx: str) -> str:
     """Genera y guarda el abogado del diablo (como si se hubiera pulsado su botón) y devuelve su contexto condensado.
     Si falla, el veredicto sigue sin él. Su consumo de IA cuenta dentro del del veredicto."""
@@ -237,15 +336,15 @@ def _run_agent_task(task_id: str, ticker: str, report_type: str, company_name: s
         if report_type == "audit":
             # Equipo forense (3 analistas + síntesis) con las cuentas pegadas y los ratios calculados en Python
             from app.application.services.forensic_ratios_service import ratios_markdown
-            manual_raw = json.dumps(db_data.get('manual_audit_raw', {}))
+            manual_raw = audit_statements(db_data)
             ratios = ratios_markdown(db_data.get("full_audit_structure"), MAX_CONTEXT_YEARS)
             result = crew_logic.run_forensic_auditor(ticker, company_name, manual_raw, feedback, ratios)
         elif report_type == "franchise":
             from app.application.services.forensic_ratios_service import ratios_markdown
-            result = crew_logic.run_franchise_crew(ticker, company_name, feedback, audit_ctx,
+            result = crew_logic.run_franchise_crew(ticker, company_name, feedback, independent_context(db_data),
                                                    ratios_markdown(db_data.get("full_audit_structure"), MAX_CONTEXT_YEARS))
         elif report_type == "mgmt_alloc":
-            result = crew_logic.run_management_crew(ticker, company_name, feedback, audit_ctx)
+            result = crew_logic.run_management_crew(ticker, company_name, feedback, independent_context(db_data))
         elif report_type == "verdict":
             # Sin stress-test todavía: el mismo botón lo genera antes, para que el director lo tenga en cuenta
             if not destroyer_ctx:
@@ -287,18 +386,20 @@ def _run_agent_task(task_id: str, ticker: str, report_type: str, company_name: s
         elif report_type == "technical":
             result = crew_logic.run_technical_analyst(ticker, company_name, feedback, audit_ctx)
         elif report_type == "thesis_destroyer":
-            # Va antes del veredicto: ataca los análisis de calidad (enteros); veredicto, tesis y valoración, si ya existen
+            # Va antes del veredicto: ataca los análisis de calidad (enteros); veredicto, tesis y valoración solo si
+            # son de esta ronda (si se están rehaciendo, los viejos anclarían el juicio)
+            down = fresh_downstream(ticker, db_data)
             result = crew_logic.run_thesis_destroyer(
                 ticker,
                 company_name,
-                db_data.get("verdict", ""),
-                db_data.get("thesis", ""),
+                down["verdict"],
+                down["thesis"],
                 db_data.get("franchise", ""),
                 db_data.get("mgmt_alloc", ""),
                 feedback,
                 audit_ctx,
                 rules_ctx,
-                db_data.get("val", ""),
+                down["val"],
             )
         elif report_type in ["rules_pilar1", "rules_pilar2", "rules_pilar3", "rules_pilar4", "rules_pilar5"]:
             rule_indices = {
@@ -310,16 +411,28 @@ def _run_agent_task(task_id: str, ticker: str, report_type: str, company_name: s
             }
             idx = rule_indices[report_type]
             from app.application.services.forensic_ratios_service import pillar_metrics_markdown
-            pillar_ctx = (db_data.get("audit", "") or "") + "\n" + financial_tables_context(db_data, PILLAR_STATEMENTS[idx])
-            result = crew_logic.run_rules_auditor(ticker, company_name, feedback, pillar_ctx, rule_index=idx,
-                                                  pillar_metrics=pillar_metrics_markdown(db_data.get("full_audit_structure")))
+            metrics = pillar_metrics_markdown(db_data.get("full_audit_structure"))
+            if report_type == "rules_pilar2":
+                # trayectoria y pista, dos agentes en paralelo: se juntan abajo (combine_growth_pillar)
+                result = crew_logic.run_growth_pillar(ticker, company_name, feedback, pillar_context(db_data, idx), metrics)
+            else:
+                result = crew_logic.run_rules_auditor(ticker, company_name, feedback, pillar_context(db_data, idx), rule_index=idx,
+                                                      pillar_metrics=metrics)
         else:
             update_task_db(db_session, task_id, "error", error="Invalid report type")
             return
             
-        main_text, score, pros, cons, rejection = parse_summary(str(result))
+        situation = parts = None
+        if report_type == "rules_pilar2" and isinstance(result, tuple):
+            main_text, score, pros, cons, rejection, situation, parts = combine_growth_pillar(*result)
+        else:
+            main_text, score, pros, cons, rejection = parse_summary(str(result))
+        headline = parse_headline(result[0] if isinstance(result, tuple) else result)
         if report_type.startswith("rules_pilar"):
             score = pillar_score(score)
+        if report_type == "rules_pilar2":
+            asset_repo.save_asset_data(ticker, "rules_pilar2_situation", situation)
+            asset_repo.save_asset_data(ticker, "rules_pilar2_parts", parts)
         
         # Lógica especial para auditoría: separar en sub-informes si tiene delimitadores
         if report_type == "audit" and "---AUDIT_" in main_text:
@@ -367,11 +480,18 @@ def _run_agent_task(task_id: str, ticker: str, report_type: str, company_name: s
         asset_repo.save_asset_data(ticker, f"{report_type}_score", score)
         asset_repo.save_asset_data(ticker, f"{report_type}_pros", pros)
         asset_repo.save_asset_data(ticker, f"{report_type}_cons", cons)
+        asset_repo.save_asset_data(ticker, f"{report_type}_headline", headline)
         if rejection:
             asset_repo.save_asset_data(ticker, f"{report_type}_rejection", rejection)
-        
+        elif db_data.get(f"{report_type}_rejection"):
+            # el informe nuevo ya no lo descarta: no dejar el motivo del anterior
+            asset_repo.save_asset_data(ticker, f"{report_type}_rejection", None)
+
         logger.info(f"Reporte '{report_type}' generado exitosamente para {ticker}")
         html_result = markdown.markdown(main_text, extensions=['tables', 'fenced_code'])
+        if parts:   # Pilar 2: trayectoria y pista en sub-pestañas, igual que al cargar la ficha
+            from app.application.services import growth_pillar_view
+            html_result = growth_pillar_view.render_html(parts) or html_result
         # Guardar tokens y coste de esta ejecución para mostrarlos en la UI
         asset_repo.save_asset_data(ticker, f"{report_type}_usage", tracker.summary(month_search_queries()))
         update_task_db(db_session, task_id, "success", result=html_result)
@@ -500,6 +620,26 @@ async def edit_fair_pe(
     asset_repo.save_asset_data(ticker, "fair_pe_data", pe_data)
     return {"status": "success"}
 
+def previous_valuation_context(db_data: dict, old: dict) -> str:
+    """Lo que «Generar valoración base» debe tener en cuenta al rehacerla: la valoración guardada con su porqué, el plan
+    de salida (justo y cortes) y los hechos de las cuentas. Vacío si no hay valoración anterior."""
+    from app.application.services import exit_plan_service as ep
+    if not old or old.get("legacy"):
+        return ""
+    pct = lambda v: f"{float(v or 0) * 100:.1f} %"
+    lines = [f"--- VALORACIÓN ANTERIOR (guardada el {old.get('last_updated') or '¿?'}"
+             + (f", revisada el {old['reviewed_at']}" if old.get("reviewed_at") else "") + ") ---",
+             f"Métrica: {old.get('metric')} · base de medida: {old.get('year0_source')} · crecimiento {pct(old.get('growth'))}"
+             f" · múltiplo de salida {old.get('exit_multiple')}x · dividendo {old.get('dps') or 0} (crece {pct(old.get('div_growth'))})"
+             + (f" · múltiplo de compra {old['buy_multiple']}x" if old.get("buy_multiple") else ""),
+             f"Porqué: {old.get('rationale') or '(sin porqué)'}"]
+    cfg = ep.exit_cfg(db_data)
+    if any(cfg.get(k) for k in ep.EXIT_FIELDS):
+        lines.append(f"Plan de salida: justo {cfg.get('fair_multiple')}x · recortar ⅓ {cfg.get('trim1_multiple')}x · "
+                     f"salir {cfg.get('trim2_multiple')}x. Porqué: {cfg.get('rationale') or '(sin porqué)'}")
+    return "\n".join(lines) + "\n" + accounts_facts(db_data)
+
+
 @router.post("/valuation/{ticker}/generate")
 def generate_base_valuation(
     ticker: str,
@@ -516,14 +656,21 @@ def generate_base_valuation(
 
     db_data = asset_repo.get_asset_data(ticker)
     suggested = (db_data.get("fair_pe_data") or {}).get("fair_forward_pe")
-    data = generate_base_valuation_json(ticker, company_name, metric=metric, suggested_multiple=suggested)
+    old = base_valuation_service.stored(db_data) or {}
+    previous = previous_valuation_context(db_data, old)
+    data = generate_base_valuation_json(ticker, company_name, metric=metric, suggested_multiple=suggested,
+                                        previous=previous)
     if "error" in data:
         return {"status": "error", "message": data["error"]}
 
     # El valor de partida de la IA queda como sugerencia: por defecto se parte del TTM, que se actualiza solo
-    # la corrección de un año que hayas hecho a mano se conserva
-    anchor = (base_valuation_service.stored(db_data) or {}).get("anchor")
-    valuation = base_valuation_service.normalize({**data, "metric": metric, "dps": dps, "metric_value": None, "anchor": anchor},
+    # la corrección de un año que hayas hecho a mano y la base de medida (TTM o analistas) se conservan
+    if previous and data.get("dps") not in (None, ""):
+        dps = float(data["dps"])   # con valoración anterior, el dividendo razonado (p. ej. el que cubre la caja real)
+    valuation = base_valuation_service.normalize({**data, "metric": metric, "dps": dps, "metric_value": None,
+                                                  "anchor": old.get("anchor"), "buy_multiple": old.get("buy_multiple"),
+                                                  "year0_source": old.get("year0_source"),
+                                                  "basis_gap_pct": base_valuation_service.basis_gap_now(ticker) if metric == "eps" else None},
                                                  is_manual=False)
     valuation["metric_explanation"] = data.get("metric_explanation", "")
     valuation["metric_suggested"] = float(data["metric_value"]) if data.get("metric_value") else None
@@ -539,12 +686,77 @@ async def save_base_valuation(
     try:
         data = await request.json()
         valuation = base_valuation_service.normalize(data)
+        if valuation["basis_gap_pct"] is None and valuation["metric"] == "eps":   # la escala de los analistas al valorar
+            valuation["basis_gap_pct"] = base_valuation_service.basis_gap_now(ticker)
         valuation["metric_explanation"] = data.get("metric_explanation") or ""
         valuation["metric_suggested"] = data.get("metric_suggested")
         asset_repo.save_asset_data(ticker, base_valuation_service.ASSET_KEY, valuation)
         return {"status": "success", "data": valuation}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+class EntryPeIn(BaseModel):
+    pe: float                       # PER a 12 meses de entrada que sugiere Claude (bajo normal, no el mínimo)
+    rationale: Optional[str] = None
+    by: str = "claude"
+
+
+@router.post("/valuation/{ticker}/entry-pe")
+def set_entry_pe(ticker: str, body: EntryPeIn, asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository)):
+    """Guarda la sugerencia de PER de entrada (con fecha y porqué). Solo se ve junto a «Mi PER de compra»: no se aplica sola."""
+    if not 0 < body.pe < 300:
+        raise HTTPException(status_code=422, detail="PER fuera de rango")
+    sug = {"pe": round(body.pe, 1), "rationale": (body.rationale or "").strip()[:700], "by": body.by,
+           "date": datetime.now().strftime("%Y-%m-%d")}
+    asset_repo.save_asset_data(ticker, "entry_pe_ia", sug)
+    return {"status": "success", "data": sug}
+
+
+class ExitCfgIn(BaseModel):
+    fair_multiple: Optional[float] = None    # vacío = automático (el que da el 10 % al año con tu valoración)
+    trim1_multiple: Optional[float] = None   # vacío = 1,5× el justo
+    trim2_multiple: Optional[float] = None   # vacío = 2,0× el justo
+    rationale: Optional[str] = None
+    base: Optional[str] = None               # "ttm": medir sobre el BPA real (cíclica); "fwd": el de los analistas a 12 m
+    reason: Optional[str] = None
+
+
+@router.get("/ticker/{ticker}/salida")
+def get_exit_plan(ticker: str, db: Session = Depends(get_db),
+                  portfolio_service: PortfolioService = Depends(get_portfolio_service)):
+    """Plan de salida de cualquier empresa (justo, recortar ⅓, salir) con su configuración y referencias."""
+    from app.application.services import exit_plan_service as ep
+    return ep.plan_json(ep.full_plan(db, portfolio_service, ticker.upper()))
+
+
+@router.post("/ticker/{ticker}/salida")
+def save_exit_plan(ticker: str, payload: ExitCfgIn, db: Session = Depends(get_db),
+                   portfolio_service: PortfolioService = Depends(get_portfolio_service)):
+    """Fija justo y cortes de la empresa. Si tiene tesis, se escriben también en su YAML (misma fuente en las dos pantallas)."""
+    from app.application.services import exit_plan_service as ep
+    t = ticker.upper()
+    try:
+        ep.save_cfg(db, t, payload.model_dump(include=set(ep.EXIT_FIELDS)), payload.rationale or "", payload.reason)
+    except (ValueError, AssertionError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if payload.base in ("ttm", "fwd"):   # solo en la ficha (no va al YAML de la tesis)
+        SqlAlchemyAssetRepository(db).save_asset_data(t, ep.BASE_KEY, "ttm" if payload.base == "ttm" else None)
+    return ep.plan_json(ep.full_plan(db, portfolio_service, t))
+
+
+class ExitDeclineIn(BaseModel):
+    reason: str
+
+
+@router.post("/ticker/{ticker}/salida/no-lo-hago")
+def decline_exit_plan(ticker: str, payload: ExitDeclineIn, db: Session = Depends(get_db)):
+    """«No lo hago» al escalón pendiente del plan de salida (con el porqué, que va al Diario)."""
+    from app.application.services import exit_plan_service as ep
+    try:
+        return ep.decline(db, SqlAlchemyAssetRepository(db), ticker.upper(), payload.reason)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 
 @router.post("/valuation/{ticker}/reviewed")
 def mark_base_valuation_reviewed(ticker: str, asset_repo: SqlAlchemyAssetRepository = Depends(get_asset_repository)):
@@ -553,6 +765,8 @@ def mark_base_valuation_reviewed(ticker: str, asset_repo: SqlAlchemyAssetReposit
     if not valuation:
         return {"status": "error", "message": "No hay valoración guardada: guárdala para darla por revisada."}
     valuation["reviewed_at"] = datetime.now().strftime("%Y-%m-%d")
+    if valuation.get("metric", "eps") == "eps":   # revisada: la escala de los analistas de hoy pasa a ser la de referencia
+        valuation["basis_gap_pct"] = base_valuation_service.basis_gap_now(ticker) or valuation.get("basis_gap_pct")
     asset_repo.save_asset_data(ticker, base_valuation_service.ASSET_KEY, valuation)
     return {"status": "success", "reviewed_at": valuation["reviewed_at"]}
 
@@ -637,14 +851,28 @@ def _extract_audit_data(ticker: str, payload: dict, asset_repo: SqlAlchemyAssetR
         # 1. Guardar datos brutos
         asset_repo.save_asset_data(ticker, "manual_audit_raw", audit_data)
         
-        # 2. Extraer números estructurados
-        combined_text = f"{audit_data.get('income','')}\n{audit_data.get('balance','')}\n{audit_data.get('cashflow','')}"
-        extracted_fin = parse_manual_audit_to_financials(ticker, combined_text, audit_data.get('images'))
-        
+        # 2. Extraer números estructurados: el texto de fiscal.ai se lee sin IA (Gemini a veces se comía un cero);
+        #    Gemini solo si el texto no se entiende (p. ej. solo imágenes)
+        from app.application.services import fiscal_paste_service
+        extracted_fin = fiscal_paste_service.parse(audit_data)
+        how = "sin IA"
+        skipped = [name for _, name in (extracted_fin or {}).get("skipped_rows", [])]
+        if not extracted_fin:
+            combined_text = f"{audit_data.get('income','')}\n{audit_data.get('balance','')}\n{audit_data.get('cashflow','')}"
+            extracted_fin = parse_manual_audit_to_financials(ticker, combined_text, audit_data.get('images'))
+            how = "con Gemini"
+
         if extracted_fin and "years" in extracted_fin:
-            # lo nuevo manda en los años que trae; los antiguos que ya tenías y no vienen ahora se conservan
-            from app.application.services.financials_update_service import merge
-            extracted_fin = merge(asset_repo.get_asset_data(ticker).get("full_audit_structure"), extracted_fin)
+            # lo nuevo manda en los años que trae; los antiguos que ya tenías y no vienen ahora se conservan (y las filas
+            # que el pegado traía incompletas)
+            pasted_years = list(extracted_fin["years"])
+            extracted_fin = fiscal_paste_service.merge_paste(asset_repo.get_asset_data(ticker).get("full_audit_structure"),
+                                                             extracted_fin)
+            fixes = extracted_fin.pop("fixes", [])
+            if fixes:   # errores conocidos de fiscal.ai (corregidos o dudosos): a los hechos de las cuentas (los leen los informes)
+                notes = (asset_repo.get_asset_data(ticker).get("accounts_notes") or "").strip()
+                line = f"Al pegar ({datetime.now():%d/%m/%Y}): " + "; ".join(fixes) + "."
+                asset_repo.save_asset_data(ticker, "accounts_notes", f"{notes} {line}".strip())
             # Guardar la estructura COMPLETA para consulta del usuario
             asset_repo.save_asset_data(ticker, "full_audit_structure", extracted_fin)
             
@@ -653,7 +881,12 @@ def _extract_audit_data(ticker: str, payload: dict, asset_repo: SqlAlchemyAssetR
             chart_data["years"] = extracted_fin["years"]
             asset_repo.save_asset_data(ticker, "financials_hist_manual", chart_data)
             
-            return {"status": "success", "message": "Estructura completa extraída correctamente.", "data": extracted_fin}
+            bad = fiscal_paste_service.checks(extracted_fin, pasted_years)
+            msg = (f"Cuentas extraídas {how}." + (f" No cuadra: {', '.join(bad[:4])}." if bad else "")
+                   + (f" Revisa: {'; '.join(fixes[:3])}." if fixes else "")
+                   + (f" Filas del pegado sin todas las cifras (se conserva lo guardado): {', '.join(skipped[:4])}."
+                      if skipped else ""))
+            return {"status": "success", "message": msg, "data": extracted_fin}
         
         return {"status": "error", "message": "No se pudieron extraer datos numéricos válidos."}
     except Exception as e:
@@ -762,6 +995,7 @@ async def get_generate_status(
             "score": asset_data.get(f"{rt}_score", "N/A"),
             "pros": asset_data.get(f"{rt}_pros", []),
             "cons": asset_data.get(f"{rt}_cons", []),
+            "headline": asset_data.get(f"{rt}_headline", ""),
             "rejection": asset_data.get(f"{rt}_rejection", None),
             "is_legacy": task.is_legacy,
             "date": task.updated_at,

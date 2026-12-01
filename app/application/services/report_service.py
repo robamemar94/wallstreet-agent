@@ -1,7 +1,7 @@
 """
 Informes semanales, mensuales, trimestrales y anuales: una foto fija de cada periodo cerrado, para releerla después.
 
-Se generan solos al cerrar el periodo (semanal: el sábado desde mediodía y cuando ha terminado el radar de noticias de esa
+Se generan solos al cerrar el periodo (semanal: el sábado desde las 8:00, en cuanto ha terminado el radar de noticias de esa
 semana, que puede ser el lunes si la app no se arranca antes; sus noticias, las que encontró ese radar, como el resumen semanal de noticias; mensual y trimestral:
 el día 1; anual: el 1 de enero) y, la primera vez, hacia atrás desde la fecha de inicio de la cartera (marcados como
 «reconstruidos»: la rentabilidad, las operaciones y los dividendos se recalculan bien; lo que no se guardó en su día,
@@ -15,6 +15,7 @@ Se guardan en settings con la clave «report:<tipo><periodo>» (report:W2026-10-
 import calendar
 import datetime
 import logging
+import math
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 KEY_PREFIX = "report:"
 KINDS = {"W": "Semanal", "M": "Mensual", "Q": "Trimestral", "Y": "Anual"}
 AI_KINDS = ("M", "Q", "Y")    # con comentario de IA (a petición): en el semanal bastan los números
-WEEKLY_READY_HOUR = 12        # el informe semanal, el sábado desde esta hora (el radar empieza a las 8:00)
+WEEKLY_READY_HOUR = 8         # el semanal, el sábado desde que empieza el radar (RADAR_START_HOUR); espera a que termine (waits_for_radar)
 RECONSTRUCTED_AFTER_DAYS = 3  # generado más tarde que esto tras el cierre: «reconstruido»
 NOTICE_DAYS = 10              # avisos de informe nuevo, durante estos días
 CHECK_EVERY_S = 3600
@@ -134,6 +135,7 @@ def performance(df: pd.DataFrame, txs: List[Dict[str, Any]], splits, start: date
     aportaciones, no ganancias), el valor al principio y al final, y el S&P 500 en euros."""
     from app.application.services import price_monitor_service as pm
     end_ts, start_ts = pd.Timestamp(end), pd.Timestamp(start) - pd.Timedelta(days=1)   # desde el cierre anterior
+    currencies = {t["ticker"]: t.get("currency") for t in txs if t.get("currency")}
     dfe = df.loc[:end_ts]
     if dfe.empty:
         return {}
@@ -149,12 +151,25 @@ def performance(df: pd.DataFrame, txs: List[Dict[str, Any]], splits, start: date
                   for t, pnl in (ch.get("closed_pnl") or {}).items()]   # las vendidas en el periodo también suman o restan
     positions = [p for p in positions if p["pnl_eur"] is not None]
     positions.sort(key=lambda p: p["pnl_eur"], reverse=True)
+    for p in positions:   # lo que hizo la acción en euros en el periodo (las que sigues teniendo)
+        p["pct"] = None if p.get("sold") else _eur_change(df, p["ticker"], currencies.get(p["ticker"]), start_ts, end_ts)
     return {"pct": per.get("pct"), "pnl_eur": per.get("abs_eur"), "value_start": v0, "value_end": ch["total_eur"],
             "bench_pct": bench, "vs_bench": (per["pct"] - bench) if per.get("pct") is not None and bench is not None else None,
             "best": [p for p in positions[:top] if p["pnl_eur"] > 0], "worst": [p for p in positions[::-1][:top] if p["pnl_eur"] < 0],
             "n_up": sum(1 for p in positions if p["pnl_eur"] > 0), "n_down": sum(1 for p in positions if p["pnl_eur"] < 0),
             "pnl_by_ticker": {p["ticker"]: round(p["pnl_eur"], 2) for p in positions},
+            "positions": [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in p.items()} for p in positions],
             "fx_eur": per.get("fx_eur"), "incomplete": per.get("incomplete") or []}
+
+
+def _eur_change(df: pd.DataFrame, ticker: str, currency: Optional[str], start_ts: pd.Timestamp, end_ts: pd.Timestamp) -> Optional[float]:
+    """% de la acción en euros entre dos cierres (la divisa cuenta, como en lo que ganas tú)."""
+    from app.application.services.decision_review_service import eur_series
+    s = eur_series(df, ticker, currency)
+    if s is None:
+        return None
+    a, b = s.loc[:start_ts], s.loc[:end_ts]
+    return 100 * (float(b.iloc[-1]) / float(a.iloc[-1]) - 1) if len(a) and len(b) and a.iloc[-1] else None
 
 
 def nav_window(portfolio_service, db, start: datetime.date, end: datetime.date) -> Optional[Dict[str, Any]]:
@@ -468,7 +483,7 @@ def news(db, p: Dict[str, Any], limit: int = 8) -> List[Dict[str, Any]]:
         day = func.coalesce(func.nullif(func.substr(DBThesisNews.date, 1, 10), ""), func.substr(DBThesisNews.found_at, 1, 10))
         q = q.filter(day >= p["start"].isoformat(), day <= p["end"].isoformat())
     items = [{"ticker": tk, "date": (n.date or n.found_at or "")[:10], "title": n.title, "materiality": n.materiality,
-              "impact": getattr(n, "impact", None), "url": n.url} for n, tk in q.all()]
+              "impact": getattr(n, "impact", None), "url": n.url, "summary": n.summary} for n, tk in q.all()]
     items.sort(key=lambda n: (n["materiality"] or 0, n["date"]), reverse=True)
     return items[:limit]
 
@@ -541,6 +556,13 @@ def build(db, p: Dict[str, Any], portfolio_service, now: Optional[datetime.datet
     }
     if p["kind"] in ("W", "M"):   # la curva (rentabilidad frente al S&P 500) y el valor sesión a sesión
         report.update(period_curves(portfolio_service, db, since, p["end"], p["key"]))
+        try:
+            report["inaction"] = inaction(df, txs, splits, since, p["end"]) if not df.empty else None
+        except Exception:
+            logger.exception("Informe %s: no se pudo calcular inaction", p["key"])
+            report["inaction"] = None
+        if p["kind"] == "W":
+            report["radar_summary"] = radar_summary(db, p)
     if p["kind"] in ("Y", "Q"):   # balance: peor caída y cómo cambió la cartera; en el anual, tus decisiones y tesis
         try:
             nav = nav_window(portfolio_service, db, since, p["end"])
@@ -572,7 +594,37 @@ def build(db, p: Dict[str, Any], portfolio_service, now: Optional[datetime.datet
     if not reconstructed and p["kind"] in ("W", "M"):   # lo que viene (solo al cerrar el periodo: es la agenda de ese momento)
         nxt = next_period(p)
         report["agenda"] = agenda(open_now, nxt["start"], nxt["end"])
+        report["exit_watch"] = exit_watch(assets, open_now)
     return report
+
+
+def radar_summary(db, p: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Semanal: el resumen semanal de noticias de su radar (solo se guarda el último; si ya es de otra semana, None)."""
+    from app.application.services import news_summary_service
+    s = news_summary_service.load(db) or {}
+    if s.get("week") != (p["end"] + datetime.timedelta(days=1)).isoformat():
+        return None
+    return {k: s.get(k) for k in ("headline", "overview", "by_thesis", "to_review")}
+
+
+EXIT_QUIET = ("below_fair", "above_fair", "trimmed", "core_only", "declined")   # sin nada que hacer ni que vigilar
+EXIT_NEAR_STATUSES = ("below_fair", "above_fair", "trimmed")   # en estas, «cerca del corte» (como el aviso exit_near)
+
+
+def exit_watch(assets: Dict[str, Dict[str, Any]], held: List[str]) -> List[Dict[str, Any]]:
+    """Plan de salida al cierre (del resumen guardado, sin descargar nada): lo que toca o está cerca del próximo corte."""
+    from app.application.services.exit_plan_service import _near, fresh_summary
+    from utils.number_format import es
+    out = []
+    for t in held:
+        last = fresh_summary(assets.get(t) or {}) or {}   # uno viejo ya no dice nada (como en los avisos)
+        if not last.get("status"):
+            continue
+        near = _near(last) if last["status"] in EXIT_NEAR_STATUSES else None
+        if last["status"] not in EXIT_QUIET or near:
+            text = last.get("text") if not near else f"A un {es(near['gap'], 1)} % del corte {near['n']}"
+            out.append({"ticker": t, "status": last["status"], "text": text, "ratio": last.get("ratio")})
+    return sorted(out, key=lambda x: -(x["ratio"] or 0))
 
 
 def study_start(db, p: Dict[str, Any]) -> datetime.date:
@@ -645,14 +697,71 @@ def backfill_sections(db, portfolio_service) -> int:
         p = period(r.value["kind"], datetime.date.fromisoformat(r.value["start"]))
         r.value = {**r.value, **period_curves(portfolio_service, db, study_start(db, p), p["end"], r.value.get("key", ""))}
         flag_modified(r, "value")
+    wm += _backfill_positions(db, portfolio_service)
+    wm += _backfill_radar_summary(db)
     for r in rows:
         p = period(r.value["kind"], datetime.date.fromisoformat(r.value["start"]))
         fresh = build(db, p, portfolio_service)
-        keep = {k: r.value[k] for k in ("created_at", "reconstructed", "ai", "goals", "agenda") if k in r.value}
+        keep = {k: r.value[k] for k in ("created_at", "reconstructed", "ai", "goals", "agenda", "exit_watch", "radar_summary")
+                if r.value.get(k) is not None}
         r.value = {**fresh, **keep}
         flag_modified(r, "value")
     db.commit()
     return len(rows) + len(wm)
+
+
+def _backfill_positions(db, portfolio_service) -> list:
+    """Semanales y mensuales guardados antes de la tabla de posiciones: se añaden las posiciones (con su % en euros) y la
+    cartera sin tocar («inaction»); en el último semanal, también el resumen de su radar si aún es el de esa semana. El
+    resto del informe no se toca. Una vez hechos, no hace nada."""
+    from sqlalchemy.orm.attributes import flag_modified
+    from app.application.services import price_monitor_service as pm
+    from app.application.services.decision_review_service import symbols
+    rows = [r for r in db.query(DBSetting).filter(DBSetting.key.like(KEY_PREFIX + "%")).all()
+            if isinstance(r.value, dict) and r.value.get("kind") in ("W", "M") and r.value.get("start")
+            and "positions" not in (r.value.get("performance") or {})]
+    if not rows:
+        return []
+    try:
+        txs, splits = pm.load_transactions(portfolio_service, db)
+        df = pm.download_history(symbols(txs)) if txs else pd.DataFrame()
+    except Exception:
+        logger.exception("Informes: sin el histórico para añadir las posiciones")
+        return []
+    if df.empty:
+        return []
+    done = []
+    for r in rows:   # cada uno por separado: uno que falle no tira los demás arreglos de la pasada
+        try:
+            p = period(r.value["kind"], datetime.date.fromisoformat(r.value["start"]))
+            since = study_start(db, p)
+            perf = performance(df, txs, splits, since, p["end"])
+            extra = {"performance": {**(r.value.get("performance") or {}), "positions": perf.get("positions") or []}}
+            if "inaction" not in r.value:
+                extra["inaction"] = inaction(df, txs, splits, since, p["end"])
+        except Exception:
+            logger.exception("Informe %s: no se pudieron añadir las posiciones", r.value.get("key"))
+            continue
+        r.value = {**r.value, **extra}
+        flag_modified(r, "value")
+        done.append(r)
+    return done
+
+
+def _backfill_radar_summary(db) -> list:
+    """Semanales sin el resumen de su radar: se genera en otro hilo al acabar el radar y suele llegar después del informe.
+    Se añade mientras el resumen guardado sea el de esa semana (solo se guarda el último)."""
+    from sqlalchemy.orm.attributes import flag_modified
+    done = []
+    for r in db.query(DBSetting).filter(DBSetting.key.like(KEY_PREFIX + "W%")).all():
+        if not isinstance(r.value, dict) or r.value.get("kind") != "W" or r.value.get("radar_summary") or not r.value.get("start"):
+            continue
+        rs = radar_summary(db, period("W", datetime.date.fromisoformat(r.value["start"])))
+        if rs:
+            r.value = {**r.value, "radar_summary": rs}
+            flag_modified(r, "value")
+            done.append(r)
+    return done
 
 
 def generate_due() -> int:
@@ -794,6 +903,8 @@ def get(db, key: str) -> Optional[Dict[str, Any]]:
     if report.get("kind") == "Y":   # los dividendos del año anterior, para comparar
         prev = load(db, f"Y{int(report['start'][:4]) - 1}")
         report = {**report, "div_prev": ((prev or {}).get("dividends") or {}).get("total")}
+    if report.get("kind") == "M":   # el año hasta este mes
+        report = {**report, **year_months(db, report)}
     return display(report, cur)
 
 
@@ -819,9 +930,12 @@ def takeaways(r: Dict[str, Any]) -> List[str]:
             w = p["worst"][0]
             text += f"; {w['ticker']}, la que más restó ({es(w['pnl_eur'], 0, sign=True)} €)"
         out.append(text + ".")
+    short = r.get("kind") in ("W", "M")
+    if short:
+        out += _short_takeaways(r, p)
     ina = r.get("inaction") or {}
-    if ina.get("pct") is not None and p.get("pct") is not None:
-        gap = p["pct"] - ina["pct"]
+    gap = p["pct"] - ina["pct"] if ina.get("pct") is not None and p.get("pct") is not None and r.get("decisions") else None
+    if gap is not None and abs(gap) >= (0.5 if short else 0.05):   # en una semana o un mes, menos no dice nada
         out.append(f"Tus compras y ventas {'sumaron' if gap >= 0 else 'restaron'} {es(abs(gap), 1)} pp: sin tocar la cartera "
                    f"del principio, {es(ina['pct'], 1, sign=True)} %.")
     secs = [x for x in r.get("sectors") or [] if x["pnl_eur"]]
@@ -840,6 +954,22 @@ def takeaways(r: Dict[str, Any]) -> List[str]:
     dr = r.get("decision_results") or {}
     if dr.get("n_buys"):
         out.append(f"{dr['buys_beat']} de {dr['n_buys']} compras van por delante del {r.get('benchmark', 'S&P 500')} desde que las hiciste.")
+    return out
+
+
+def _short_takeaways(r: Dict[str, Any], p: Dict[str, Any]) -> List[str]:
+    """Semanal y mensual: cuántas subieron y, en el mensual, el año (la divisa y los días ya están en las cifras)."""
+    from utils.number_format import es
+    out = []
+    pos = r.get("positions") or None   # sin tabla (informe antiguo), los recuentos guardados
+    up = sum(1 for x in pos if (x.get("pnl_eur") or 0) > 0) if pos is not None else p.get("n_up")
+    down = sum(1 for x in pos if (x.get("pnl_eur") or 0) < 0) if pos is not None else p.get("n_down")
+    if up is not None and (up or down):
+        out.append(f"{up} de {len(pos) if pos is not None else up + down} empresas en positivo.")
+    y = r.get("ytd") or {}
+    if y.get("pct") is not None and len(r.get("year_months") or []) > 1:
+        bench = f" frente a {es(y['bench_pct'], 1, sign=True)} % del {r.get('benchmark', 'S&P 500')}" if y.get("bench_pct") is not None else ""
+        out.append(f"{'Desde ' + y['from'].lower() if y.get('from') else 'En ' + y['year']}, {es(y['pct'], 1, sign=True)} %{bench}.")
     return out
 
 
@@ -949,7 +1079,42 @@ def display(report: Dict[str, Any], currencies: Optional[Dict[str, str]] = None)
         r["news"], r["insiders"] = [], []
         if r.get("theses_close"):
             r["theses"] = []
+    if r.get("kind") in ("W", "M"):
+        _short_period_extras(r)
     return r
+
+
+def _short_period_extras(r: Dict[str, Any]) -> None:
+    """Semanal y mensual: de la curva ya guardada, la peor caída y el mejor y el peor día (en el mensual, también la
+    volatilidad y la beta); las empresas con noticia y lo esencial en frases. No cambia lo guardado."""
+    cv = r.get("curve") or {}
+    port, bench, dates = cv.get("port") or [], cv.get("bench") or [], cv.get("dates") or []
+    if len(port) > 1 and len(dates) == len(port):
+        rets = [(dates[i], 100 * (port[i] / port[i - 1] - 1)) for i in range(1, len(port)) if port[i] and port[i - 1]]
+        if rets:
+            best, worst = max(rets, key=lambda x: x[1]), min(rets, key=lambda x: x[1])
+            r["days"] = {"best": {"date": best[0], "pct": best[1]}, "worst": {"date": worst[0], "pct": worst[1]}}
+        r["drawdown"] = {"pct": _worst_fall([v for v in port if v]), "bench_pct": _worst_fall([b for b in bench if b]) if bench else None, "from": None}
+        if r["kind"] == "M":
+            r["risk"] = risk({"port": port, "bench": bench if len(bench) == len(port) else None, "from": None})
+    r["news_tickers"] = sorted({n.get("ticker") for n in r.get("news") or [] if n.get("ticker")})
+    r["positions"] = [x for x in (r.get("performance") or {}).get("positions") or []   # sin las que ni pesan ni movieron nada
+                      if (x.get("weight") or 0) >= 0.05 or x.get("sold") or abs(x.get("pnl_eur") or 0) >= 1]
+    r["takeaways"] = takeaways(r)
+
+
+def year_months(db, report: Dict[str, Any]) -> Dict[str, Any]:
+    """Mensual: los meses del año hasta este (de los mensuales guardados) y el año encadenado, frente al S&P 500."""
+    year, upto = report["start"][:4], report["start"][:7]
+    rows = db.query(DBSetting).filter(DBSetting.key.like(f"{KEY_PREFIX}M{year}-%")).all()
+    by = {r.value["start"][:7]: r.value for r in rows if isinstance(r.value, dict) and r.value.get("start", "")[:7] <= upto}
+    by[upto] = report
+    months = [{"label": by[k]["label"], "pct": (by[k].get("performance") or {}).get("pct"),
+               "bench_pct": (by[k].get("performance") or {}).get("bench_pct")} for k in sorted(by)]
+    chain = lambda key: (100 * (math.prod(1 + m[key] / 100 for m in months) - 1)) if all(m[key] is not None for m in months) else None
+    first = sorted(by)[0]
+    since = MONTHS[int(first[5:7]) - 1] if first[5:7] != "01" else None   # sin el mensual de enero: el año va desde ese mes
+    return {"year_months": months, "ytd": {"pct": chain("pct"), "bench_pct": chain("bench_pct"), "year": year, "from": since}}
 
 
 # --- Avisos ---------------------------------------------------------------------------------------------------------

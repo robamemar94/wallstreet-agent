@@ -21,7 +21,7 @@
                             {% for a in distribution.assets %}
                                 <tr data-i="{{ loop.index0 }}" title="{{ a.name }}{{ ' · ' ~ a.members|join(', ') if a.members else '' }}">
                                     <td class="dist-legend-dot"><span class="dist-dot" data-i="{{ loop.index0 }}"></span></td>
-                                    <td class="dist-legend-logo">{% if a.ticker %}<img src="/logo/{{ a.ticker|urlencode }}" alt="" class="dist-logo" onerror="this.remove()">{% endif %}</td>
+                                    <td class="dist-legend-logo">{% if a.ticker %}<img src="/logo/{{ a.ticker|urlencode }}" alt="" class="dist-logo{{ ' pos-logo-dark' if logo_claro(a.ticker) }}" onerror="this.remove()">{% endif %}</td>
                                     <td><strong>{{ clean_ticker(a.ticker) if a.ticker else a.label }}</strong></td>
                                     <td class="text-end num-font fw-semibold">{{ num(a.pct, 1) }}%</td>
                                 </tr>

@@ -11,16 +11,16 @@
             } %}
             {% macro render_report_card(key, label_full) %}
             <div id="{{ key }}" class="qa-root {{ 'qa-fill' if key not in ['val', 'technical', 'rules'] }}">
-                {% set has_financial_data = db.get('full_audit_structure') or db.get('financials_hist_manual') %}
+                {% set has_financial_data = fin_loaded %}
                 {% set has_verdict_deps = db.get('audit') and db.get('franchise') and db.get('mgmt_alloc') %}
                 {% set has_val_deps = db.get('verdict') %}
                 {% set has_thesis_deps = db.get('verdict') %}
 
                 {% set is_disabled = false %}
                 {% set disabled_title = "" %}
-                {% if key == 'pe_forensic' and not has_financial_data %}
+                {% if not has_financial_data %}
                     {% set is_disabled = true %}
-                    {% set disabled_title = "Primero debes extraer los datos en la pestaña de Auditoría" %}
+                    {% set disabled_title = "Faltan los estados financieros: cárgalos en Finanzas" %}
                 {% elif key in ['verdict', 'thesis_destroyer'] and not has_verdict_deps %}
                     {% set is_disabled = true %}
                     {% set disabled_title = "Aún faltan análisis previos. Ejecuta primero: Franquicia, Auditoría y Dirección." %}
@@ -98,11 +98,11 @@
                 <!-- Listado de los 5 Pilares de Calidad -->
                 <div class="d-flex flex-column gap-1 mb-0 rules-list">
                     {% set rules_steps = [
-                        ('rules_pilar1', '🛡️ Pilar 1: Foso Competitivo, Pricing Power y Riesgo Terminal', 'Auditoría del margen bruto de los últimos 10 años, pricing power, ventajas de costes y riesgo terminal ante disrupción por IA o tecnología.', 2.0),
-                        ('rules_pilar2', '📈 Pilar 2: Crecimiento de Ventas, FCF Total y BPA', 'Cálculo de CAGR de ingresos, FCF Total (no por acción) y BPA a 3, 5 y 10 años, y análisis de la dilución de acciones en circulación.', 2.0),
-                        ('rules_pilar3', '⚙️ Pilar 3: ROIC, Márgenes y Eficiencia del Capital', 'Análisis de ROIC promedio a 10 años con Goodwill, margen EBIT medio a 10 años y la cascada de márgenes: bruto -> EBIT -> FCF.', 2.0),
-                        ('rules_pilar4', '🏰 Pilar 4: Solvencia, Liquidez y Riesgo de Refinanciación', 'Cálculo de ratios de los últimos 10 años (Deuda/FCF, Quick Ratio, FCF/EBITDA), calendario de vencimientos y capacidad de estrés financiero.', 2.0),
-                        ('rules_pilar5', '👔 Pilar 5: Asignación de Capital, ROIIC, Recompra, SBC y Gobernanza', 'Cálculo de ROIIC a 3, 5 y 10 años, evolución de recompra de acciones, impacto dilutivo de SBC, calidad contable y gobernanza.', 2.0)
+                        ('rules_pilar1', 'Pilar 1: Foso Competitivo, Pricing Power y Riesgo Terminal', 'Auditoría del margen bruto de los últimos 10 años, pricing power, ventajas de costes y riesgo terminal ante disrupción por IA o tecnología.', 2.0),
+                        ('rules_pilar2', 'Pilar 2: Crecimiento de Ventas, FCF Total y BPA', 'Trayectoria (CAGR de ventas, FCF y BPA a 3, 5 y 10 años) y pista (mercado, cuota y consenso).', 2.0),
+                        ('rules_pilar3', 'Pilar 3: ROIC, Márgenes y Eficiencia del Capital', 'Análisis de ROIC promedio a 10 años con Goodwill, margen EBIT medio a 10 años y la cascada de márgenes: bruto -> EBIT -> FCF.', 2.0),
+                        ('rules_pilar4', 'Pilar 4: Solvencia, Liquidez y Riesgo de Refinanciación', 'Cálculo de ratios de los últimos 10 años (Deuda/FCF, Quick Ratio, FCF/EBITDA), calendario de vencimientos y capacidad de estrés financiero.', 2.0),
+                        ('rules_pilar5', 'Pilar 5: Asignación de Capital, ROIIC, Recompra, SBC y Gobernanza', 'Cálculo de ROIIC a 3, 5 y 10 años, evolución de recompra de acciones, impacto dilutivo de SBC, calidad contable y gobernanza.', 2.0)
                     ] %}
 
                     {% for sub_key, sub_label, sub_desc, max_points in rules_steps %}
@@ -122,6 +122,22 @@
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                {# Situación especial del Pilar 2 (bache, perímetro…): no cambia la nota, explica por qué es la que es #}
+                                {% set sit = db.get(sub_key ~ "_situation") if db.get(sub_key) else none %}
+                                {% if sit is mapping and sit.get('texto') %}
+                                    {% set rev = sit.get('revisar') or '' %}
+                                    {% set vencida = rev and rev < hoy_iso()[:7] %}
+                                    <span class="small fw-semibold {{ 'text-warning' if vencida else 'text-secondary' }}" style="font-size: 0.7rem; white-space: nowrap;"
+                                          title="Situación especial: {{ sit.texto }}{% if rev %} · {{ 'Revisión vencida' if vencida else 'Revisar en' }} {{ rev[5:7] }}/{{ rev[:4] }}{% endif %}">
+                                        <i class="bi bi-flag-fill"></i> {{ situation_labels.get(sit.tipo, sit.tipo) }}
+                                    </span>
+                                {% endif %}
+                                {# Pilar 2: la pista le recorta la nota (solo si recorta) #}
+                                {% set p2 = db.get(sub_key ~ "_parts") if db.get(sub_key) else none %}
+                                {% if p2 is mapping and p2.get('capped') %}
+                                    <span class="text-secondary" style="font-size: 0.7rem; white-space: nowrap;"
+                                          title="La trayectoria daba {{ num(p2.past.score, 1) }}; la pista {{ p2.runway.clase or '' }} la limita">tope {{ num(p2.runway.cap, 1) }} por pista</span>
+                                {% endif %}
                                 <!-- Estado o Puntuación -->
                                 <div id="status-container-{{ sub_key }}">
                                     {% if db.get(sub_key) %}
@@ -144,17 +160,17 @@
                                 </div>
 
                                 <!-- Botón de Ejecutar -->
-                                <button class="btn btn-xs btn-primary font-monospace shadow-xs px-2 py-0" 
+                                <button class="btn btn-xs {{ 'btn-outline-secondary' if db.get(sub_key) else 'btn-primary' }} px-2 py-0" 
                                         style="font-size: 0.7rem;" id="btn-{{ sub_key }}" 
                                         onclick="generateReport('{{ ticker }}', '{{ sub_key }}', document.getElementById('feedback-rules').value)"
-                                        {% if not has_financial_data %}disabled title="Primero debes extraer los datos en la pestaña de Auditoría"{% endif %}>
+                                        {% if not has_financial_data %}disabled title="Faltan los estados financieros: cárgalos en Finanzas"{% endif %}>
                                     {% if db.get(sub_key) %}<i class="bi bi-arrow-repeat me-1"></i> Regenerar{% else %}<i class="bi bi-play-fill me-1"></i> Ejecutar{% endif %}
                                 </button>
 
                                 <!-- Botón Ver Reporte -->
                                 <button class="btn btn-xs btn-outline-secondary px-2 py-0 {% if not db.get(sub_key) %}d-none{% endif %}" style="font-size: 0.7rem;" type="button" 
                                         data-bs-toggle="collapse" data-bs-target="#collapse-{{ sub_key }}" aria-expanded="false" id="toggle-{{ sub_key }}">
-                                    <i class="bi bi-eye-fill me-1"></i> Reporte
+                                    Informe
                                 </button>
                             </div>
                         </div>
@@ -178,26 +194,6 @@
                 </div>
 
                 {% else %}
-                {% if key == 'pe_forensic' %}
-                <!-- Alerta de Carga de Datos Previa para pe_forensic -->
-                {% set has_financial_data = db.get('full_audit_structure') or db.get('financials_hist_manual') %}
-                {% if not has_financial_data %}
-                <div class="alert alert-warning border-warning bg-warning bg-opacity-10 text-dark mb-2 shadow-sm py-2 d-flex gap-3 align-items-center flex-wrap">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-exclamation-triangle-fill text-warning fs-3"></i>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-warning-emphasis">Se requiere Carga de Datos Previa</h6>
-                            <p class="small mb-0 text-muted">No se han extraído los estados financieros históricos de 10 años para este activo. Por favor, realiza primero el proceso de extracción en la pestaña de <strong>Auditoría</strong> antes de iniciar el análisis.</p>
-                        </div>
-                    </div>
-                    <div class="ms-auto">
-                        <button class="btn btn-warning btn-sm fw-bold text-dark px-3" type="button" onclick="switchToFinancialsAndOpenAuditData()">
-                            <i class="bi bi-shield-lock-fill me-1"></i> Ir a 1. Auditoría
-                        </button>
-                    </div>
-                </div>
-{% endif %}
-                {% endif %}
 
                 <!-- Toolbar del Informe -->
                 <div class="report-header-toolbar d-flex justify-content-between align-items-center gap-3 mb-2">
@@ -212,7 +208,7 @@
                         {% set score_num = current_score.split('/')[0]|trim|float(-1.0) %}
                     {% endif %}
                         <div id="scorehead-{{ key }}" class="qa-scoreline qa-scorehead d-flex align-items-center gap-2 {{ 'd-none' if not db.get(key) }}">
-                            <span class="text-uppercase text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: .3px;">Calidad</span>
+                            <span class="text-secondary" style="font-size: .74rem;">Calidad</span>
                             <div id="score-badge-{{ key }}" class="score-badge-circle
                                 {% if score_num >= 8.5 %}score-high
                                 {% elif score_num >= 7.0 %}score-notable
@@ -229,14 +225,14 @@
                     {% endif %}
                     <div class="d-flex gap-2 flex-shrink-0">
                         {% if key == 'audit' %}
-                            <button class="btn btn-sm btn-outline-primary py-0" type="button" onclick="switchToFinancialsAndOpenAuditData()">
-                                <i class="bi bi-pencil-square me-1"></i> Insertar / Modificar Datos
+                            <button class="btn btn-sm btn-link text-secondary text-decoration-none py-0 px-1" type="button" onclick="switchToFinancialsAndOpenAuditData()">
+                                Editar datos
                             </button>
                         {% endif %}
-                        <button class="btn btn-sm btn-outline-secondary py-0" type="button" data-bs-toggle="collapse" data-bs-target="#feedback-collapse-{{ key }}">
-                            <i class="bi bi-chat-left-dots me-1"></i> Feedback / Instrucciones IA
+                        <button class="btn btn-sm btn-link text-secondary text-decoration-none py-0 px-1" type="button" data-bs-toggle="collapse" data-bs-target="#feedback-collapse-{{ key }}">
+                            Instrucciones para la IA
                         </button>
-                        <button class="btn btn-sm btn-primary shadow-sm py-0" onclick="sendAuditOrFeedback('{{ ticker }}', '{{ key }}')" id="btn-{{ key }}"
+                        <button class="btn btn-sm {{ 'btn-outline-secondary' if db.get(key) else 'btn-primary' }} py-0" onclick="sendAuditOrFeedback('{{ ticker }}', '{{ key }}')" id="btn-{{ key }}"
                                 {% if is_disabled %}disabled title="{{ disabled_title }}"{% endif %}>
                             {% if db.get(key) %}<i class="bi bi-arrow-repeat me-1"></i> Regenerar{% else %}<i class="bi bi-play-fill me-1"></i> Generar{% endif %}
                         </button>
@@ -245,14 +241,14 @@
 
                 <!-- Input Area (Collapse) -->
                 <div class="collapse mb-2 hide" id="feedback-collapse-{{ key }}">
-                    <div class="card card-body border-primary bg-light p-3 shadow-sm">
-                        <label for="feedback-{{ key }}" class="form-label small fw-bold text-uppercase text-primary">Instrucciones Adicionales para el Agente</label>
+                    <div class="card card-body p-2 px-3">
+                        <label for="feedback-{{ key }}" class="form-label small text-secondary mb-1">Instrucciones para el agente</label>
                         <textarea class="form-control border-primary-subtle mb-3" id="feedback-{{ key }}" rows="2" placeholder="Opcional: Da instrucciones o feedback específico para guiar al agente..."></textarea>
                         
                         <div class="text-end">
                             <button class="btn btn-primary btn-sm px-4" id="feedback-start-{{ key }}" onclick="sendAuditOrFeedback('{{ ticker }}', '{{ key }}')"
                                     {% if is_disabled %}disabled title="{{ disabled_title }}"{% endif %}>
-                                <i class="bi bi-rocket-takeoff me-1"></i> Enviar Instrucciones e Iniciar
+                                Enviar y regenerar
                             </button>
                         </div>
                     </div>
@@ -269,13 +265,14 @@
                 <div id="meta-{{ key }}" class="qa-meta {% if not db.get(key) %}d-none{% endif %} mb-2">
                     {% if key != 'val' and key != 'technical' %}
 {# Fortalezas y debilidades, una al lado de la otra y compactas: el informe queda a la vista debajo #}
+                    {% if key in ('audit', 'franchise', 'mgmt_alloc', 'thesis_destroyer', 'verdict') %}
+                    <div class="qa-box qa-box-sum mb-2">
+                        <p class="qa-headline small mb-0" id="headline-{{ key }}">{{ reports_meta[key].headline if reports_meta and key in reports_meta and reports_meta[key].headline else '' }}</p>
+                    </div>
+                    {% endif %}
                     <div class="qa-row">
-                        <div class="border rounded p-2 px-3 qa-box">
-                            {% if key == 'rules' %}
-                            <h6 class="text-success fw-bold text-uppercase mb-1" style="font-size: 0.72rem;"><i class="bi bi-check-circle-fill me-1"></i> Normas Aprobadas (Aprobados)</h6>
-                            {% else %}
-                            <h6 class="text-success fw-bold text-uppercase mb-1" style="font-size: 0.72rem;"><i class="bi bi-plus-circle me-1"></i> Fortalezas (Pros)</h6>
-                            {% endif %}
+                        <div class="qa-box qa-box-pro">
+                            <h6 class="qa-box-title">{{ 'Normas aprobadas' if key == 'rules' else 'Fortalezas' }}</h6>
                             <ul class="list-unstyled mb-0 small qa-list" id="pros-{{ key }}">
                                 {% if reports_meta and key in reports_meta and reports_meta[key].pros %}
                                     {% for pro in reports_meta[key].pros %}
@@ -286,12 +283,8 @@
                                 {% endif %}
                             </ul>
                         </div>
-                        <div class="border rounded p-2 px-3 qa-box">
-                            {% if key == 'rules' %}
-                            <h6 class="text-danger fw-bold text-uppercase mb-1" style="font-size: 0.72rem;"><i class="bi bi-x-circle-fill me-1"></i> Normas Suspensas (Suspensos)</h6>
-                            {% else %}
-                            <h6 class="text-danger fw-bold text-uppercase mb-1" style="font-size: 0.72rem;"><i class="bi bi-dash-circle me-1"></i> Debilidades (Cons)</h6>
-                            {% endif %}
+                        <div class="qa-box qa-box-con">
+                            <h6 class="qa-box-title">{{ 'Normas suspensas' if key == 'rules' else 'Debilidades' }}</h6>
                             <ul class="list-unstyled mb-0 small qa-list" id="cons-{{ key }}">
                                 {% if reports_meta and key in reports_meta and reports_meta[key].cons %}
                                     {% for con in reports_meta[key].cons %}
@@ -537,18 +530,16 @@
                 <!-- Contenido del Informe -->
                 {% set qa_preview = key not in ['val', 'technical', 'rules'] %}
                 <div id="accordion-container-{{ key }}" class="card border qa-report {% if not db.get(key) %}d-none{% endif %} mt-0">
-                    <!-- Cabecera de la tarjeta del informe, actúa como interruptor clicable -->
-                    <div class="card-header bg-white py-1 d-flex justify-content-between align-items-center flex-wrap gap-2" 
-                         style="cursor: pointer;" 
-                         onclick="toggleReportCollapse('{{ key }}')">
-                        <span class="qa-report-title">
-                            <i class="bi bi-file-earmark-text text-primary me-1"></i> Informe completo
-                            <span class="qa-report-date ms-2" id="report-date-{{ key }}"></span>
-                        </span>
+                    {# Informes de calidad: el título, la fecha, «Ampliar» y ⋯ van en la cabecera de la pestaña (analisis.html) #}
+                    {% if not qa_preview %}
+                    <div class="card-header bg-transparent py-1 d-flex justify-content-between align-items-center gap-2"
+                         style="cursor: pointer;" onclick="toggleReportCollapse('{{ key }}')">
+                        <span class="qa-report-title">Informe completo</span>
                         <span class="btn btn-xs btn-outline-secondary px-2 py-0" style="font-size: 0.7rem;" id="toggle-{{ key }}">
-                            <i class="bi {{ 'bi-arrows-angle-expand' if qa_preview else 'bi-chevron-down' }} me-1 qa-chevron"></i><span class="qa-toggle-txt">{{ 'Ampliar' if qa_preview else 'Abrir informe' }}</span>
+                            <i class="bi bi-chevron-down me-1 qa-chevron"></i><span class="qa-toggle-txt">Abrir informe</span>
                         </span>
                     </div>
+                    {% endif %}
 
                     {# En los informes de calidad se ve el comienzo; «Ampliar» lo deja leer entero (con scroll propio) #}
                     <div class="{{ 'qa-preview' if qa_preview else 'collapse' }}" id="collapse-{{ key }}">
@@ -556,18 +547,18 @@
                     {# la auditoría va directa a sus pestañas: las cuentas extraídas ya están en Finanzas #}
                             {% if key == 'audit' %}
                     <!-- Sub-pestañas para Auditoría Forense -->
-                    <ul class="nav nav-pills mb-3 bg-light p-1 rounded border shadow-sm {% if not db.get('audit') %}d-none{% endif %}" id="auditSubTabs" role="tablist">
-                        <li class="nav-item flex-grow-1 text-center" role="presentation">
-                            <button class="nav-link active py-2 fw-bold" id="audit-synthesis-tab" data-bs-toggle="pill" data-bs-target="#audit-synthesis" type="button" role="tab">🌍 Síntesis Global</button>
+                    <ul class="nav nav-underline af-subtabs mb-3 {% if not db.get('audit') %}d-none{% endif %}" id="auditSubTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active py-1" id="audit-synthesis-tab" data-bs-toggle="pill" data-bs-target="#audit-synthesis" type="button" role="tab">Síntesis</button>
                         </li>
-                        <li class="nav-item flex-grow-1 text-center" role="presentation">
-                            <button class="nav-link py-2 fw-bold" id="audit-income-report-tab" data-bs-toggle="pill" data-bs-target="#audit-income-report" type="button" role="tab">📊 Resultados</button>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1" id="audit-income-report-tab" data-bs-toggle="pill" data-bs-target="#audit-income-report" type="button" role="tab">Resultados</button>
                         </li>
-                        <li class="nav-item flex-grow-1 text-center" role="presentation">
-                            <button class="nav-link py-2 fw-bold" id="audit-balance-report-tab" data-bs-toggle="pill" data-bs-target="#audit-balance-report" type="button" role="tab">⚖️ Balance</button>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1" id="audit-balance-report-tab" data-bs-toggle="pill" data-bs-target="#audit-balance-report" type="button" role="tab">Balance</button>
                         </li>
-                        <li class="nav-item flex-grow-1 text-center" role="presentation">
-                            <button class="nav-link py-2 fw-bold" id="audit-cashflow-report-tab" data-bs-toggle="pill" data-bs-target="#audit-cashflow-report" type="button" role="tab">💸 Caja</button>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1" id="audit-cashflow-report-tab" data-bs-toggle="pill" data-bs-target="#audit-cashflow-report" type="button" role="tab">Caja</button>
                         </li>
                     </ul>
                     <div class="tab-content" id="auditSubTabsContent">
@@ -774,6 +765,7 @@
                         <i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>
                         <span id="empty-warn-text-{{ key }}">{{ disabled_title }}</span>
                     </div>
+                    {% if not has_financial_data %}<button class="btn btn-warning fw-bold me-2" type="button" onclick="switchToFinancialsAndOpenAuditData()"><i class="bi bi-database-add me-1"></i>Cargar datos</button>{% endif %}
                     <button class="btn btn-primary" id="empty-btn-{{ key }}" onclick="sendAuditOrFeedback('{{ ticker }}', '{{ key }}')" {% if is_disabled %}disabled title="{{ disabled_title }}"{% endif %}>Generar ahora</button>
                 </div>
                 {% endif %}

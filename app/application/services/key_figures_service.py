@@ -78,7 +78,14 @@ def build(info: Dict[str, Any], db: Dict[str, Any], ext_stats: Dict[str, Any], f
 
     # PER forward (NTM, próximos 12 meses): frente a tu PER justo (si lo has fijado) y a su media de 5 años (cierre del año / BPA)
     pe = _f(info.get("forwardPE"))
-    fair = _f((db.get("fair_pe_data") or {}).get("fair_forward_pe"))
+    # el justo es el del plan de salida (el razonado) si mide en PER a 12 m; si mide en FCF o sobre el BPA real, no es
+    # comparable con el PER forward y no se enseña; sin plan, el PER justo de la IA (el antiguo)
+    plan = db.get("exit_plan_cfg") or {}
+    by_eps = ((db.get("base_valuation") or {}).get("metric") or "eps") == "eps" and db.get("exit_plan_base") != "ttm"
+    if plan.get("fair_multiple"):
+        fair = _f(plan["fair_multiple"]) if by_eps else None
+    else:
+        fair = _f((db.get("fair_pe_data") or {}).get("fair_forward_pe"))
     ref = fair or pe_avg
     tone = "none" if pe is None or not ref else ("good" if pe <= ref else "mid" if pe <= ref * 1.2 else "bad")
     # contexto corto para que quepa en la tarjeta: con PER justo, las dos cifras sin decimales

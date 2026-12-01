@@ -7,6 +7,16 @@
         {% set has_ai = db.get('verdict') or db.get('franchise') or db.get('audit') %}
         {# Cifras clave: franja de arriba, a todo el ancho (key_figures_service). Cada una, su valor en color (verde bien, ámbar
            normal, rojo flojo), una línea de contexto y su evolución anual (minigráfico de las cuentas). El detalle, en Finanzas. #}
+        {% if not fin_loaded %}
+        <div class="d-flex align-items-center gap-2 mb-2 small">
+            {% if fin_basic_years %}
+            <span class="text-warning-emphasis" title="Solo ingresos, beneficio, BPA y FCF: faltan la cuenta de resultados, el balance y los flujos"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Sin estados financieros cargados · solo cifras básicas ({{ fin_basic_years }} años)</span>
+            {% else %}
+            <span class="text-danger"><i class="bi bi-database-x me-1"></i>Sin datos financieros cargados</span>
+            {% endif %}
+            <button class="btn btn-warning btn-sm py-0 px-2 fw-bold" style="font-size: .72rem;" type="button" onclick="switchToFinancialsAndOpenAuditData()"><i class="bi bi-database-add me-1"></i>Cargar datos</button>
+        </div>
+        {% endif %}
         {% if kfigs %}
         <div class="kf-strip mb-3">
             {% for k in kfigs %}{% set v = k.value %}
@@ -50,12 +60,13 @@
                                         {% set rules_score_str = "N/A" %}
                                     {% endif %}
                     {# cabecera: el título y, a la derecha, las cuatro notas #}
-                    <div class="dash-label d-flex align-items-center gap-2"><span class="text-nowrap"><i class="bi bi-award me-1"></i>Calidad <span class="fw-normal text-lowercase">· análisis de IA</span></span>
-                    <div class="dash-scores ms-auto" style="text-transform: none; letter-spacing: 0; font-weight: 400;">
+                    <div class="dash-label d-flex align-items-center gap-2"><a class="text-nowrap text-reset text-decoration-none" href="#" onclick="showReportTab('verdict'); return false;" title="Abrir el análisis de IA"><i class="bi bi-award me-1"></i>Calidad</a>
+                    {% if moat %}<div class="hb text-nowrap ms-auto" style="text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .68rem; padding: .05rem .4rem;" title="Foso {{ moat.kind }}{{ ' · ' ~ moat.trend if moat.trend }}{{ ': ' ~ moat.why if moat.why }}"><i class="bi {{ 'bi-shield-fill-check' if moat.kind == 'ancho' else 'bi-shield-slash' if moat.kind == 'sin foso' else 'bi-shield-check' }} text-muted"></i><span class="text-muted">Foso {{ moat.kind }}</span>{% if moat.trend %}<i class="bi {{ 'bi-arrow-up text-success' if moat.trend == 'ensanchándose' else 'bi-arrow-down text-danger' if moat.trend == 'erosionándose' else 'bi-arrow-right text-muted' }}"></i>{% endif %}</div>{% endif %}
+                    <div class="dash-scores ms-2" style="text-transform: none; letter-spacing: 0; font-weight: 400;">
                     {% for key, label, full in [('franchise', 'Moat', 'Negocio y moat'), ('audit', 'Auditoría', 'Auditoría financiera'), ('mgmt_alloc', 'Dirección', 'Dirección y capital'), ('rules', 'Normas', 'Normas de calidad')] %}
                         {% set score = rules_score_str if key == 'rules' else db.get(key + '_score', 'N/A') %}
                         {% set s_num = score.split('/')[0]|trim|float(-1.0) if (score and score != 'N/A') else -1.0 %}
-                        <div class="d-flex justify-content-center align-items-baseline gap-1 rounded px-1" style="background: var(--bs-secondary-bg);" title="{{ full }}">
+                        <div class="d-flex justify-content-center align-items-baseline gap-1 rounded px-1" role="button" style="background: var(--bs-secondary-bg);" title="{{ full }}: abrir el informe" onclick="showReportTab('{{ key }}')">
                             <span class="text-muted text-truncate" style="font-size: .68rem;">{{ label }}</span>
                             <span {% if key == 'rules' %}id="matrix-rules-score"{% endif %} class="fw-bold num-font {{ 'text-muted' if s_num < 0 else 'text-success' if s_num >= 8.5 else 'text-warning' if s_num >= 7.0 else 'text-orange' if s_num >= 5.0 else 'text-danger' }}">{{ num(s_num, 1) if s_num >= 0 else '–' }}</span>
                         </div>
@@ -67,10 +78,21 @@
                     {% set tone = 'text-success' if v_score_num >= 8.5 else 'text-warning' if v_score_num >= 7.0 else 'text-orange' if v_score_num >= 5.0 else 'text-danger' if v_score_num >= 0 else 'text-muted' %}
                     {# la nota y el perfil en una línea (su porqué, plegado tras la ⓘ); debajo, a qué se dedica #}
                     <div class="d-flex align-items-baseline gap-2 flex-wrap" title="Nota ponderada de calidad del veredicto de inversión">
-                        <span class="fs-3 fw-bold num-font lh-1 {{ tone }}">{{ num(v_score_num, 1) if v_score_num >= 0 else 'N/A' }}</span><span class="text-muted small text-nowrap">/ 10</span>
-                        {% if rx.analysis %}{% set an = rx.analysis %}<span class="small text-nowrap {{ 'text-warning-emphasis' if an.days > 180 else 'text-muted' }}" title="Fecha del último análisis de IA ({{ an.days }} días){{ '. Antiguo: conviene revisarlo' if an.days > 180 }}">· {{ an.date[8:10] }}/{{ an.date[5:7] }}/{{ an.date[2:4] }}</span>{% endif %}
+                        <span class="fs-3 fw-bold num-font lh-1 {{ tone }}">{{ num(v_score_num, 1) if v_score_num >= 0 else 'N/A' }}</span>
+                        {% if rx.analysis %}{% set an = rx.analysis %}<span class="hb text-nowrap {{ 'text-warning-emphasis' if an.days > 180 else 'text-muted' }}" style="font-size: .68rem; padding: .05rem .4rem;" title="Fecha del último análisis de IA ({{ an.days }} días){{ '. Antiguo: conviene revisarlo' if an.days > 180 }}">{{ an.date[8:10] }}/{{ an.date[5:7] }}/{{ an.date[2:4] }}</span>{% endif %}
                         {% if profile %}<span class="fw-semibold ms-1" title="Perfil de inversión según el veredicto">{{ profile.name }}</span>{% endif %}
                         {% if profile and profile.why %}<a class="text-muted small" data-bs-toggle="collapse" href="#profileWhy" role="button" aria-expanded="false" aria-controls="profileWhy" title="Por qué este perfil"><i class="bi bi-info-circle"></i></a>{% endif %}
+                        {# pista del Pilar 2: larga en verde, media en amarillo y corta en rojo, con el borde del mismo color; solo aquí #}
+                        {% set p2 = db.get('rules_pilar2_parts') if db.get('rules_pilar2') else none %}
+                        {% set pista = (p2.runway.clase or '')|lower if p2 is mapping and p2.get('runway') is mapping else '' %}
+                        {% if pista in ('larga', 'media', 'corta') %}<span class="hb text-nowrap {{ 'border-success' if pista == 'larga' else 'border-warning' if pista == 'media' else 'border-danger' }}" role="button" style="font-size: .68rem; padding: .05rem .4rem;" onclick="openGrowthRunway()"
+                        title="Pista {{ pista }}{{ ': crece ' ~ p2.runway.crecimiento ~ ' por acción' if p2.runway.crecimiento }}{{ ' · recorta el Pilar 2 de ' ~ num(p2.past.score, 1) ~ ' a ' ~ num(p2.runway.cap, 1) if p2.capped }}"><i class="bi bi-signpost-split {{ 'text-success' if pista == 'larga' else 'text-warning' if pista == 'media' else 'text-danger' }}"></i> <span class="fw-semibold {{ 'text-success' if pista == 'larga' else 'text-warning' if pista == 'media' else 'text-danger' }}">Pista {{ pista }}</span>{% if p2.runway.crecimiento %} <span class="text-muted">· {{ p2.runway.crecimiento }}</span>{% endif %}</span>{% endif %}
+                        {# criba de calidad: solo si no pasa o el foso está en construcción (sin IA, con las notas guardadas) #}
+                        {% if criba and criba.state == 'no_pasa' %}<span class="hb text-nowrap" style="font-size: .68rem; padding: .05rem .4rem;" title="No pasa tus normas&#10;{% for r in criba.reasons %}• {{ r }}&#10;{% endfor %}"><i class="bi bi-slash-circle text-danger"></i> <span class="text-danger fw-semibold">No pasa</span> <span class="text-muted d-inline-block text-truncate align-bottom" style="max-width: 20rem;">· {{ criba.reasons[0] }}</span></span>
+                        {% elif criba and criba.state == 'construccion' %}<span class="hb text-nowrap" style="font-size: .68rem; padding: .05rem .4rem;" title="Foso en construcción: {{ criba.building }}. Crece mucho y se ensancha; vigilar la tendencia"><i class="bi bi-bricks text-orange"></i> <span class="text-orange fw-semibold">Foso en construcción</span></span>
+                        {% elif criba and criba.state == 'revisar' %}<span class="hb text-nowrap" style="font-size: .68rem; padding: .05rem .4rem;" title="Pasa tus normas, pero sin destacar: el Veredicto y las Normas dicen «aceptable, sin más». Con 15 plazas, mira si hay algo mejor"><i class="bi bi-dash-circle text-muted"></i> <span class="text-muted fw-semibold">A revisar</span> <span class="text-muted">· {{ criba.reasons[0] }}</span></span>{% endif %}
+                        {% if minimos and minimos.fails %}<span class="small text-danger text-nowrap" title="Mínimos que exigimos&#10;{% for f in minimos.fails %}• {{ f.detail }}&#10;{% endfor %}{% if minimos.missing %}Sin datos: {{ minimos.missing|join(', ') }}{% endif %}"><i class="bi bi-x-octagon me-1"></i>{% if minimos.fails|length > 2 %}No cumple {{ minimos.fails|length }} mínimos{% else %}No cumple: {{ minimos.fails|map(attribute='label')|join(', ') }}{% endif %}</span>
+                        {% elif minimos and minimos.review %}<span class="small text-muted text-nowrap" title="A revisar&#10;{% for r in minimos.review %}• {{ r }}&#10;{% endfor %}"><i class="bi bi-exclamation-circle me-1"></i>a revisar</span>{% endif %}
                     </div>
                     {% if profile and profile.why %}<div class="collapse" id="profileWhy"><div class="text-muted lh-sm mt-1 dash-why">{{ profile.why }}</div></div>{% endif %}
                     {% if rx.context %}<div class="d-flex flex-wrap gap-1 mt-2" title="Sector · subsector · país">{% for c in rx.context %}<span class="hb">{{ c }}</span>{% endfor %}</div>{% endif %}
@@ -81,8 +103,11 @@
                     {% set verdict_cons = reports_meta.get('verdict', {}).get('cons', []) %}
                     {% set red_line = db.get('verdict_rejection') or reports_meta.get('verdict', {}).get('rejection') %}
                     {% if verdict_pros or verdict_cons or red_line %}
-                    <a class="small text-decoration-none d-inline-block mt-1" data-bs-toggle="modal" href="#factorsModal" role="button">
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                    <a class="small text-decoration-none" data-bs-toggle="modal" href="#factorsModal" role="button">
                         <i class="bi bi-list-check me-1"></i>Ver factores clave ({{ verdict_pros|length }} a favor · {{ verdict_cons|length }} en contra){% if red_line %} · <span class="text-danger">línea roja</span>{% endif %}</a>
+                    <a href="#" class="ms-auto small fw-bold text-decoration-none text-nowrap" title="Abrir el análisis de IA" onclick="showReportTab('verdict'); return false;">Análisis IA <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
                     <div class="modal fade" id="factorsModal" tabindex="-1" aria-labelledby="factorsTitle" aria-hidden="true">
                     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
                     <div class="modal-header py-2"><h6 class="modal-title fw-bold" id="factorsTitle"><i class="bi bi-list-check me-1"></i>{{ clean_ticker(ticker) }} · factores clave</h6>
@@ -98,7 +123,7 @@
                     </div></div></div></div>
                     {% endif %}
                     {% else %}
-                    <div class="dash-label"><i class="bi bi-award me-1"></i>Calidad <span class="fw-normal text-lowercase">· análisis de IA</span></div>
+                    <div class="dash-label"><i class="bi bi-award me-1"></i>Calidad</div>
                                         <div class="small text-muted mb-2">Aún no hay análisis de calidad de esta empresa.</div>
                     <button class="btn btn-primary btn-sm fw-bold" onclick="document.getElementById('nav-analysis-tab').click();"><i class="bi bi-shield-check me-1"></i>Analizar con IA</button>
                     {% endif %}
@@ -189,7 +214,7 @@
                         <span id="pvZone"></span>
 
 
-                        <a href="#" class="ms-auto text-decoration-none fw-bold" style="text-transform: none; letter-spacing: 0;" id="pvOpen">Ampliar <i class="bi bi-box-arrow-up-right"></i></a></div>
+                        <a href="#valoracion" class="ms-auto text-decoration-none fw-bold" style="text-transform: none; letter-spacing: 0;" id="pvOpen" title="Niveles, porqué y plan de salida" onclick="document.getElementById('nav-projection-tab').click(); return false;">Ir a Valoración <i class="bi bi-arrow-right"></i></a></div>
 {# el rango de 52 semanas, dibujado #}
                     {% set lo, hi, px = info.get('fiftyTwoWeekLow'), info.get('fiftyTwoWeekHigh'), custom_metrics.currentPrice %}
                     {% if lo and hi and px and hi > lo %}{% set pos = [[100 * (px - lo) / (hi - lo), 0]|max, 100]|min %}
@@ -220,19 +245,4 @@
         </div>
 
 
-        <div class="modal fade" id="pvModal" tabindex="-1" aria-labelledby="pvModalTitle" aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header py-2">
-                        <h6 class="modal-title fw-bold" id="pvModalTitle"><i class="bi bi-graph-up me-1"></i>{{ clean_ticker(ticker) }} · precio y valoración</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                    </div>
-                    <div class="modal-body p-2">
-                        <div class="d-flex align-items-center gap-2 mb-1"><div class="btn-group btn-group-sm pv-periods" data-chart="pvModalChart"></div>
-                            <span class="ms-auto num-font fw-bold" id="pvModalChartChange"></span></div>
-                        <div id="pvModalChart" style="height: 62vh;"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
         </div> <!-- Cierre de tab-pane nav-dashboard -->

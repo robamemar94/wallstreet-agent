@@ -66,6 +66,7 @@ master_questions:
   - "¿Cambia la regulación (estatus de conductores, seguros, robotaxis) los costes por viaje en algún gran mercado?"
   - "¿Hay convergencia de señales negativas (usuarios, frecuencia, margen, FCF/acción) o solo un KPI aislado?"
   - "¿Qué evidencia nueva favorece el Bull case y cuál el Bear?"
+  - "¿Cuántos vehículos AV tiene Uber en su balance, por cuánto capital, y qué parte financian terceros?"
 valuation:
   target_year: 2031
   question: "FCF por acción después del SBC × múltiplo terminal P/(FCF−SBC). A finales de octubre de 2026, ~17x P/(FCF−SBC) TTM (FCF ~$10,1B − SBC ~$2,2B) y ~14x EV/EBITDA ajustado TTM: razonable, en la parte baja. Escenarios de sensibilidad a 5 años, no predicciones."
@@ -99,10 +100,10 @@ events:
 
 # Plan de salida (02/11/2026): múltiplos del plan, no precios. Justo y cortes desde los datos reales de la empresa.
 exit:
-  fair_multiple: 18
-  trim1_multiple: 25
-  trim2_multiple: 30
-  rationale: 'P/FCF. Historia corta (FCF positivo desde 2023: 38x → ~18x). FCF +20 % esperado: justo ~18x; cortes amplios por historia corta.'
+  fair_multiple: 14.5
+  trim1_multiple: 19.1
+  trim2_multiple: 22.4
+  rationale: 'P/FCF de Yahoo; razonado en P/FCF normalizado (FCF − SBC − ½ aumento de reservas de seguros) y pasado ×0,66. Historia corta en esa base: ~30x fin 2024, ~26x fin 2025. Lo que justifica el negocio (crece 12-14 %, r 10 % por robotaxis): ~24-26x. Con dudas, lo más bajo razonable: Justo 22x (plan 14,5). Recortar 29x (plan 19,1), sobre lo normal; Salir 34x (plan 22,4), «muy cara». Bandas anchas por historia corta. 18/11/2026: corregido el 13,2x del mismo día, que bajaba la base sin re-expresar la historia (contaba la normalización dos veces).'
 
 pillars:
   - key: consumers

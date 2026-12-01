@@ -20,7 +20,43 @@
         .val-fairpe { border-top: 1px solid var(--bs-border-color); padding-top: .3rem; }
         .val-years th { font-size: .66rem; text-transform: uppercase; letter-spacing: .3px; color: var(--bs-secondary-color); font-weight: 700; }
         .val-years td, .val-years th { padding-top: .2rem; padding-bottom: .2rem; }
-        .val-ai-note { flex: 0 0 38%; font-size: .72rem; line-height: 1.35; overflow: hidden; }
+        /* Escalera de precios: cuatro estaciones a igual distancia; «hoy» se coloca entre las que le tocan */
+        .ladder { position: relative; height: 4.5rem; margin: .2rem 1.6rem 0; }
+        .ladder-line { position: absolute; left: -1rem; right: -1rem; top: 1.18rem; height: 2px; background: var(--bs-border-color); }
+        .ladder-st { position: absolute; top: 0; transform: translateX(-50%); text-align: center; line-height: 1.2; white-space: nowrap; }
+        .ladder-st .nm { font-size: .64rem; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--bs-secondary-color); height: .9rem; }
+        .ladder-st .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--bs-secondary-color); margin: .15rem auto .2rem; position: relative; z-index: 1; }
+        .ladder-st.done .dot { background: var(--bs-success); }
+        .ladder-st.mine .dot { background: var(--bs-body-bg); border: 2px solid var(--bs-primary); width: .7rem; height: .7rem; margin: .1rem auto .15rem; }
+        .ladder-st.mine .nm { color: var(--bs-primary); }
+        .ladder-st .pr { font-size: .8rem; font-weight: 600; }
+        .ladder-st .mu, .ladder-st .tg { font-size: .64rem; color: var(--bs-secondary-color); }
+        .ladder-now { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; z-index: 2; }
+        .ladder-now .dot { width: .95rem; height: .95rem; border-radius: 50%; border: 2px solid var(--bs-body-bg); margin: .98rem auto 0; background: currentColor; }
+        .ladder-now .lb { position: absolute; top: 3.65rem; left: 50%; transform: translateX(-50%); font-size: .72rem; font-weight: 700; }
+        .exit-in::placeholder { font-size: .68rem; }
+        .val-chart { position: relative; flex: 1 1 auto; min-height: 0; }
+        .vc-cols { position: absolute; inset: 0; display: flex; gap: .45rem; padding: 0 .4rem 0 3.4rem; }
+        .vc-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
+        .vc-area { position: relative; flex: 1 1 auto; }
+        .vc-bar { position: absolute; left: 12%; right: 12%; bottom: 0; border-radius: 3px 3px 0 0; transition: height .2s; }
+        .vc-bar.up { background: color-mix(in srgb, var(--bs-success) 42%, transparent); }
+        .vc-bar.down { background: color-mix(in srgb, var(--bs-danger) 40%, transparent); }
+        .vc-bar.anchor { outline: 2px solid var(--bs-primary); outline-offset: -2px; }
+        .vc-col:hover .vc-bar, .vc-col.sel .vc-bar { filter: brightness(1.3); }
+        .vc-val { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; margin-bottom: 2px; padding: 0 .25rem; border-radius: 3px; background: var(--bs-body-bg); font-size: .74rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .vc-val i { font-size: .6rem; color: var(--bs-primary); }
+        .vc-year { flex: none; height: 1.4rem; text-align: center; font-size: .7rem; color: var(--bs-secondary-color); padding-top: 2px; }
+        .vc-col.sel .vc-year { color: var(--bs-primary); font-weight: 700; }
+        .vc-lines { position: absolute; left: 0; right: 0; top: 0; bottom: 1.4rem; pointer-events: none; z-index: 1; }
+        .vc-today { position: absolute; left: 3.4rem; right: .4rem; border-top: 1.5px dashed var(--bs-secondary-color); }
+        .vc-today span { position: absolute; right: 100%; top: -.68em; margin-right: .35rem; white-space: nowrap; font-size: .66rem; color: var(--bs-secondary-color); }
+        .vc-edit { flex: none; display: flex; align-items: center; gap: .4rem; min-height: 2.1rem; padding: .25rem .4rem; border-top: 1px solid var(--bs-border-color); font-size: .74rem; }
+        .vc-edit input { width: 5.4rem; }
+        .val-pop { min-width: 21rem; font-size: .76rem; }
+        .val-pop-plan { min-width: 32rem; max-width: 92vw; }
+        .val-pop-why { min-width: 30rem; }
+        .val-ai-note { font-size: .72rem; line-height: 1.35; overflow: hidden; }
         .val-ai-note #eps-explanation-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     </style>
     <div class="tab-pane fade" id="nav-projection" role="tabpanel">
@@ -89,61 +125,78 @@
                 </div>
 
                 <div class="row g-2 val-form">
-                    <!-- PUNTO DE PARTIDA -->
-                    <div class="col-xl-3 col-md-6">
-                        <div class="val-panel h-100">
-                            <div class="val-panel-title">Punto de partida</div>
-                            <div class="val-line">
-                                <span class="val-lbl">Métrica</span>
-                                <div class="btn-group btn-group-sm" role="group">
-                                    {% for key, m in bval_metrics.items() %}
-                                    <input type="radio" class="btn-check" name="val-metric" id="val-metric-{{ key }}" value="{{ key }}" {{ 'checked' if key == bv_metric }}>
-                                    <label class="btn btn-outline-primary fw-bold py-0" for="val-metric-{{ key }}">{{ m.label }}</label>
-                                    {% endfor %}
+                    <!-- SUPUESTOS: tres deslizadores y las razones; el punto de partida, en una línea -->
+                    <div class="col-xl-4 d-flex flex-column gap-2">
+                        <div class="val-panel">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="val-panel-title mb-0">Supuestos</span>
+                                <span class="text-muted small text-nowrap" id="val-horizon">5 años</span>
+                                <div class="dropdown ms-auto">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 fw-normal" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Métrica, valor de partida, dividendo y precio">Cambiar</button>
+                                    <div class="dropdown-menu dropdown-menu-end p-2 val-pop">
+                                        <div class="val-panel-title">Punto de partida</div>
+                                    <div class="val-line">
+                                        <span class="val-lbl">Métrica</span>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            {% for key, m in bval_metrics.items() %}
+                                            <input type="radio" class="btn-check" name="val-metric" id="val-metric-{{ key }}" value="{{ key }}" {{ 'checked' if key == bv_metric }}>
+                                            <label class="btn btn-outline-primary fw-bold py-0" for="val-metric-{{ key }}">{{ m.label }}</label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="val-line">
+                                        <label class="val-lbl" for="proj-current-price">Precio actual</label>
+                                        <div class="input-group input-group-sm val-num">
+                                            <span class="input-group-text">{{ currency_symbol }}</span>
+                                            <input type="number" step="0.01" class="form-control font-monospace-data fw-bold" id="proj-current-price" value="{{ "{:.2f}".format(current_price) }}">
+                                        </div>
+                                    </div>
+                                    <div class="val-line">
+                                        <label class="val-lbl" for="val-metric-value"><span class="lbl-metric">BPA</span> de partida</label>
+                                        <div class="input-group input-group-sm val-num">
+                                            <span class="input-group-text">{{ currency_symbol }}</span>
+                                            <input type="number" step="0.01" class="form-control font-monospace-data fw-bold text-primary" id="val-metric-value" value="{{ "{:.2f}".format(bv.get('metric_value')) if bv.get('metric_value') else '' }}">
+                                        </div>
+                                    </div>
+                                    <div class="form-check form-switch small mb-0 val-sub">
+                                        <input class="form-check-input" type="checkbox" id="val-auto" {{ 'checked' if not bv.get('metric_value') }}>
+                                        <label class="form-check-label" for="val-auto" title="Usa el de los últimos 12 meses y se actualiza solo con cada resultado">Automático (últimos 12 meses)</label>
+                                    </div>
+                                    <div class="val-sub text-muted text-truncate" id="val-ttm-label"></div>
+                                    <div class="d-flex flex-wrap gap-1 val-sub" id="val-quick-eps">
+                                        {% if official_eps %}<button class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size: .65rem;" onclick="setMetricValue({{ official_eps }})">Histórico ({{ official_year }}): {{ num(official_eps, 2) }}</button>{% endif %}
+                                    </div>
+                                    <div class="text-warning val-sub d-none" id="val-fixed-warning" title="Fijado a mano: no se actualiza con los resultados. Úsalo solo si el TTM está distorsionado."><i class="bi bi-exclamation-triangle me-1"></i>Fijado a mano: no se actualiza solo</div>
+                                    <div class="val-line mt-1">
+                                        <label class="val-lbl" for="val-dps" title="Importe anual, no rentabilidad: así el precio de compra no depende de la cotización">Dividendo / acción <i class="bi bi-info-circle"></i></label>
+                                        <div class="input-group input-group-sm val-num">
+                                            <span class="input-group-text">{{ currency_symbol }}</span>
+                                            <input type="number" step="0.01" class="form-control font-monospace-data" id="val-dps" value="{{ "{:.2f}".format(bv_dps) }}">
+                                        </div>
+                                    </div>
+                                    {% if div_rate %}<div class="val-sub text-end"><button class="btn btn-link btn-sm p-0" style="font-size: .68rem;" onclick="document.getElementById('val-dps').value = {{ div_rate }}; onValChange();">usar el actual ({{ num(div_rate, 2) }})</button></div>{% endif %}
+                            <div class="val-ai-note {% if not bv.get('metric_explanation') %}d-none{% endif %}" id="eps-explanation-box">
+                                <span class="val-panel-title d-block"><i class="bi bi-robot me-1 text-primary"></i>Valor de partida según la IA</span>
+                                <span id="eps-explanation-text" class="text-muted" title="{{ bv.get('metric_explanation') or '' }}">{{ bv.get('metric_explanation') or '' }}</span>
+                                <button class="btn btn-link btn-sm p-0 {{ '' if bv.get('metric_suggested') else 'd-none' }}" style="font-size: .68rem;" id="btn-use-suggested"
+                                        data-value="{{ bv.get('metric_suggested') or '' }}" onclick="setMetricValue(this.dataset.value)">
+                                    usar el normalizado (<span id="suggested-value">{{ num(bv.get('metric_suggested'), 2) if bv.get('metric_suggested') else '' }}</span>, queda fijo)</button>
+                            </div>
+                                    </div>
+                                </div>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 fw-normal" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Por qué estos supuestos">Razones</button>
+                                    <div class="dropdown-menu p-2 val-pop val-pop-why">
+                                        <label class="val-panel-title d-block" for="proj-rationale">Por qué estos supuestos</label>
+                                        <textarea class="form-control font-monospace-data p-1 px-2" id="proj-rationale" rows="9" style="font-size: .74rem; line-height: 1.35; resize: vertical;" placeholder="Tus razones para el crecimiento y el múltiplo, o las de la IA…">{{ bv.get('rationale') or '' }}</textarea>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="val-line">
-                                <label class="val-lbl" for="proj-current-price">Precio actual</label>
-                                <div class="input-group input-group-sm val-num">
-                                    <span class="input-group-text">{{ currency_symbol }}</span>
-                                    <input type="number" step="0.01" class="form-control font-monospace-data fw-bold" id="proj-current-price" value="{{ "{:.2f}".format(current_price) }}">
-                                </div>
-                            </div>
-                            <div class="val-line">
-                                <label class="val-lbl" for="val-metric-value"><span class="lbl-metric">BPA</span> de partida</label>
-                                <div class="input-group input-group-sm val-num">
-                                    <span class="input-group-text">{{ currency_symbol }}</span>
-                                    <input type="number" step="0.01" class="form-control font-monospace-data fw-bold text-primary" id="val-metric-value" value="{{ "{:.2f}".format(bv.get('metric_value')) if bv.get('metric_value') else '' }}">
-                                </div>
-                            </div>
-                            <div class="form-check form-switch small mb-0 val-sub">
-                                <input class="form-check-input" type="checkbox" id="val-auto" {{ 'checked' if not bv.get('metric_value') }}>
-                                <label class="form-check-label" for="val-auto" title="Usa el de los últimos 12 meses y se actualiza solo con cada resultado">Automático (últimos 12 meses)</label>
-                            </div>
-                            <div class="val-sub text-muted text-truncate" id="val-ttm-label"></div>
-                            <div class="d-flex flex-wrap gap-1 val-sub" id="val-quick-eps">
-                                {% if official_eps %}<button class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size: .65rem;" onclick="setMetricValue({{ official_eps }})">Histórico ({{ official_year }}): {{ num(official_eps, 2) }}</button>{% endif %}
-                            </div>
-                            <div class="text-warning val-sub d-none" id="val-fixed-warning" title="Fijado a mano: no se actualiza con los resultados. Úsalo solo si el TTM está distorsionado."><i class="bi bi-exclamation-triangle me-1"></i>Fijado a mano: no se actualiza solo</div>
-                            <div class="val-line mt-1">
-                                <label class="val-lbl" for="val-dps" title="Importe anual, no rentabilidad: así el precio de compra no depende de la cotización">Dividendo / acción <i class="bi bi-info-circle"></i></label>
-                                <div class="input-group input-group-sm val-num">
-                                    <span class="input-group-text">{{ currency_symbol }}</span>
-                                    <input type="number" step="0.01" class="form-control font-monospace-data" id="val-dps" value="{{ "{:.2f}".format(bv_dps) }}">
-                                </div>
-                            </div>
-                            {% if div_rate %}<div class="val-sub text-end"><button class="btn btn-link btn-sm p-0" style="font-size: .68rem;" onclick="document.getElementById('val-dps').value = {{ div_rate }}; onValChange();">usar el actual ({{ num(div_rate, 2) }})</button></div>{% endif %}
-                        </div>
-                    </div>
-
-                    <!-- SUPUESTOS -->
-                    <div class="col-xl-3 col-md-6">
-                        <div class="val-panel h-100">
-                            <div class="val-panel-title d-flex justify-content-between"><span>Supuestos</span><span class="text-muted fw-normal text-none" id="val-horizon">5 años</span></div>
+                            <div class="small text-muted text-truncate mb-1" id="val-start-line"></div>
                             {% for id, label, val, mn, mx, st, unit in [
                                 ('growth', 'Crec. anual del <span class="lbl-metric">BPA</span>', bv_growth * 100, -10, 40, 0.5, '%'),
                                 ('div-growth', 'Crec. anual del dividendo', bv_div_growth * 100, -10, 30, 0.5, '%'),
-                                ('multiple', 'Múltiplo de salida (<span class="lbl-multiple">PER</span>)', bv_multiple, 3, 80, 0.5, 'x')] %}
+                                ('multiple', 'Múltiplo a ' ~ bval_years ~ ' años (<span class="lbl-multiple">PER</span>)', bv_multiple, 3, 80, 0.5, 'x')] %}
                             <div class="val-slider">
                                 <div class="val-line">
                                     <label class="val-lbl" for="input-{{ id }}">{{ label|safe }}</label>
@@ -158,80 +211,134 @@
                             {% endfor %}
                             <div class="val-sub text-muted" id="val-multiple-now"></div>
 
-                            {# PER forward justo (IA o a mano): referencia para el múltiplo de salida #}
-                            {% set pe_data = db.get("fair_pe_data") or {} %}
-                            <div class="val-fairpe mt-1">
-                                {% if pe_data %}
-                                <div class="d-flex align-items-center flex-wrap gap-1">
-                                    <span class="text-muted" title="{{ pe_data.get('rationale') or '' }}&#10;&#10;{{ 'Fijado a mano' if pe_data.get('is_manual') else 'Calculado por la IA' }} · {{ pe_data.get('analysis_date', '—') }}">PER justo <i class="bi bi-info-circle"></i></span>
-                                    <strong class="num-font text-primary" id="val-fair-pe-display">{{ num(pe_data.get('fair_forward_pe', 0), 1) }}x</strong>
-                                    <button class="btn btn-link btn-sm p-0 eps-only" style="font-size: .68rem;" onclick="useFairPE({{ pe_data.get('fair_forward_pe') or 0 }})" title="Usarlo como múltiplo de salida">usar</button>
-                                    <span class="ms-auto d-flex gap-1">
-                                        <button class="btn btn-link btn-sm p-0 text-muted" onclick="toggleEditCardPE()" title="Fijarlo a mano"><i class="bi bi-pencil"></i></button>
-                                        <button class="btn btn-link btn-sm p-0 text-muted" id="btn-fetch-fair-pe" onclick="fetchFairPE('{{ ticker }}')" title="Recalcular con IA (consume tokens)"><i class="bi bi-arrow-clockwise"></i></button>
-                                    </span>
-                                </div>
-                                {% set hp = pe_data.get('historical_pe') %}{% set sp = pe_data.get('sector_pe') %}
-                                <div class="text-muted" style="font-size: .66rem;">media histórica {{ (num(hp, 1) ~ 'x') if hp is number else (hp or '—') }} · competidores {{ (num(sp, 1) ~ 'x') if sp is number else (sp or '—') }}</div>
-                                {% else %}
-                                <div class="d-flex align-items-center gap-1">
-                                    <span class="text-muted">PER justo: sin calcular</span>
-                                    <span class="ms-auto d-flex gap-1">
-                                        <button class="btn btn-link btn-sm p-0 text-muted" onclick="toggleEditCardPE()" title="Fijarlo a mano"><i class="bi bi-pencil"></i></button>
-                                        <button class="btn btn-warning btn-sm py-0 px-1 fw-bold" style="font-size: .66rem;" id="btn-fetch-fair-pe" onclick="fetchFairPE('{{ ticker }}')" title="La IA estima un múltiplo prudente por calidad, histórico y competidores (consume tokens)"><i class="bi bi-robot me-1"></i>Calcular</button>
-                                    </span>
-                                </div>
-                                {% endif %}
-                                <div id="card-pe-edit-container" class="d-none mt-1">
-                                    <div class="input-group input-group-sm">
-                                        <input type="number" step="0.1" class="form-control font-monospace-data text-center fw-bold py-0" id="input-card-pe" value="{{ pe_data.get('fair_forward_pe') or '' }}" placeholder="PER justo">
-                                        <button class="btn btn-success py-0" type="button" onclick="saveCardPE('{{ ticker }}')"><i class="bi bi-check-lg"></i></button>
-                                        <button class="btn btn-outline-secondary py-0" type="button" onclick="toggleEditCardPE()"><i class="bi bi-x"></i></button>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
-                    </div>
-
-                    <!-- AÑO A AÑO -->
-                    <div class="col-xl-6">
-                        <div class="val-panel h-100 p-0 d-flex flex-column">
-                            <div class="val-panel-title px-2 pt-1" title="Lápiz: corregir un año distorsionado; se reproyecta al cerrarse el año">
-                                Año a año <i class="bi bi-info-circle fw-normal"></i></div>
+                    <!-- AÑO A AÑO (pequeño, bajo Supuestos) -->
+                        <div class="val-panel p-0 d-flex flex-column flex-grow-1" style="min-height: 0;">
+                            <div class="d-flex align-items-center px-2 pt-1">
+                                <span class="val-panel-title mb-0" title="Pulsa un año para corregir su valor si está distorsionado; se reproyecta al cerrarse el año">
+                                    Año a año <i class="bi bi-info-circle fw-normal"></i></span>
+                                <span class="btn-group btn-group-sm ms-auto" role="group" aria-label="Vista">
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" id="yv-chart" onclick="setYearsView('chart')" title="Gráfico"><i class="bi bi-bar-chart-fill"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" id="yv-table" onclick="setYearsView('table')" title="Tabla con todas las cifras"><i class="bi bi-table"></i></button>
+                                </span>
+                            </div>
                             <div class="alert alert-info d-flex align-items-center gap-2 py-1 px-2 small m-1 d-none" id="val-anchor-expired">
                                 <i class="bi bi-calendar-check"></i>
                                 <div class="flex-grow-1" id="val-anchor-expired-text"></div>
                                 <button class="btn btn-sm py-0 btn-outline-secondary text-nowrap" onclick="setAnchor(null)"><i class="bi bi-x-lg me-1"></i>Quitar</button>
                             </div>
                             <div class="small px-2 pb-1 d-none" id="val-estimates"></div>
-                            <div class="table-responsive" data-fit="160">
-                                <table class="table table-sm table-striped text-center mb-0 align-middle font-monospace-data val-years" style="font-size: .78rem;">
-                                    <thead><tr>
-                                        <th class="text-start ps-2">Año</th><th><span class="lbl-metric">BPA</span></th>
-                                        <th>Dividendo</th><th>Precio a ese múltiplo</th>
-                                    </tr></thead>
-                                    <tbody id="val-years-body"></tbody>
-                                </table>
+                            <div id="val-years-wrap" class="d-flex flex-column px-1" data-fit="90" data-fit-fill>
+                                <div class="val-chart" id="val-years-chart"></div>
+                                <div class="table-responsive d-none" id="val-years-table" style="flex: 1 1 auto; min-height: 0;">
+                                    <table class="table table-sm table-striped text-center mb-0 align-middle font-monospace-data val-years" style="font-size: .78rem;">
+                                        <thead><tr>
+                                            <th class="text-start ps-2">Año</th><th><span class="lbl-metric">BPA</span></th>
+                                            <th>Dividendo</th><th title="Precio a ese múltiplo">Precio</th>
+                                        </tr></thead>
+                                        <tbody id="val-years-body"></tbody>
+                                    </table>
+                                </div>
+                                <div class="vc-edit" id="val-year-edit"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- RAZONES (y la explicación del valor de partida de la IA, si la hay) -->
-                    <div class="col-12">
-                        <div class="val-panel d-flex gap-2 align-items-stretch">
-                            <div class="flex-grow-1">
-                                <label class="val-panel-title d-block" for="proj-rationale">Por qué estos supuestos</label>
-                                <textarea class="form-control font-monospace-data p-1 px-2" id="proj-rationale" rows="2" style="font-size: .74rem; line-height: 1.35; resize: vertical;" placeholder="Tus razones para el crecimiento y el múltiplo, o las de la IA…">{{ bv.get('rationale') or '' }}</textarea>
+                    <!-- NIVELES: el precio con tus valores fijados encima (sustituye a la antigua escalera) -->
+                    <div class="col-xl-8">
+                        <div class="val-panel h-100 d-flex flex-column">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="val-panel-title mb-0" title="El precio con tus niveles: ganga, barato (tu PER de compra), justo, cortes y «Mi precio»">Niveles de precio <i class="bi bi-info-circle fw-normal"></i></span>
+                                <span class="btn-group btn-group-sm ms-auto" role="group" aria-label="Periodo">
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-lv="1" style="font-size: .7rem;">1A</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-lv="3" style="font-size: .7rem;">3A</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-lv="5" style="font-size: .7rem;">5A</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-lv="10" style="font-size: .7rem;">10A</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-lv="99" style="font-size: .7rem;" title="Todo el histórico">Máx</button>
+                                </span>
+                            <div class="dropdown" id="lv-why">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Por qué estos niveles"><i class="bi bi-chat-left-text me-1"></i>Porqué</button>
+                                <div class="dropdown-menu dropdown-menu-end p-2 val-pop val-pop-why" style="min-width: 38rem; max-width: 92vw; line-height: 1.4;">
+                                    <div class="val-panel-title">Valoración base</div>
+                                    <div id="lv-why-val" class="mb-2" style="white-space: pre-line;"></div>
+                                    <div class="val-panel-title">Plan de salida</div>
+                                    <div id="lv-why-plan" style="white-space: pre-line;"></div>
+                                </div>
                             </div>
-                            <div class="val-ai-note {% if not bv.get('metric_explanation') %}d-none{% endif %}" id="eps-explanation-box">
-                                <span class="val-panel-title d-block"><i class="bi bi-robot me-1 text-primary"></i>Valor de partida según la IA</span>
-                                <span id="eps-explanation-text" class="text-muted" title="{{ bv.get('metric_explanation') or '' }}">{{ bv.get('metric_explanation') or '' }}</span>
-                                <button class="btn btn-link btn-sm p-0 {{ '' if bv.get('metric_suggested') else 'd-none' }}" style="font-size: .68rem;" id="btn-use-suggested"
-                                        data-value="{{ bv.get('metric_suggested') or '' }}" onclick="setMetricValue(this.dataset.value)">
-                                    usar el normalizado (<span id="suggested-value">{{ num(bv.get('metric_suggested'), 2) if bv.get('metric_suggested') else '' }}</span>, queda fijo)</button>
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-outline-primary btn-sm py-0 fw-semibold" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Múltiplos de Justo, Recortar y Salir (vacío = automático)"><i class="bi bi-sliders me-1"></i>Editar plan</button>
+                                <div class="dropdown-menu dropdown-menu-end p-2 val-pop val-pop-plan">
+                            {# Plan de salida: justo y cortes de ESTA empresa (con o sin tesis; con tesis, el mismo del YAML) #}
+                            {% set pe_data = db.get("fair_pe_data") or {} %}
+                            <div>
+                                <div class="val-panel-title mb-1 d-flex justify-content-between"><span>Plan de salida</span>
+                                    <span class="text-muted fw-normal text-none" id="exit-unit" title="Múltiplo sobre el beneficio a 12 meses">múltiplos de hoy</span></div>
+                                <div class="val-line mb-1" title="Solo un marcador en la escalera: no cambia el precio de compra del 18 % ni los avisos">
+                                    <label class="val-lbl" for="val-buy-pe">Mi PER de compra <span class="text-muted">(marcador)</span></label>
+                                    <div class="input-group input-group-sm val-num val-num-sm">
+                                        <input type="number" step="0.5" min="0" class="form-control text-center font-monospace-data px-1" id="val-buy-pe" placeholder="–" value="{{ bv.get('buy_multiple') or '' }}">
+                                        <span class="input-group-text px-1">×</span>
+                                    </div>
+                                </div>
+                                <div class="val-sub text-muted mb-1"><span id="val-buy-ref"></span> <span id="val-buy-warn"></span></div>
+                                {% set ep = db.get('entry_pe_ia') %}
+                                {% if ep %}<div class="val-sub text-muted mb-1">{{ 'Claude' if ep.get('by') == 'claude' else 'IA' }} <strong class="num-font" title="{{ ep.get('rationale') or '' }}">{{ num(ep.pe, 0 if ep.pe == ep.pe|int else 1) }}x</strong> · {{ ep.date[8:10] }}/{{ ep.date[5:7] }}
+                                    <button type="button" class="btn btn-link btn-sm p-0" style="font-size: .68rem;" onclick="useBuyPe({{ ep.pe }})" title="{{ ep.get('rationale') or '' }}">usar</button></div>{% endif %}
+                                <div class="d-flex gap-1">
+                                    {% for id, lbl, ttl in [('exit-fair', 'Justo', 'Múltiplo al que ampliar deja de compensar. Vacío: el que da un 10 % al año con tu valoración'),
+                                                            ('exit-trim1', 'Recortar ⅓', 'Múltiplo en el que se recorta un tercio. Vacío: 1,5× el justo'),
+                                                            ('exit-trim2', 'Salir', 'Múltiplo en el que se vende el resto. Vacío: 2,0× el justo')] %}
+                                    <div class="flex-fill" style="min-width: 0;">
+                                        <label class="val-lbl d-block" for="{{ id }}" title="{{ ttl }}">{{ lbl }}</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" step="0.5" min="0" class="form-control exit-in text-center font-monospace-data px-1" id="{{ id }}" placeholder="auto">
+                                            <span class="input-group-text px-1">×</span>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-check form-switch small mt-1 mb-0" title="Cíclica en pico: el BPA a 12 meses de los analistas infla la base">
+                                    <input class="form-check-input exit-in" type="checkbox" id="exit-base-ttm">
+                                    <label class="form-check-label" for="exit-base-ttm">Medir sobre el BPA real (cíclica)</label>
+                                </div>
+                                <textarea class="form-control form-control-sm exit-in mt-1 p-1 px-2" id="exit-why" rows="3" maxlength="1500" style="font-size: .72rem; line-height: 1.35; resize: none; overflow: hidden;" placeholder="Porqué (opcional; se comparte con la tesis)"></textarea>
+                                <div class="val-sub text-danger d-none mt-1" id="exit-err"></div>
+                                <div class="d-flex align-items-center flex-wrap gap-1 val-sub mt-1">
+                                    <span class="text-muted">Ref.</span><span id="exit-refs-calc" class="text-muted"></span>
+                                    {% if pe_data %}
+                                    <span class="text-muted" title="{{ pe_data.get('rationale') or '' }}&#10;&#10;{{ 'Fijado a mano' if pe_data.get('is_manual') else 'Calculado por la IA' }} · {{ pe_data.get('analysis_date', '—') }}&#10;Media histórica {{ (num(pe_data.get('historical_pe'), 1) ~ 'x') if pe_data.get('historical_pe') is number else '—' }} · competidores {{ (num(pe_data.get('sector_pe'), 1) ~ 'x') if pe_data.get('sector_pe') is number else '—' }}">IA <strong class="num-font" id="val-fair-pe-display">{{ num(pe_data.get('fair_forward_pe', 0), 1) }}x</strong></span>
+                                    <button class="btn btn-link btn-sm p-0 eps-only" style="font-size: .68rem;" onclick="useFairPE({{ pe_data.get('fair_forward_pe') or 0 }})" title="Usarlo como múltiplo de salida a {{ bval_years }} años">usar</button>
+                                    {% else %}
+                                    <span class="text-muted">IA: sin calcular</span>
+                                    {% endif %}
+                                    <span class="ms-auto d-flex gap-1">
+                                        <button class="btn btn-link btn-sm p-0 text-muted" onclick="toggleEditCardPE()" title="Fijar el PER de la IA a mano"><i class="bi bi-pencil"></i></button>
+                                        <button class="btn btn-link btn-sm p-0 text-muted" id="btn-fetch-fair-pe" onclick="fetchFairPE('{{ ticker }}')" title="Calcular con IA (consume tokens)"><i class="bi bi-arrow-clockwise"></i></button>
+                                    </span>
+                                </div>
+                                <div id="card-pe-edit-container" class="d-none mt-1">
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.1" class="form-control font-monospace-data text-center fw-bold py-0" id="input-card-pe" value="{{ pe_data.get('fair_forward_pe') or '' }}" placeholder="PER justo (IA)">
+                                        <button class="btn btn-success py-0" type="button" onclick="saveCardPE('{{ ticker }}')"><i class="bi bi-check-lg"></i></button>
+                                        <button class="btn btn-outline-secondary py-0" type="button" onclick="toggleEditCardPE()"><i class="bi bi-x"></i></button>
+                                    </div>
+                                </div>
                             </div>
+                                </div>
+                            </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-1" style="min-height: 1.4rem;">
+                                <span class="small fw-semibold text-truncate" id="ladder-status"></span>
+                                <span class="ms-auto d-flex align-items-center gap-2 text-nowrap">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 fw-normal d-none" id="ladder-decline" onclick="declineExitTicker()" title="Anota el porqué en el Diario; este escalón deja de avisar">No lo hago</button>
+                            <a href="#" class="small d-none" id="ladder-thesis">Tesis →</a>
+                                </span>
+                            </div>
+                            <div id="lv-chart" class="flex-grow-1" style="min-height: 0;"></div>
+                            <div class="ladder d-none" id="ladder-track"></div>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>

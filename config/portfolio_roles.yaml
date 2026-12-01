@@ -1,5 +1,9 @@
 # Roles de cartera: cada empresa en seguimiento, favorita o en cartera puede tener uno (assets.data.portfolio_role).
 # El Portfolio ideal agrupa por rol y compara el peso real con el rango objetivo (min–max, % de la cartera).
+# Arquitectura: como mucho max_positions empresas, repartidas en plazas por rol (slots). Los rangos dirigen el dinero
+# nuevo (bloque por debajo = aportar ahí), no obligan a vender. Los cambios de plazas desde la pantalla van a settings.
+max_positions: 15
+max_swaps_per_year: 2     # sustituciones (venta completa para comprar otra) recomendadas al año
 roles:
   - key: CORE
     name: Core / Compounder
@@ -7,6 +11,7 @@ roles:
     color: "#22c55e"
     min: 30
     max: 40
+    slots: 5            # plazas de la Arquitectura (empresas)
     objective: Empresas que queremos poder mantener 10–20+ años y que compongan capital de forma relativamente predecible.
     question: "Si cierro la bolsa durante 10 años, quiero estar razonablemente tranquilo."
     traits:
@@ -28,6 +33,7 @@ roles:
     color: "#3b82f6"
     min: 25
     max: 35
+    slots: 4            # plazas de la Arquitectura (empresas)
     objective: Empresas con un runway excepcional, cuyo crecimiento futuro pueda ser claramente superior al del CORE. Aceptamos algo más de incertidumbre.
     question: "¿Cuánto puede crecer esta empresa si ejecuta bien durante los próximos 10–15 años?"
     traits:
@@ -47,6 +53,7 @@ roles:
     color: "#eab308"
     min: 20
     max: 30
+    slots: 4            # plazas de la Arquitectura (empresas)
     objective: Defensa + crecimiento. Negocios que una recesión afecta menos porque venden algo necesario, recurrente o difícil de sustituir, y que aún crecen ~7–10% a largo plazo. No utilities ni telecos al 2–4%.
     question: "Que cuando el mundo se complique, esta empresa siga generando caja."
     traits:
@@ -68,6 +75,7 @@ roles:
     color: "#f97316"
     min: 5
     max: 10
+    slots: 2            # plazas de la Arquitectura (empresas)
     objective: Mucho upside si la tesis funciona y pérdida estructuralmente limitada por una posición pequeña. Small/mid caps, expansión, turnarounds, moats en construcción.
     question: "Si sale bien, ¿puede multiplicar el capital? Si sale mal, ¿lo aguanta una posición pequeña?"
     traits:
