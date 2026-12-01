@@ -51,16 +51,20 @@ def test_grupos_de_los_avisos():
     assert filter_of({"group": "avisos", "type": "split", "portfolio": True}) == "cartera"
 
 
-def test_agenda_por_semanas():
+def test_agenda_en_cuadricula():
+    """La agenda de la portada: esta semana y la próxima, de lunes a viernes; lo del fin de semana, en el viernes."""
     import datetime
-    from app.interfaces.views.portada_views import agenda_weeks
+    from app.interfaces.views.portada_views import agenda_grid
     d = datetime.date
-    weeks = agenda_weeks([{"ticker": "META", "date": d(2026, 10, 21)}, {"ticker": "ROL", "date": d(2026, 10, 21)},
-                          {"ticker": "BKNG", "date": d(2026, 11, 3)}],
-                         [{"ticker": "MSFT", "date": d(2026, 10, 30), "kind": "pago", "gross_eur": 13}], today=d(2026, 10, 15))
-    assert [w["label"] for w in weeks] == ["La próxima", "En 2 semanas", "En 3 semanas"]
-    assert weeks[1]["span"] == "del lun 26 oct al dom 1 nov"
-    assert [i["ticker"] for i in weeks[0]["items"]] == ["META", "ROL"] and weeks[1]["items"][0]["ticker"] == "MSFT"
+    empty = {"esta": {"upcoming": [], "dividends": [], "done": []}, "proxima": {"upcoming": [], "dividends": []}}
+    agenda = {**empty, "proxima": {"upcoming": [{"ticker": "META", "date": d(2026, 10, 21)}],
+                                   "dividends": [{"ticker": "MSFT", "date": d(2026, 10, 24), "kind": "pago", "gross_eur": 13}]}}
+    grid = agenda_grid(d(2026, 10, 15), agenda, empty)
+    assert [w["week"] for w in grid] == ["Esta semana", "La próxima"]
+    assert [day["date"] for day in grid[1]["days"]] == [d(2026, 10, 19) + datetime.timedelta(days=k) for k in range(5)]
+    assert [i["ticker"] for i in grid[1]["days"][2]["items"]] == ["META"]               # miércoles 21
+    friday = grid[1]["days"][4]["items"]
+    assert [i["ticker"] for i in friday] == ["MSFT"] and friday[0]["weekend"] is True   # sábado 24, en el viernes
 
 
 def test_accounts_in_another_currency_are_converted_before_comparing():

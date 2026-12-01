@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ HISTORY_DAYS = 180   # el histórico se limpia solo: se borran los episodios que
 # Un aviso que vuelve a salir dentro de este plazo es el mismo episodio (el precio baila alrededor del umbral):
 # se reabre con su estado de visto en vez de notificar otra vez. La misma señal de la misma sesión, siempre.
 REOPEN_DAYS = 7
+_SYNC_LOCK = threading.Lock()   # dos cargas a la vez abrían el mismo aviso dos veces (cada una no veía la fila de la otra)
 SIGNAL_SCOPES = ("resumen", "watchlist")   # los dos sitios donde se ven las señales del monitor de precios
 
 
@@ -27,8 +29,17 @@ class SqlAlchemyNoticeRepository:
         """items: los avisos de ahora, cada uno con 'key'. Actualiza los episodios activos, abre los nuevos y cierra
         (sin borrar) los que ya no aparecen. keep_tickers: empresas sin datos en esta carga (p. ej. Yahoo falló):
         sus episodios activos no se cierran. Devuelve {key: episodio} de los activos."""
+        with _SYNC_LOCK:
+            return self._sync(scope, category, items, keep_tickers)
+
+    def _sync(self, scope, category, items, keep_tickers):
         now = now_iso()
-        active = {n.key: n for n in self.db.query(DBNotice).filter_by(scope=scope, category=category, active=True)}
+        active = {}
+        for n in self.db.query(DBNotice).filter_by(scope=scope, category=category, active=True).order_by(DBNotice.id):
+            if n.key in active:   # duplicado de una carrera anterior: se cierra y queda el primero
+                n.active = False
+                continue
+            active[n.key] = n
         current = {}
         for it in items:
             n = active.pop(it["key"], None) or current.get(it["key"]) or self._recent(scope, category, it)

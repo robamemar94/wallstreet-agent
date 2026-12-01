@@ -92,6 +92,7 @@ def test_followed_outside_watchlist():
     manual = {w.ticker for w in db.query(DBWatchlistItem).all()}
     in_lists = {a.ticker for lst in db.query(DBCompanyList).all() for a in lst.assets}
     a = next(x for x in db.query(DBAsset).all() if x.ticker not in held | manual | in_lists and not x.is_favorite
+             and (x.data or {}).get("status") != "REJECTED"             # una descartada no sube de nivel
              and not ((x.data or {}).get("my_buy_price") or {}).get("price"))
     ts.set_tier(db, a.ticker, "2")                                      # Tier 2: entra en la watchlist
     assert a.ticker in ts.watch_candidates(db) and a.ticker not in ts.followed_outside_watchlist(db)

@@ -42,7 +42,7 @@ def test_watchlist_page_loads_its_table_apart():
 def test_calendar_api_returns_events():
     d = client.get("/api/calendario").json()
     assert "today" in d and isinstance(d["events"], list)
-    assert all(e["category"] in ("portfolio", "favorite", "seguimiento", "dividend") for e in d["events"])
+    assert all(e["category"] in ("portfolio", "favorite", "seguimiento", "dividend", "macro") for e in d["events"])
 
 
 def test_bandeja_hidden_is_stored_in_db():

@@ -58,7 +58,8 @@ def test_market_f5_waits_for_fresh_prices_and_stale_visits_refresh_in_background
 
 def test_portfolio_f5_asks_for_fresh_prices(calls):
     client = TestClient(app)
-    client.get("/")                                  # caché de precios llena
+    client.get("/")
+    INDEX_CACHE["data"]["SPY"] = {"price": 500.0, "prev": 500.0, "last_date": datetime.date.today()}   # caché llena, índice incluido
     INDEX_CACHE["prices_update"] = time.time() - 60
     assert client.get("/portfolio", headers=F5).status_code == 200
     assert calls["sync"] == 2 and calls["background"] == 0   # también espera a los nuevos: sin recarga después
